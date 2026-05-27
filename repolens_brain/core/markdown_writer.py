@@ -36,15 +36,20 @@ class MarkdownWriter:
 
     def _file_section(self, graph: nx.DiGraph) -> List[str]:
         lines = ["## File Structure", ""]
-        files: Dict[str, Dict[str, List[str]]] = defaultdict(
-            lambda: defaultdict(list)
-        )
+        seen_files: set[str] = set()
 
         for nid, attr in graph.nodes(data=True):
             if attr.get("type") in ("function", "class"):
                 f = attr.get("file", "?")
-                lines.append(f"- `{f}` — {attr.get('type')} `{attr.get('name')}`")
-        if not lines[2:]:
+                if f not in seen_files:
+                    seen_files.add(f)
+                    # count entities in this file
+                    count = sum(
+                        1 for _, a in graph.nodes(data=True)
+                        if a.get("file") == f and a.get("type") in ("function", "class")
+                    )
+                    lines.append(f"- `{f}` ({count} entities)")
+        if not seen_files:
             lines.append("_(no files)_")
         lines.append("")
         return lines
