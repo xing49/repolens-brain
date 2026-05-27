@@ -37,6 +37,11 @@ class GraphBuilder:
         output_path.write_text(json.dumps(data, indent=2, ensure_ascii=False),
                                encoding="utf-8")
 
+    def get_top_hubs(self, graph: nx.DiGraph, n: int = 10) -> list[tuple[str, float]]:
+        """Return the top-N nodes by out-degree centrality."""
+        centrality = nx.out_degree_centrality(graph)
+        return sorted(centrality.items(), key=lambda x: x[1], reverse=True)[:n]
+
     def get_stats(self, graph: nx.DiGraph) -> dict:
         """Return summary statistics for the graph."""
         edge_types = Counter(d["type"] for _, _, d in graph.edges(data=True))
