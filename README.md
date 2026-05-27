@@ -8,12 +8,12 @@
 
 ```
 ┌──────────────────────────────────────────────────────┐
-│  Space Memory (Code Layer)    空间记忆               │
+│  Space Memory (Code Layer)    空间记忆        [done] │
 │  AST → Code Graph → architecture.md                  │
 │  回答: "代码怎么组织的？"                              │
 ├──────────────────────────────────────────────────────┤
-│  Time Memory (Evolution Layer)  时间记忆   [Phase 2] │
-│  git log → commit clustering → evolution graph       │
+│  Time Memory (Evolution Layer)  时间记忆      [done] │
+│  git log → commit clustering → evolution.md          │
 │  回答: "代码怎么演化来的？"                            │
 ├──────────────────────────────────────────────────────┤
 │  Meaning Memory (Decision Layer) 因果记忆  [Phase 3] │
@@ -24,56 +24,56 @@
 
 Killer feature: **三层绑定**——`function create_order → modified in PR#182 → because: high load bottleneck`
 
-## Phase 1 现状
-
-已完成空间记忆层：
-
-- **AST 解析器**: 基于 tree-sitter 的 Python 源码解析
-- **Code Graph**: NetworkX 有向图，节点（函数/类/文件）+ 边（调用/导入）
-- **输出**: `architecture.md` + `graph.json`
-
 ## 快速开始
 
 ```bash
 # 安装
 pip install -e .
 
-# 扫描一个 Python 仓库
+# 扫描代码结构（空间记忆）
 repolens-brain scan /path/to/python/repo --output outputs/my-scan
 
-# 查看结果
-cat outputs/my-scan/architecture.md
-cat outputs/my-scan/graph.json
+# 提取演化历史（时间记忆）
+repolens-brain evolution /path/to/git/repo --output outputs/my-evolution
+
+# 一键运行全部
+repolens-brain all /path/to/repo --output outputs/full-analysis
 ```
 
-## 自扫描
+## CLI 命令
 
-```bash
-repolens-brain scan repolens_brain --output outputs/self-scan
-```
+| 命令 | 说明 |
+|------|------|
+| `repolens-brain scan <repo>` | AST 解析 + Code Graph → architecture.md + graph.json |
+| `repolens-brain evolution <repo>` | git log 解析 + commit 聚类 → evolution.md |
+| `repolens-brain all <repo>` | 同时运行 scan + evolution |
+| `repolens-brain version` | 打印版本号 |
 
 ## 运行测试
 
 ```bash
-pytest tests/ -v
+pytest tests/ -v     # 54 tests
 ```
 
 ## 项目结构
 
 ```
 repolens-brain/
-├── repolens_brain/          # Python 包
-│   ├── storage/models.py    # 核心数据结构 (Node, Edge, ChangeEvent, Decision)
+├── repolens_brain/              # Python 包
+│   ├── storage/models.py        # Node, Edge, ChangeEvent, Decision
 │   ├── core/
-│   │   ├── parser.py        # tree-sitter AST 解析器
-│   │   ├── graph_builder.py # NetworkX 图构建 + JSON 导出
-│   │   └── markdown_writer.py # architecture.md 生成
+│   │   ├── parser.py            # tree-sitter AST 解析器
+│   │   ├── graph_builder.py     # NetworkX 图构建 + JSON 导出
+│   │   ├── markdown_writer.py   # architecture.md 生成
+│   │   ├── git_log.py           # git log 解析 + commit 聚类
+│   │   └── evolution_writer.py  # evolution.md 生成
 │   ├── pipelines/
-│   │   └── scan_pipeline.py # 管道：串联 parse → build → output
-│   └── cli/main.py          # CLI 入口 (typer)
-├── tests/                   # 32 tests
-│   └── fixtures/            # 测试用的小型 Python 项目
-└── outputs/                 # 生成产物
+│   │   ├── scan_pipeline.py     # 空间记忆管道
+│   │   └── build_evolution.py   # 时间记忆管道
+│   └── cli/main.py              # CLI (typer: scan/evolution/all/version)
+├── tests/                       # 54 tests
+│   └── fixtures/                # 测试用的小型 Python 项目
+└── outputs/                     # 生成产物
 ```
 
 ## 路线图
@@ -81,6 +81,6 @@ repolens-brain/
 | Phase | 内容 | 状态 |
 |-------|------|------|
 | 1 | AST 解析 + Code Graph + architecture.md | 已完成 |
-| 2 | git log 解析 + commit 聚类 + evolution.md | 计划中 |
+| 2 | git log 解析 + commit 聚类 + evolution.md | 已完成 |
 | 3 | LLM 决策提取 + decision graph | 计划中 |
 | 4 | CLI 查询系统 + markdown 站点生成器 | 计划中 |

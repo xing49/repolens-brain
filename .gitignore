@@ -9,8 +9,8 @@ venv/
 *.egg
 
 # Outputs
-outputs/*.md
-outputs/*.json
+outputs/*
+!outputs/.gitkeep
 
 # IDE
 .vscode/

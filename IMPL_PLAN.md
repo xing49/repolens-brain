@@ -124,11 +124,11 @@ Prompt 的核心不是"总结"，而是"提取工程决策结构"。
 
 ## 路线图
 
-### Phase 2: 时间记忆
-- git log 解析
-- commit 聚类算法
-- 模块演化图
-- `evolution.md` 输出
+### Phase 2: 时间记忆 (已完成)
+- git log 解析 (GitPython)
+- commit 聚类算法 (Union-Find, 文件重叠 + 时间窗)
+- 模块演化追踪 (file churn ranking)
+- `evolution.md` 输出 (timeline + clusters + churn + type breakdown)
 
 ### Phase 3: 因果记忆
 - LLM 决策提取
