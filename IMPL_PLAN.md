@@ -130,11 +130,12 @@ Prompt 的核心不是"总结"，而是"提取工程决策结构"。
 - 模块演化追踪 (file churn ranking)
 - `evolution.md` 输出 (timeline + clusters + churn + type breakdown)
 
-### Phase 3: 因果记忆
-- LLM 决策提取
-- PR/commit 上下文解析
-- decision graph 构建
-- 三层绑定查询
+### Phase 3: 因果记忆 (已完成)
+- LLM 客户端 (OpenAI SDK, 兼容 DeepSeek/OpenAI)
+- 决策提取引擎: commit diff → LLM → Decision 结构化对象
+- 三层绑定: Decision → files → code nodes (function/class)
+- 自动跳过非代码提交和过小 diff
+- `decisions.md` 输出 (每决策: title, context, alternatives, choice, reason, tradeoff + 绑定节点)
 
 ### Phase 4: 产品化
 - CLI 查询系统 (`brain ask`, `brain evolution`, `brain why`)
