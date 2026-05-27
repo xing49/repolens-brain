@@ -1,0 +1,1892 @@
+{
+  "directed": true,
+  "multigraph": false,
+  "graph": {},
+  "nodes": [
+    {
+      "type": "file",
+      "name": "cli\\main.py",
+      "file": "cli\\main.py",
+      "id": "cli.main"
+    },
+    {
+      "type": "function",
+      "name": "scan",
+      "file": "cli\\main.py",
+      "id": "cli.main.scan"
+    },
+    {
+      "type": "function",
+      "name": "version",
+      "file": "cli\\main.py",
+      "id": "cli.main.version"
+    },
+    {
+      "type": "file",
+      "name": "core\\graph_builder.py",
+      "file": "core\\graph_builder.py",
+      "id": "core.graph_builder"
+    },
+    {
+      "type": "class",
+      "name": "GraphBuilder",
+      "file": "core\\graph_builder.py",
+      "id": "core.graph_builder.GraphBuilder"
+    },
+    {
+      "type": "function",
+      "name": "build",
+      "file": "core\\graph_builder.py",
+      "id": "core.graph_builder.GraphBuilder.build"
+    },
+    {
+      "type": "function",
+      "name": "export_json",
+      "file": "core\\graph_builder.py",
+      "id": "core.graph_builder.GraphBuilder.export_json"
+    },
+    {
+      "type": "function",
+      "name": "get_stats",
+      "file": "core\\graph_builder.py",
+      "id": "core.graph_builder.GraphBuilder.get_stats"
+    },
+    {
+      "type": "file",
+      "name": "core\\markdown_writer.py",
+      "file": "core\\markdown_writer.py",
+      "id": "core.markdown_writer"
+    },
+    {
+      "type": "class",
+      "name": "MarkdownWriter",
+      "file": "core\\markdown_writer.py",
+      "id": "core.markdown_writer.MarkdownWriter"
+    },
+    {
+      "type": "function",
+      "name": "write",
+      "file": "core\\markdown_writer.py",
+      "id": "core.markdown_writer.MarkdownWriter.write"
+    },
+    {
+      "type": "function",
+      "name": "_file_section",
+      "file": "core\\markdown_writer.py",
+      "id": "core.markdown_writer.MarkdownWriter._file_section"
+    },
+    {
+      "type": "function",
+      "name": "_class_section",
+      "file": "core\\markdown_writer.py",
+      "id": "core.markdown_writer.MarkdownWriter._class_section"
+    },
+    {
+      "type": "function",
+      "name": "_function_section",
+      "file": "core\\markdown_writer.py",
+      "id": "core.markdown_writer.MarkdownWriter._function_section"
+    },
+    {
+      "type": "function",
+      "name": "_hub_section",
+      "file": "core\\markdown_writer.py",
+      "id": "core.markdown_writer.MarkdownWriter._hub_section"
+    },
+    {
+      "type": "file",
+      "name": "core\\parser.py",
+      "file": "core\\parser.py",
+      "id": "core.parser"
+    },
+    {
+      "type": "function",
+      "name": "_make_parser",
+      "file": "core\\parser.py",
+      "id": "core.parser._make_parser"
+    },
+    {
+      "type": "function",
+      "name": "_child_by_field",
+      "file": "core\\parser.py",
+      "id": "core.parser._child_by_field"
+    },
+    {
+      "type": "function",
+      "name": "_named_children",
+      "file": "core\\parser.py",
+      "id": "core.parser._named_children"
+    },
+    {
+      "type": "function",
+      "name": "_text",
+      "file": "core\\parser.py",
+      "id": "core.parser._text"
+    },
+    {
+      "type": "function",
+      "name": "_file_stem",
+      "file": "core\\parser.py",
+      "id": "core.parser._file_stem"
+    },
+    {
+      "type": "class",
+      "name": "_Visitor",
+      "file": "core\\parser.py",
+      "id": "core.parser._Visitor"
+    },
+    {
+      "type": "function",
+      "name": "__init__",
+      "file": "core\\parser.py",
+      "id": "core.parser._Visitor.__init__"
+    },
+    {
+      "type": "function",
+      "name": "visit",
+      "file": "core\\parser.py",
+      "id": "core.parser._Visitor.visit"
+    },
+    {
+      "type": "function",
+      "name": "_walk",
+      "file": "core\\parser.py",
+      "id": "core.parser._Visitor._walk"
+    },
+    {
+      "type": "function",
+      "name": "_on_function_definition",
+      "file": "core\\parser.py",
+      "id": "core.parser._Visitor._on_function_definition"
+    },
+    {
+      "type": "function",
+      "name": "_on_class_definition",
+      "file": "core\\parser.py",
+      "id": "core.parser._Visitor._on_class_definition"
+    },
+    {
+      "type": "function",
+      "name": "_on_import_statement",
+      "file": "core\\parser.py",
+      "id": "core.parser._Visitor._on_import_statement"
+    },
+    {
+      "type": "function",
+      "name": "_on_import_from_statement",
+      "file": "core\\parser.py",
+      "id": "core.parser._Visitor._on_import_from_statement"
+    },
+    {
+      "type": "function",
+      "name": "_on_call",
+      "file": "core\\parser.py",
+      "id": "core.parser._Visitor._on_call"
+    },
+    {
+      "type": "function",
+      "name": "_resolve_call",
+      "file": "core\\parser.py",
+      "id": "core.parser._Visitor._resolve_call"
+    },
+    {
+      "type": "class",
+      "name": "ASTParser",
+      "file": "core\\parser.py",
+      "id": "core.parser.ASTParser"
+    },
+    {
+      "type": "function",
+      "name": "parse_directory",
+      "file": "core\\parser.py",
+      "id": "core.parser.ASTParser.parse_directory"
+    },
+    {
+      "type": "function",
+      "name": "parse_file",
+      "file": "core\\parser.py",
+      "id": "core.parser.ASTParser.parse_file"
+    },
+    {
+      "type": "file",
+      "name": "pipelines\\scan_pipeline.py",
+      "file": "pipelines\\scan_pipeline.py",
+      "id": "pipelines.scan_pipeline"
+    },
+    {
+      "type": "class",
+      "name": "ScanPipeline",
+      "file": "pipelines\\scan_pipeline.py",
+      "id": "pipelines.scan_pipeline.ScanPipeline"
+    },
+    {
+      "type": "function",
+      "name": "__init__",
+      "file": "pipelines\\scan_pipeline.py",
+      "id": "pipelines.scan_pipeline.ScanPipeline.__init__"
+    },
+    {
+      "type": "function",
+      "name": "run",
+      "file": "pipelines\\scan_pipeline.py",
+      "id": "pipelines.scan_pipeline.ScanPipeline.run"
+    },
+    {
+      "type": "file",
+      "name": "storage\\models.py",
+      "file": "storage\\models.py",
+      "id": "storage.models"
+    },
+    {
+      "type": "class",
+      "name": "Node",
+      "file": "storage\\models.py",
+      "id": "storage.models.Node"
+    },
+    {
+      "type": "class",
+      "name": "Edge",
+      "file": "storage\\models.py",
+      "id": "storage.models.Edge"
+    },
+    {
+      "type": "class",
+      "name": "ChangeEvent",
+      "file": "storage\\models.py",
+      "id": "storage.models.ChangeEvent"
+    },
+    {
+      "type": "class",
+      "name": "Decision",
+      "file": "storage\\models.py",
+      "id": "storage.models.Decision"
+    },
+    {
+      "type": "unknown",
+      "name": "logging",
+      "file": "",
+      "id": "logging"
+    },
+    {
+      "type": "unknown",
+      "name": "pathlib.Path",
+      "file": "",
+      "id": "pathlib.Path"
+    },
+    {
+      "type": "unknown",
+      "name": "typer",
+      "file": "",
+      "id": "typer"
+    },
+    {
+      "type": "unknown",
+      "name": "rich.console.Console",
+      "file": "",
+      "id": "rich.console.Console"
+    },
+    {
+      "type": "unknown",
+      "name": "rich.table.Table",
+      "file": "",
+      "id": "rich.table.Table"
+    },
+    {
+      "type": "unknown",
+      "name": "repolens_brain.__version__",
+      "file": "",
+      "id": "repolens_brain.__version__"
+    },
+    {
+      "type": "unknown",
+      "name": "repolens_brain.pipelines.scan_pipeline.ScanPipeline",
+      "file": "",
+      "id": "repolens_brain.pipelines.scan_pipeline.ScanPipeline"
+    },
+    {
+      "type": "unknown",
+      "name": "typer.Typer",
+      "file": "",
+      "id": "typer.Typer"
+    },
+    {
+      "type": "unknown",
+      "name": "external:app.command",
+      "file": "",
+      "id": "external:app.command"
+    },
+    {
+      "type": "unknown",
+      "name": "logging.basicConfig",
+      "file": "",
+      "id": "logging.basicConfig"
+    },
+    {
+      "type": "unknown",
+      "name": "external:repo.exists",
+      "file": "",
+      "id": "external:repo.exists"
+    },
+    {
+      "type": "unknown",
+      "name": "external:console.print",
+      "file": "",
+      "id": "external:console.print"
+    },
+    {
+      "type": "unknown",
+      "name": "typer.Exit",
+      "file": "",
+      "id": "typer.Exit"
+    },
+    {
+      "type": "unknown",
+      "name": "external:repo.is_dir",
+      "file": "",
+      "id": "external:repo.is_dir"
+    },
+    {
+      "type": "unknown",
+      "name": "external:pipeline.run",
+      "file": "",
+      "id": "external:pipeline.run"
+    },
+    {
+      "type": "unknown",
+      "name": "external:table.add_column",
+      "file": "",
+      "id": "external:table.add_column"
+    },
+    {
+      "type": "unknown",
+      "name": "external:table.add_row",
+      "file": "",
+      "id": "external:table.add_row"
+    },
+    {
+      "type": "unknown",
+      "name": "external:str",
+      "file": "",
+      "id": "external:str"
+    },
+    {
+      "type": "unknown",
+      "name": "json",
+      "file": "",
+      "id": "json"
+    },
+    {
+      "type": "unknown",
+      "name": "collections.Counter",
+      "file": "",
+      "id": "collections.Counter"
+    },
+    {
+      "type": "unknown",
+      "name": "typing.Dict",
+      "file": "",
+      "id": "typing.Dict"
+    },
+    {
+      "type": "unknown",
+      "name": "typing.List",
+      "file": "",
+      "id": "typing.List"
+    },
+    {
+      "type": "unknown",
+      "name": "networkx",
+      "file": "",
+      "id": "networkx"
+    },
+    {
+      "type": "unknown",
+      "name": "repolens_brain.storage.models.Node",
+      "file": "",
+      "id": "repolens_brain.storage.models.Node"
+    },
+    {
+      "type": "unknown",
+      "name": "repolens_brain.storage.models.Edge",
+      "file": "",
+      "id": "repolens_brain.storage.models.Edge"
+    },
+    {
+      "type": "unknown",
+      "name": "networkx.DiGraph",
+      "file": "",
+      "id": "networkx.DiGraph"
+    },
+    {
+      "type": "unknown",
+      "name": "external:G.add_node",
+      "file": "",
+      "id": "external:G.add_node"
+    },
+    {
+      "type": "unknown",
+      "name": "external:G.add_edge",
+      "file": "",
+      "id": "external:G.add_edge"
+    },
+    {
+      "type": "unknown",
+      "name": "networkx.node_link_data",
+      "file": "",
+      "id": "networkx.node_link_data"
+    },
+    {
+      "type": "unknown",
+      "name": "external:output_path.parent.mkdir",
+      "file": "",
+      "id": "external:output_path.parent.mkdir"
+    },
+    {
+      "type": "unknown",
+      "name": "external:output_path.write_text",
+      "file": "",
+      "id": "external:output_path.write_text"
+    },
+    {
+      "type": "unknown",
+      "name": "json.dumps",
+      "file": "",
+      "id": "json.dumps"
+    },
+    {
+      "type": "unknown",
+      "name": "external:graph.edges",
+      "file": "",
+      "id": "external:graph.edges"
+    },
+    {
+      "type": "unknown",
+      "name": "external:graph.nodes",
+      "file": "",
+      "id": "external:graph.nodes"
+    },
+    {
+      "type": "unknown",
+      "name": "external:sum",
+      "file": "",
+      "id": "external:sum"
+    },
+    {
+      "type": "unknown",
+      "name": "external:graph.degree",
+      "file": "",
+      "id": "external:graph.degree"
+    },
+    {
+      "type": "unknown",
+      "name": "external:graph.number_of_nodes",
+      "file": "",
+      "id": "external:graph.number_of_nodes"
+    },
+    {
+      "type": "unknown",
+      "name": "external:graph.number_of_edges",
+      "file": "",
+      "id": "external:graph.number_of_edges"
+    },
+    {
+      "type": "unknown",
+      "name": "external:dict",
+      "file": "",
+      "id": "external:dict"
+    },
+    {
+      "type": "unknown",
+      "name": "collections.defaultdict",
+      "file": "",
+      "id": "collections.defaultdict"
+    },
+    {
+      "type": "unknown",
+      "name": "external:lines.append",
+      "file": "",
+      "id": "external:lines.append"
+    },
+    {
+      "type": "unknown",
+      "name": "external:lines.extend",
+      "file": "",
+      "id": "external:lines.extend"
+    },
+    {
+      "type": "unknown",
+      "name": "external:self._file_section",
+      "file": "",
+      "id": "external:self._file_section"
+    },
+    {
+      "type": "unknown",
+      "name": "external:self._class_section",
+      "file": "",
+      "id": "external:self._class_section"
+    },
+    {
+      "type": "unknown",
+      "name": "external:self._function_section",
+      "file": "",
+      "id": "external:self._function_section"
+    },
+    {
+      "type": "unknown",
+      "name": "external:self._hub_section",
+      "file": "",
+      "id": "external:self._hub_section"
+    },
+    {
+      "type": "unknown",
+      "name": "external:join",
+      "file": "",
+      "id": "external:join"
+    },
+    {
+      "type": "unknown",
+      "name": "external:attr.get",
+      "file": "",
+      "id": "external:attr.get"
+    },
+    {
+      "type": "unknown",
+      "name": "external:sorted",
+      "file": "",
+      "id": "external:sorted"
+    },
+    {
+      "type": "unknown",
+      "name": "external:get",
+      "file": "",
+      "id": "external:get"
+    },
+    {
+      "type": "unknown",
+      "name": "external:m.get",
+      "file": "",
+      "id": "external:m.get"
+    },
+    {
+      "type": "unknown",
+      "name": "external:mid.startswith",
+      "file": "",
+      "id": "external:mid.startswith"
+    },
+    {
+      "type": "unknown",
+      "name": "external:m.rsplit",
+      "file": "",
+      "id": "external:m.rsplit"
+    },
+    {
+      "type": "unknown",
+      "name": "external:graph.out_edges",
+      "file": "",
+      "id": "external:graph.out_edges"
+    },
+    {
+      "type": "unknown",
+      "name": "external:d.get",
+      "file": "",
+      "id": "external:d.get"
+    },
+    {
+      "type": "unknown",
+      "name": "external:len",
+      "file": "",
+      "id": "external:len"
+    },
+    {
+      "type": "unknown",
+      "name": "external:graph.out_degree",
+      "file": "",
+      "id": "external:graph.out_degree"
+    },
+    {
+      "type": "unknown",
+      "name": "typing.Optional",
+      "file": "",
+      "id": "typing.Optional"
+    },
+    {
+      "type": "unknown",
+      "name": "typing.Set",
+      "file": "",
+      "id": "typing.Set"
+    },
+    {
+      "type": "unknown",
+      "name": "typing.Tuple",
+      "file": "",
+      "id": "typing.Tuple"
+    },
+    {
+      "type": "unknown",
+      "name": "tree_sitter_python",
+      "file": "",
+      "id": "tree_sitter_python"
+    },
+    {
+      "type": "unknown",
+      "name": "tree_sitter.Language",
+      "file": "",
+      "id": "tree_sitter.Language"
+    },
+    {
+      "type": "unknown",
+      "name": "tree_sitter.Parser",
+      "file": "",
+      "id": "tree_sitter.Parser"
+    },
+    {
+      "type": "unknown",
+      "name": "tree_sitter.Node",
+      "file": "",
+      "id": "tree_sitter.Node"
+    },
+    {
+      "type": "unknown",
+      "name": "logging.getLogger",
+      "file": "",
+      "id": "logging.getLogger"
+    },
+    {
+      "type": "unknown",
+      "name": "tree_sitter_python.language",
+      "file": "",
+      "id": "tree_sitter_python.language"
+    },
+    {
+      "type": "unknown",
+      "name": "external:node.child_by_field_name",
+      "file": "",
+      "id": "external:node.child_by_field_name"
+    },
+    {
+      "type": "unknown",
+      "name": "external:node.text.decode",
+      "file": "",
+      "id": "external:node.text.decode"
+    },
+    {
+      "type": "unknown",
+      "name": "external:relative_to",
+      "file": "",
+      "id": "external:relative_to"
+    },
+    {
+      "type": "unknown",
+      "name": "external:root.resolve",
+      "file": "",
+      "id": "external:root.resolve"
+    },
+    {
+      "type": "unknown",
+      "name": "external:list",
+      "file": "",
+      "id": "external:list"
+    },
+    {
+      "type": "unknown",
+      "name": "external:set",
+      "file": "",
+      "id": "external:set"
+    },
+    {
+      "type": "unknown",
+      "name": "external:self._walk",
+      "file": "",
+      "id": "external:self._walk"
+    },
+    {
+      "type": "unknown",
+      "name": "external:any",
+      "file": "",
+      "id": "external:any"
+    },
+    {
+      "type": "unknown",
+      "name": "external:self.nodes.insert",
+      "file": "",
+      "id": "external:self.nodes.insert"
+    },
+    {
+      "type": "unknown",
+      "name": "external:getattr",
+      "file": "",
+      "id": "external:getattr"
+    },
+    {
+      "type": "unknown",
+      "name": "external:handler",
+      "file": "",
+      "id": "external:handler"
+    },
+    {
+      "type": "unknown",
+      "name": "external:self.nodes.append",
+      "file": "",
+      "id": "external:self.nodes.append"
+    },
+    {
+      "type": "unknown",
+      "name": "external:self._local_defs.add",
+      "file": "",
+      "id": "external:self._local_defs.add"
+    },
+    {
+      "type": "unknown",
+      "name": "external:self._scope.append",
+      "file": "",
+      "id": "external:self._scope.append"
+    },
+    {
+      "type": "unknown",
+      "name": "external:self._scope.pop",
+      "file": "",
+      "id": "external:self._scope.pop"
+    },
+    {
+      "type": "unknown",
+      "name": "external:self.edges.append",
+      "file": "",
+      "id": "external:self.edges.append"
+    },
+    {
+      "type": "unknown",
+      "name": "external:imported_names.append",
+      "file": "",
+      "id": "external:imported_names.append"
+    },
+    {
+      "type": "unknown",
+      "name": "external:self._resolve_call",
+      "file": "",
+      "id": "external:self._resolve_call"
+    },
+    {
+      "type": "unknown",
+      "name": "external:parts.append",
+      "file": "",
+      "id": "external:parts.append"
+    },
+    {
+      "type": "unknown",
+      "name": "external:current.child_by_field_name",
+      "file": "",
+      "id": "external:current.child_by_field_name"
+    },
+    {
+      "type": "unknown",
+      "name": "external:parts.reverse",
+      "file": "",
+      "id": "external:parts.reverse"
+    },
+    {
+      "type": "unknown",
+      "name": "external:root_path.rglob",
+      "file": "",
+      "id": "external:root_path.rglob"
+    },
+    {
+      "type": "unknown",
+      "name": "external:logger.info",
+      "file": "",
+      "id": "external:logger.info"
+    },
+    {
+      "type": "unknown",
+      "name": "external:self.parse_file",
+      "file": "",
+      "id": "external:self.parse_file"
+    },
+    {
+      "type": "unknown",
+      "name": "external:all_nodes.extend",
+      "file": "",
+      "id": "external:all_nodes.extend"
+    },
+    {
+      "type": "unknown",
+      "name": "external:all_edges.extend",
+      "file": "",
+      "id": "external:all_edges.extend"
+    },
+    {
+      "type": "unknown",
+      "name": "external:logger.warning",
+      "file": "",
+      "id": "external:logger.warning"
+    },
+    {
+      "type": "unknown",
+      "name": "external:root_path.resolve",
+      "file": "",
+      "id": "external:root_path.resolve"
+    },
+    {
+      "type": "unknown",
+      "name": "external:file_path.read_bytes",
+      "file": "",
+      "id": "external:file_path.read_bytes"
+    },
+    {
+      "type": "unknown",
+      "name": "external:parser.parse",
+      "file": "",
+      "id": "external:parser.parse"
+    },
+    {
+      "type": "unknown",
+      "name": "external:visitor.visit",
+      "file": "",
+      "id": "external:visitor.visit"
+    },
+    {
+      "type": "unknown",
+      "name": "repolens_brain.core.parser.ASTParser",
+      "file": "",
+      "id": "repolens_brain.core.parser.ASTParser"
+    },
+    {
+      "type": "unknown",
+      "name": "repolens_brain.core.graph_builder.GraphBuilder",
+      "file": "",
+      "id": "repolens_brain.core.graph_builder.GraphBuilder"
+    },
+    {
+      "type": "unknown",
+      "name": "repolens_brain.core.markdown_writer.MarkdownWriter",
+      "file": "",
+      "id": "repolens_brain.core.markdown_writer.MarkdownWriter"
+    },
+    {
+      "type": "unknown",
+      "name": "external:repo_path.resolve",
+      "file": "",
+      "id": "external:repo_path.resolve"
+    },
+    {
+      "type": "unknown",
+      "name": "external:output_dir.resolve",
+      "file": "",
+      "id": "external:output_dir.resolve"
+    },
+    {
+      "type": "unknown",
+      "name": "external:parser.parse_directory",
+      "file": "",
+      "id": "external:parser.parse_directory"
+    },
+    {
+      "type": "unknown",
+      "name": "external:builder.build",
+      "file": "",
+      "id": "external:builder.build"
+    },
+    {
+      "type": "unknown",
+      "name": "external:self.output_dir.mkdir",
+      "file": "",
+      "id": "external:self.output_dir.mkdir"
+    },
+    {
+      "type": "unknown",
+      "name": "external:builder.export_json",
+      "file": "",
+      "id": "external:builder.export_json"
+    },
+    {
+      "type": "unknown",
+      "name": "external:writer.write",
+      "file": "",
+      "id": "external:writer.write"
+    },
+    {
+      "type": "unknown",
+      "name": "external:builder.get_stats",
+      "file": "",
+      "id": "external:builder.get_stats"
+    },
+    {
+      "type": "unknown",
+      "name": "dataclasses.dataclass",
+      "file": "",
+      "id": "dataclasses.dataclass"
+    },
+    {
+      "type": "unknown",
+      "name": "dataclasses.field",
+      "file": "",
+      "id": "dataclasses.field"
+    }
+  ],
+  "links": [
+    {
+      "type": "IMPORTS",
+      "source": "cli.main",
+      "target": "logging"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "cli.main",
+      "target": "pathlib.Path"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "cli.main",
+      "target": "typer"
+    },
+    {
+      "type": "CALLS",
+      "source": "cli.main",
+      "target": "rich.console.Console"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "cli.main",
+      "target": "rich.table.Table"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "cli.main",
+      "target": "repolens_brain.__version__"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "cli.main",
+      "target": "repolens_brain.pipelines.scan_pipeline.ScanPipeline"
+    },
+    {
+      "type": "CALLS",
+      "source": "cli.main",
+      "target": "typer.Typer"
+    },
+    {
+      "type": "CALLS",
+      "source": "cli.main",
+      "target": "external:app.command"
+    },
+    {
+      "type": "CALLS",
+      "source": "cli.main.scan",
+      "target": "logging.basicConfig"
+    },
+    {
+      "type": "CALLS",
+      "source": "cli.main.scan",
+      "target": "pathlib.Path"
+    },
+    {
+      "type": "CALLS",
+      "source": "cli.main.scan",
+      "target": "external:repo.exists"
+    },
+    {
+      "type": "CALLS",
+      "source": "cli.main.scan",
+      "target": "external:console.print"
+    },
+    {
+      "type": "CALLS",
+      "source": "cli.main.scan",
+      "target": "typer.Exit"
+    },
+    {
+      "type": "CALLS",
+      "source": "cli.main.scan",
+      "target": "external:repo.is_dir"
+    },
+    {
+      "type": "CALLS",
+      "source": "cli.main.scan",
+      "target": "repolens_brain.pipelines.scan_pipeline.ScanPipeline"
+    },
+    {
+      "type": "CALLS",
+      "source": "cli.main.scan",
+      "target": "external:pipeline.run"
+    },
+    {
+      "type": "CALLS",
+      "source": "cli.main.scan",
+      "target": "rich.table.Table"
+    },
+    {
+      "type": "CALLS",
+      "source": "cli.main.scan",
+      "target": "external:table.add_column"
+    },
+    {
+      "type": "CALLS",
+      "source": "cli.main.scan",
+      "target": "external:table.add_row"
+    },
+    {
+      "type": "CALLS",
+      "source": "cli.main.scan",
+      "target": "external:str"
+    },
+    {
+      "type": "CALLS",
+      "source": "cli.main.version",
+      "target": "external:console.print"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.graph_builder",
+      "target": "json"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.graph_builder",
+      "target": "collections.Counter"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.graph_builder",
+      "target": "pathlib.Path"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.graph_builder",
+      "target": "typing.Dict"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.graph_builder",
+      "target": "typing.List"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.graph_builder",
+      "target": "networkx"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.graph_builder",
+      "target": "repolens_brain.storage.models.Node"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.graph_builder",
+      "target": "repolens_brain.storage.models.Edge"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.graph_builder.GraphBuilder.build",
+      "target": "networkx.DiGraph"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.graph_builder.GraphBuilder.build",
+      "target": "external:G.add_node"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.graph_builder.GraphBuilder.build",
+      "target": "external:G.add_edge"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.graph_builder.GraphBuilder.export_json",
+      "target": "networkx.node_link_data"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.graph_builder.GraphBuilder.export_json",
+      "target": "external:output_path.parent.mkdir"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.graph_builder.GraphBuilder.export_json",
+      "target": "external:output_path.write_text"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.graph_builder.GraphBuilder.export_json",
+      "target": "json.dumps"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.graph_builder.GraphBuilder.get_stats",
+      "target": "collections.Counter"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.graph_builder.GraphBuilder.get_stats",
+      "target": "external:graph.edges"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.graph_builder.GraphBuilder.get_stats",
+      "target": "external:graph.nodes"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.graph_builder.GraphBuilder.get_stats",
+      "target": "external:sum"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.graph_builder.GraphBuilder.get_stats",
+      "target": "external:graph.degree"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.graph_builder.GraphBuilder.get_stats",
+      "target": "external:graph.number_of_nodes"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.graph_builder.GraphBuilder.get_stats",
+      "target": "external:graph.number_of_edges"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.graph_builder.GraphBuilder.get_stats",
+      "target": "external:dict"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.markdown_writer",
+      "target": "collections.defaultdict"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.markdown_writer",
+      "target": "pathlib.Path"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.markdown_writer",
+      "target": "typing.Dict"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.markdown_writer",
+      "target": "typing.List"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.markdown_writer",
+      "target": "networkx"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter.write",
+      "target": "external:lines.append"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter.write",
+      "target": "external:lines.extend"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter.write",
+      "target": "external:self._file_section"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter.write",
+      "target": "external:self._class_section"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter.write",
+      "target": "external:self._function_section"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter.write",
+      "target": "external:self._hub_section"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter.write",
+      "target": "external:output_path.parent.mkdir"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter.write",
+      "target": "external:output_path.write_text"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter.write",
+      "target": "external:join"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._file_section",
+      "target": "collections.defaultdict"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._file_section",
+      "target": "external:graph.nodes"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._file_section",
+      "target": "external:attr.get"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._file_section",
+      "target": "external:lines.append"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._class_section",
+      "target": "external:graph.nodes"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._class_section",
+      "target": "external:attr.get"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._class_section",
+      "target": "external:sorted"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._class_section",
+      "target": "external:get"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._class_section",
+      "target": "external:lines.append"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._class_section",
+      "target": "external:m.get"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._class_section",
+      "target": "external:mid.startswith"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._class_section",
+      "target": "external:m.rsplit"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._function_section",
+      "target": "external:graph.nodes"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._function_section",
+      "target": "external:attr.get"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._function_section",
+      "target": "external:sorted"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._function_section",
+      "target": "external:get"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._function_section",
+      "target": "external:lines.append"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._function_section",
+      "target": "external:graph.out_edges"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._function_section",
+      "target": "external:d.get"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._function_section",
+      "target": "external:len"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._hub_section",
+      "target": "external:lines.append"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._hub_section",
+      "target": "external:sorted"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.markdown_writer.MarkdownWriter._hub_section",
+      "target": "external:graph.out_degree"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.parser",
+      "target": "logging"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.parser",
+      "target": "pathlib.Path"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.parser",
+      "target": "typing.Dict"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.parser",
+      "target": "typing.List"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.parser",
+      "target": "typing.Optional"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.parser",
+      "target": "typing.Set"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.parser",
+      "target": "typing.Tuple"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.parser",
+      "target": "tree_sitter_python"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser",
+      "target": "tree_sitter.Language"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.parser",
+      "target": "tree_sitter.Parser"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.parser",
+      "target": "tree_sitter.Node"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.parser",
+      "target": "repolens_brain.storage.models.Node"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "core.parser",
+      "target": "repolens_brain.storage.models.Edge"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser",
+      "target": "logging.getLogger"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser",
+      "target": "tree_sitter_python.language"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._make_parser",
+      "target": "tree_sitter.Parser"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._child_by_field",
+      "target": "external:node.child_by_field_name"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._text",
+      "target": "external:node.text.decode"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._file_stem",
+      "target": "external:relative_to"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._file_stem",
+      "target": "external:root.resolve"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._file_stem",
+      "target": "external:list"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._file_stem",
+      "target": "pathlib.Path"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._file_stem",
+      "target": "external:join"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor.__init__",
+      "target": "external:set"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor.visit",
+      "target": "external:self._walk"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor.visit",
+      "target": "external:any"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor.visit",
+      "target": "repolens_brain.storage.models.Node"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor.visit",
+      "target": "external:str"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor.visit",
+      "target": "external:self.nodes.insert"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._walk",
+      "target": "external:self._walk"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._walk",
+      "target": "external:getattr"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._walk",
+      "target": "external:handler"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_function_definition",
+      "target": "core.parser._child_by_field"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_function_definition",
+      "target": "core.parser._text"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_function_definition",
+      "target": "external:self.nodes.append"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_function_definition",
+      "target": "repolens_brain.storage.models.Node"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_function_definition",
+      "target": "external:str"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_function_definition",
+      "target": "external:self._local_defs.add"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_function_definition",
+      "target": "external:self._scope.append"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_function_definition",
+      "target": "external:self._walk"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_function_definition",
+      "target": "external:self._scope.pop"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_class_definition",
+      "target": "core.parser._child_by_field"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_class_definition",
+      "target": "core.parser._text"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_class_definition",
+      "target": "external:self.nodes.append"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_class_definition",
+      "target": "repolens_brain.storage.models.Node"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_class_definition",
+      "target": "external:str"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_class_definition",
+      "target": "external:self._local_defs.add"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_class_definition",
+      "target": "external:self._scope.append"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_class_definition",
+      "target": "external:self._walk"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_class_definition",
+      "target": "external:self._scope.pop"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_import_statement",
+      "target": "core.parser._named_children"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_import_statement",
+      "target": "core.parser._text"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_import_statement",
+      "target": "external:self.edges.append"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_import_statement",
+      "target": "repolens_brain.storage.models.Edge"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_import_statement",
+      "target": "external:len"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_import_from_statement",
+      "target": "core.parser._named_children"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_import_from_statement",
+      "target": "core.parser._text"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_import_from_statement",
+      "target": "external:imported_names.append"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_import_from_statement",
+      "target": "external:self.edges.append"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_import_from_statement",
+      "target": "repolens_brain.storage.models.Edge"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_call",
+      "target": "core.parser._child_by_field"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_call",
+      "target": "external:self._resolve_call"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_call",
+      "target": "external:self.edges.append"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_call",
+      "target": "repolens_brain.storage.models.Edge"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._on_call",
+      "target": "external:self._walk"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._resolve_call",
+      "target": "core.parser._text"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._resolve_call",
+      "target": "core.parser._named_children"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._resolve_call",
+      "target": "external:parts.append"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._resolve_call",
+      "target": "external:current.child_by_field_name"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._resolve_call",
+      "target": "external:parts.reverse"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._resolve_call",
+      "target": "external:join"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser._Visitor._resolve_call",
+      "target": "external:len"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser.ASTParser.parse_directory",
+      "target": "external:sorted"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser.ASTParser.parse_directory",
+      "target": "external:root_path.rglob"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser.ASTParser.parse_directory",
+      "target": "external:logger.info"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser.ASTParser.parse_directory",
+      "target": "external:len"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser.ASTParser.parse_directory",
+      "target": "external:self.parse_file"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser.ASTParser.parse_directory",
+      "target": "external:all_nodes.extend"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser.ASTParser.parse_directory",
+      "target": "external:all_edges.extend"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser.ASTParser.parse_directory",
+      "target": "external:logger.warning"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser.ASTParser.parse_file",
+      "target": "core.parser._file_stem"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser.ASTParser.parse_file",
+      "target": "external:relative_to"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser.ASTParser.parse_file",
+      "target": "external:root_path.resolve"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser.ASTParser.parse_file",
+      "target": "core.parser._make_parser"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser.ASTParser.parse_file",
+      "target": "external:file_path.read_bytes"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser.ASTParser.parse_file",
+      "target": "external:parser.parse"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser.ASTParser.parse_file",
+      "target": "core.parser._Visitor"
+    },
+    {
+      "type": "CALLS",
+      "source": "core.parser.ASTParser.parse_file",
+      "target": "external:visitor.visit"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "pipelines.scan_pipeline",
+      "target": "logging"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "pipelines.scan_pipeline",
+      "target": "pathlib.Path"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "pipelines.scan_pipeline",
+      "target": "repolens_brain.core.parser.ASTParser"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "pipelines.scan_pipeline",
+      "target": "repolens_brain.core.graph_builder.GraphBuilder"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "pipelines.scan_pipeline",
+      "target": "repolens_brain.core.markdown_writer.MarkdownWriter"
+    },
+    {
+      "type": "CALLS",
+      "source": "pipelines.scan_pipeline",
+      "target": "logging.getLogger"
+    },
+    {
+      "type": "CALLS",
+      "source": "pipelines.scan_pipeline.ScanPipeline.__init__",
+      "target": "external:repo_path.resolve"
+    },
+    {
+      "type": "CALLS",
+      "source": "pipelines.scan_pipeline.ScanPipeline.__init__",
+      "target": "external:output_dir.resolve"
+    },
+    {
+      "type": "CALLS",
+      "source": "pipelines.scan_pipeline.ScanPipeline.run",
+      "target": "external:logger.info"
+    },
+    {
+      "type": "CALLS",
+      "source": "pipelines.scan_pipeline.ScanPipeline.run",
+      "target": "repolens_brain.core.parser.ASTParser"
+    },
+    {
+      "type": "CALLS",
+      "source": "pipelines.scan_pipeline.ScanPipeline.run",
+      "target": "external:parser.parse_directory"
+    },
+    {
+      "type": "CALLS",
+      "source": "pipelines.scan_pipeline.ScanPipeline.run",
+      "target": "external:len"
+    },
+    {
+      "type": "CALLS",
+      "source": "pipelines.scan_pipeline.ScanPipeline.run",
+      "target": "repolens_brain.core.graph_builder.GraphBuilder"
+    },
+    {
+      "type": "CALLS",
+      "source": "pipelines.scan_pipeline.ScanPipeline.run",
+      "target": "external:builder.build"
+    },
+    {
+      "type": "CALLS",
+      "source": "pipelines.scan_pipeline.ScanPipeline.run",
+      "target": "external:self.output_dir.mkdir"
+    },
+    {
+      "type": "CALLS",
+      "source": "pipelines.scan_pipeline.ScanPipeline.run",
+      "target": "external:builder.export_json"
+    },
+    {
+      "type": "CALLS",
+      "source": "pipelines.scan_pipeline.ScanPipeline.run",
+      "target": "repolens_brain.core.markdown_writer.MarkdownWriter"
+    },
+    {
+      "type": "CALLS",
+      "source": "pipelines.scan_pipeline.ScanPipeline.run",
+      "target": "external:writer.write"
+    },
+    {
+      "type": "CALLS",
+      "source": "pipelines.scan_pipeline.ScanPipeline.run",
+      "target": "external:builder.get_stats"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "storage.models",
+      "target": "dataclasses.dataclass"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "storage.models",
+      "target": "dataclasses.field"
+    },
+    {
+      "type": "IMPORTS",
+      "source": "storage.models",
+      "target": "typing.List"
+    },
+    {
+      "type": "CALLS",
+      "source": "storage.models.ChangeEvent",
+      "target": "dataclasses.field"
+    }
+  ]
+}
