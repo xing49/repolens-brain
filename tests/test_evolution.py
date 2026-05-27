@@ -69,7 +69,7 @@ class TestEvolutionPipeline:
     def test_runs_on_repolens(self, tmp_path):
         pipeline = EvolutionPipeline(Path("."), tmp_path / "output")
         stats = pipeline.run()
-        assert stats["total_commits"] == 5
+        assert stats["total_commits"] >= 5  # grows as we commit
         assert stats["clusters"] >= 1
         assert (tmp_path / "output" / "evolution.md").exists()
 

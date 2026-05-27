@@ -80,7 +80,7 @@ class TestGitLogParser:
     def test_parse_repolens(self):
         parser = GitLogParser()
         events = parser.parse(Path("."))
-        assert len(events) == 5
+        assert len(events) >= 5  # grows as we commit
         assert all(isinstance(e, ChangeEvent) for e in events)
         assert all(len(e.commit_id) == 8 for e in events)
 
