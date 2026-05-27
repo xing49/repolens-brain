@@ -12,6 +12,7 @@ from repolens_brain.core.llm_client import available as llm_available
 from repolens_brain.pipelines.scan_pipeline import ScanPipeline
 from repolens_brain.pipelines.build_evolution import EvolutionPipeline
 from repolens_brain.pipelines.build_decisions import DecisionPipeline
+from repolens_brain.core.query_engine import QueryEngine
 
 app = typer.Typer(
     name="repolens-brain",
@@ -195,6 +196,124 @@ def all(
     console.print()
     console.print("[bold green]All pipelines complete.[/bold green]")
     console.print(f"  Output: [cyan]{output}[/cyan]")
+
+
+def _load_query_engine(repo_path: str, data_dir: str) -> QueryEngine:
+    """Load all three memory layers from persisted data."""
+    repo = _check_path(repo_path, require_git=True)
+    data = Path(data_dir)
+    engine = QueryEngine(repo, data)
+    engine.load_all()
+    return engine
+
+
+@app.command()
+def ask(
+    query: str = typer.Argument(..., help="Search query, e.g. 'order flow' or 'parser'"),
+    repo_path: str = typer.Option(".", "--repo", "-r", help="Path to the repository"),
+    data_dir: str = typer.Option("outputs/full/code", "--data", "-d", help="Directory with graph.json"),
+    depth: int = typer.Option(3, "--depth", "-n", help="Call chain trace depth"),
+):
+    """Query the code graph: find functions/classes and trace call chains."""
+    engine = _load_query_engine(repo_path, data_dir)
+    result = engine.ask(query)
+
+    if "error" in result:
+        console.print(f"[red]{result['error']}[/red]")
+        return
+
+    console.print(f"[bold]Search:[/bold] '{query}' — {result['total_matches']} match(es)")
+    console.print()
+
+    for m in result["matches"]:
+        type_color = {"function": "cyan", "class": "yellow", "file": "green"}.get(m["type"], "white")
+        console.print(f"  [{type_color}]{m['type']}[/{type_color}] [bold]{m['name']}[/bold]")
+        console.print(f"    ID: {m['id']}")
+        console.print(f"    File: {m['file']}")
+        if m["callers"]:
+            console.print(f"    Called by: {', '.join(m['callers'][:5])}")
+        if m["callees"]:
+            console.print(f"    Calls: {', '.join(m['callees'][:5])}")
+        console.print()
+
+        # Trace call chain for the first match
+        if m == result["matches"][0] and m["type"] in ("function", "class"):
+            chain = engine.trace_call_chain(m["id"], depth=depth)
+            if "error" not in chain:
+                console.print("  [bold]Call chain:[/bold]")
+                for node in sorted(chain["chain"], key=lambda n: n["depth"]):
+                    indent = "    " * (node["depth"] + 1)
+                    console.print(f"{indent}└─ [{type_color}]{node['name']}[/{type_color}]")
+                console.print()
+
+
+@app.command()
+def module(
+    query: str = typer.Argument(..., help="File or module name, e.g. 'parser' or 'graph_builder'"),
+    repo_path: str = typer.Option(".", "--repo", "-r", help="Path to the repository"),
+    data_dir: str = typer.Option("outputs/full/code", "--data", "-d", help="Directory with graph.json"),
+):
+    """Show the evolution timeline for a module (which commits touched it)."""
+    engine = _load_query_engine(repo_path, data_dir)
+    result = engine.evolution(query)
+
+    console.print(f"[bold]Evolution:[/bold] '{query}' — {result['total_files']} matching file(s)")
+    console.print()
+
+    if result["matching_files"]:
+        console.print("[bold]Matching files:[/bold]")
+        for f in result["matching_files"]:
+            console.print(f"  - {f}")
+        console.print()
+
+    if result["commits"]:
+        table = Table(title=f"Change History")
+        table.add_column("Date", style="cyan")
+        table.add_column("Commit", style="dim")
+        table.add_column("Type", style="yellow")
+        table.add_column("Message", style="white")
+        for c in result["commits"]:
+            table.add_row(c["date"], c["commit_id"], c["type"], c["message"])
+        console.print(table)
+    else:
+        console.print("[yellow]No commit history found for this module.[/yellow]")
+
+
+@app.command()
+def why(
+    question: str = typer.Argument(..., help="Question, e.g. 'why was the parser refactored?'"),
+    repo_path: str = typer.Option(".", "--repo", "-r", help="Path to the repository"),
+    data_dir: str = typer.Option("outputs/decisions", "--data", "-d", help="Directory with decisions.md"),
+):
+    """Query the decision memory: find engineering decisions matching a question."""
+    repo = _check_path(repo_path, require_git=True)
+    data = Path(data_dir)
+    engine = QueryEngine(repo, data)
+    engine._load_decisions()
+    result = engine.why(question)
+
+    console.print(f"[bold]Why:[/bold] '{question}' — {len(result['matches'])} match(es)")
+    console.print()
+
+    if not result["matches"]:
+        console.print("[yellow]No matching decisions found. Run 'decisions' first.[/yellow]")
+        return
+
+    for i, m in enumerate(result["matches"], 1):
+        score_bar = "█" * min(m["score"], 10)
+        console.print(f"[bold]Match {i}[/bold] (score: {m['score']}) {score_bar}")
+        console.print(f"  [bold cyan]{m['title']}[/bold cyan]")
+        if m["context"]:
+            console.print(f"  Context: {m['context']}")
+        if m["choice"]:
+            console.print(f"  Choice: {m['choice']}")
+        if m["alternatives"]:
+            console.print(f"  Alternatives: {m['alternatives']}")
+        if m["reason"]:
+            console.print(f"  Reason: {m['reason']}")
+        if m["tradeoff"]:
+            console.print(f"  Tradeoff: {m['tradeoff']}")
+        console.print()
 
 
 @app.command()

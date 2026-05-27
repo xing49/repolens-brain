@@ -39,18 +39,27 @@ repolens-brain all /path/to/repo --output outputs/full-analysis
 
 ## CLI 命令
 
+### 构建命令 (Build)
+
 | 命令 | 说明 | 需要 |
 |------|------|------|
 | `repolens-brain scan <repo>` | AST 解析 + Code Graph → architecture.md + graph.json | Python 代码 |
 | `repolens-brain evolution <repo>` | git log 解析 + commit 聚类 → evolution.md | git 仓库 |
 | `repolens-brain decisions <repo>` | commit diff → LLM 决策提取 → decisions.md | git + API key |
 | `repolens-brain all <repo>` | 三层全跑 | 以上全部 |
-| `repolens-brain version` | 打印版本号 | - |
+
+### 查询命令 (Query)
+
+| 命令 | 说明 | 示例 |
+|------|------|------|
+| `repolens-brain ask <query>` | 搜索代码图，追踪调用链 | `brain ask "parser"` |
+| `repolens-brain module <name>` | 展示模块演化时间线 | `brain module "parser"` |
+| `repolens-brain why <question>` | 搜索工程决策，找到"为什么" | `brain why "skip empty files"` |
 
 ## 运行测试
 
 ```bash
-pytest tests/ -v     # 64 tests
+pytest tests/ -v     # 73 tests
 ```
 
 ## 项目结构
@@ -84,4 +93,4 @@ repolens-brain/
 | 1 | AST 解析 + Code Graph + architecture.md | 已完成 |
 | 2 | git log 解析 + commit 聚类 + evolution.md | 已完成 |
 | 3 | LLM 决策提取 + decision graph + 三层绑定 | 已完成 |
-| 4 | CLI 查询系统 + markdown 站点生成器 | 计划中 |
+| 4 | CLI 查询系统 (ask/module/why) | 已完成 |
