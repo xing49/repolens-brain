@@ -205,41 +205,47 @@ class _Visitor:
     def _resolve_call(self, func_node: TSNode) -> str:
         """Best-effort resolution of a call target to a fully-qualified name."""
         if func_node.type == "identifier":
-            name = _text(func_node)
-            if name in self._imports:
-                return self._imports[name]
-            if name in self._local_defs:
-                # Prefer local: resolve to current file's scope
-                return f"{self.file_stem}.{name}"
-            return f"external:{name}"
+            return self._resolve_identifier_call(_text(func_node))
 
         if func_node.type == "attribute":
-            # Walk the attribute chain, e.g. os.path.join
-            parts: List[str] = []
-            current: TSNode | None = func_node
-            while current is not None and current.type == "attribute":
-                attr_name = _text(_named_children(current)[-1]) if _named_children(current) else "?"
-                parts.append(attr_name)
-                obj_child = current.child_by_field_name("object")
-                if obj_child is None:
-                    break
-                current = obj_child if obj_child.type == "attribute" else obj_child
-                if current is not None and current.type == "identifier":
-                    parts.append(_text(current))
-                    break
-            parts.reverse()
-            root_name = parts[0] if parts else "?"
-            fqn = ".".join(parts)
-            if root_name in self._imports:
-                resolved_root = self._imports[root_name]
-                if len(parts) > 1:
-                    return f"{resolved_root}.{'.'.join(parts[1:])}"
-                return resolved_root
-            if root_name in self._local_defs:
-                return f"{self.file_stem}.{fqn}"
-            return f"external:{fqn}"
+            return self._resolve_attribute_call(func_node)
 
         return f"external:{_text(func_node)}"
+
+    def _resolve_identifier_call(self, name: str) -> str:
+        """Resolve a simple identifier call like ``foo()``."""
+        if name in self._imports:
+            return self._imports[name]
+        if name in self._local_defs:
+            return f"{self.file_stem}.{name}"
+        return f"external:{name}"
+
+    def _resolve_attribute_call(self, func_node: TSNode) -> str:
+        """Resolve an attribute-chain call like ``os.path.join()``."""
+        parts: List[str] = []
+        current: TSNode | None = func_node
+        while current is not None and current.type == "attribute":
+            named = _named_children(current)
+            attr_name = _text(named[-1]) if named else "?"
+            parts.append(attr_name)
+            obj_child = current.child_by_field_name("object")
+            if obj_child is None:
+                break
+            current = obj_child if obj_child.type == "attribute" else obj_child
+            if current is not None and current.type == "identifier":
+                parts.append(_text(current))
+                break
+        parts.reverse()
+        root_name = parts[0] if parts else "?"
+        fqn = ".".join(parts)
+        if root_name in self._imports:
+            resolved_root = self._imports[root_name]
+            if len(parts) > 1:
+                return f"{resolved_root}.{'.'.join(parts[1:])}"
+            return resolved_root
+        if root_name in self._local_defs:
+            return f"{self.file_stem}.{fqn}"
+        return f"external:{fqn}"
 
 
 # ── public API ──────────────────────────────────────────────────────────────
