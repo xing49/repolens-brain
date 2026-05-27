@@ -274,8 +274,12 @@ class ASTParser:
         stem = _file_stem(file_path, root_path)
         rel_path = file_path.resolve().relative_to(root_path.resolve())
 
-        parser = _make_parser()
         text_bytes = file_path.read_bytes()
+        # Skip empty files
+        if len(text_bytes.strip()) == 0:
+            return [], []
+
+        parser = _make_parser()
         tree = parser.parse(text_bytes)
 
         visitor = _Visitor(stem, rel_path)
