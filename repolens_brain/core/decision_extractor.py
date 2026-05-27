@@ -180,10 +180,9 @@ class DecisionExtractor:
                     commit.parents[0].hexsha, commit.hexsha
                 )
             else:
-                # Root commit: diff against empty tree
-                return self._repo.git.diff(
-                    "4b825dc642cb6eb9a060e54bf8994e6c2e2c1e2f",  # empty tree
-                    commit.hexsha,
+                # Root commit: show full diff
+                return self._repo.git.show(
+                    commit.hexsha, format=""
                 )
         except Exception:
             logger.warning("Could not get diff for %s", commit_id, exc_info=True)
