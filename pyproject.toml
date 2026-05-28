@@ -7,8 +7,31 @@ name = "repolens-brain"
 version = "0.1.0"
 description = "Engineering Memory Graph System — structured memory for code repositories"
 requires-python = ">=3.10"
-license = "MIT"
+license = {text = "MIT"}
 readme = "README.md"
+authors = [
+    {name = "repolens-brain contributors"},
+]
+keywords = [
+    "code-analysis",
+    "ast",
+    "code-graph",
+    "software-architecture",
+    "git-history",
+    "engineering-decisions",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Software Development :: Documentation",
+]
 dependencies = [
     "tree-sitter>=0.22,<0.26",
     "tree-sitter-python>=0.23",
@@ -17,10 +40,33 @@ dependencies = [
     "rich>=13.0",
     "GitPython>=3.1",
     "openai>=1.0",
+    "mcp>=1.0",
+]
+
+[project.optional-dependencies]
+javascript = ["tree-sitter-javascript>=0.23"]
+typescript = ["tree-sitter-typescript>=0.23"]
+go = ["tree-sitter-go>=0.23"]
+c = ["tree-sitter-c>=0.23"]
+cpp = ["tree-sitter-cpp>=0.23"]
+rust = ["tree-sitter-rust>=0.23"]
+semantic = ["sentence-transformers>=3.0"]
+all-languages = [
+    "tree-sitter-javascript>=0.23",
+    "tree-sitter-typescript>=0.23",
+    "tree-sitter-go>=0.23",
+    "tree-sitter-c>=0.23",
+    "tree-sitter-cpp>=0.23",
+    "tree-sitter-rust>=0.23",
 ]
 
 [project.scripts]
 repolens-brain = "repolens_brain.cli.main:app"
+repolens-mcp = "repolens_brain.mcp_server:main"
+
+[project.urls]
+Homepage = "https://github.com/repolens/repolens-brain"
+Repository = "https://github.com/repolens/repolens-brain"
 
 [tool.hatch.build.targets.wheel]
 packages = ["repolens_brain"]

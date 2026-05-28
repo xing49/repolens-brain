@@ -1,96 +1,175 @@
-# repolens-brain
+# RepoLens
 
-**Engineering Memory Graph System** — 给代码仓库构建结构化记忆。
+> **Give AI coding agents long-term memory for your codebase.**
 
-不是代码分析工具。是"软件记忆系统"——让代码仓库能回答：**代码长什么样、怎么变的、为什么这样变**。
+[![Demo](outputs/demo.svg)](https://github.com/repolens/repolens-brain)
 
-## 三层记忆
+---
+
+## The problem
+
+AI coding tools (Cursor, Claude Code, Copilot) can read your files. But they have **zero memory** between sessions. Every time you start a conversation, they've forgotten everything about your codebase — what the architecture looks like, how it evolved, and *why* every decision was made.
+
+## What RepoLens does
+
+RepoLens gives your repository a **persistent memory** that AI agents can query.
 
 ```
-┌──────────────────────────────────────────────────────┐
-│  Space Memory (Code Layer)    空间记忆        [done] │
-│  AST → Code Graph → architecture.md                  │
-│  回答: "代码怎么组织的？"                              │
-├──────────────────────────────────────────────────────┤
-│  Time Memory (Evolution Layer)  时间记忆      [done] │
-│  git log → commit clustering → evolution.md          │
-│  回答: "代码怎么演化来的？"                            │
-├──────────────────────────────────────────────────────┤
-│  Meaning Memory (Decision Layer) 因果记忆     [done] │
-│  commit diff → LLM → decision extraction             │
-│  回答: "为什么要这样改？"                              │
-└──────────────────────────────────────────────────────┘
+Without RepoLens           →  AI sees files.
+With RepoLens              →  AI understands architecture, history, and decisions.
 ```
 
-Killer feature: **三层绑定**——`function parse_file → modified in commit 3da9b74 → because: "skip empty files to avoid parse errors"`
+---
 
-## 快速开始
+## Demo
+
+Ask your repository *why* something exists:
+
+```
+$ brain why "skip empty files"
+```
+
+```
++----------------------------- Repository Memory ------------------------------+
+|                                                                              |
+|  "why do we skip empty files?"                                               |
+|                                                                              |
++--------------------- 2 answers from 4 indexed decisions ---------------------+
+
++------------ Match #1  relevance: ########## 28 ------------------------------+
+|                                                                              |
+|  Skip empty files to avoid AST parse failures                                |
+|                                                                              |
+|  Context:  ASTParser crashes when encountering empty source files,           |
+|              causing CI pipeline failures                                    |
+|                                                                              |
+|  Decision: Check file content length after stripping whitespace;             |
+|              if zero, return empty result immediately                        |
+|                                                                              |
+|  Why:      Simple and efficient; avoids unnecessary parse overhead           |
+|              and potential errors without affecting normal processing        |
+|                                                                              |
+|  Trade-off: Robustness +  Performance +  Code complexity +                   |
+|                                                                              |
+|  Alternatives: Check file size before parsing,                               |
+|                 Catch parse exceptions and skip,                             |
+|                 Modify parser to handle empty input                          |
++------------------------------------------------------------------------------+
+
++------------------ Match #2  relevance: ###### 12 ----------------------------+
+|                                                                              |
+|  Add incremental scanning to avoid full re-parses                            |
+|                                                                              |
+|  Context:  Full repository scans were taking too long on large codebases;    |
+|              most files do not change between scans                          |
+|                                                                              |
+|  Decision: Track file hashes and HEAD commit in state.json;                  |
+|              on subsequent scans, diff and only re-parse changed files       |
+|                                                                              |
+|  Why:      Git diff is the authoritative source of change;                   |
+|              state.json is simple, portable, and dramatically reduces        |
+|              scan time                                                        |
+|                                                                              |
+|  Trade-off: Scan speed + (10-100x)  State management complexity +            |
++------------------------------------------------------------------------------+
+
+4 decisions indexed  -  from 156 commits  -  across 12 files
+```
+
+This isn't grep. This is the repository **remembering why code exists**.
+
+---
+
+## Three layers of memory
+
+```
+Your codebase
+    │
+    ├─ Space Memory   →  What does the code look like?
+    │   Code graph from AST parsing (7 languages)
+    │
+    ├─ Time Memory    →  How did it get this way?
+    │   Git history analysis + commit clustering
+    │
+    └─ Meaning Memory →  Why was each decision made?
+        LLM extracts engineering rationale from commits
+```
+
+**The layers are linked.** A single function traces back through its entire history to the original decision that created it:
+
+```
+function parse_file
+  └─ modified in commit 3da9b74 (2025-03-14)
+    └─ because: "skip empty files to avoid AST parse failures in CI"
+```
+
+---
+
+## Quick start
 
 ```bash
-# 安装
+# Install with Python support
 pip install -e .
 
-# 设置 LLM API Key（Phase 3 决策提取需要）
+# Add other languages as needed
+pip install -e ".[go,rust,javascript,typescript,c,cpp]"
+
+# Set your LLM API key (for the "why" layer)
 export DEEPSEEK_API_KEY="sk-your-key"
 
-# 一键运行全部三层分析
-repolens-brain all /path/to/repo --output outputs/full-analysis
+# Build memory for any repo
+repolens-brain all /path/to/repo --output outputs/memory
+
+# Ask it anything
+brain why "why was the auth module refactored?"
+brain ask "payment processing"
+brain module "auth.py"
 ```
 
-## CLI 命令
+---
 
-### 构建命令 (Build)
+## Commands
 
-| 命令 | 说明 | 需要 |
-|------|------|------|
-| `repolens-brain scan <repo>` | AST 解析 + Code Graph → architecture.md + graph.json | Python 代码 |
-| `repolens-brain evolution <repo>` | git log 解析 + commit 聚类 → evolution.md | git 仓库 |
-| `repolens-brain decisions <repo>` | commit diff → LLM 决策提取 → decisions.md | git + API key |
-| `repolens-brain all <repo>` | 三层全跑 | 以上全部 |
+| Command | Does |
+|---------|------|
+| `brain why "question"` | Search decisions — "why does this code exist?" |
+| `brain ask "query"` | Search code graph + trace call chains |
+| `brain module "name"` | Evolution timeline for any file or module |
+| `brain scan <repo> -l <lang>` | Build code memory (7 languages supported) |
+| `brain evolution <repo>` | Build time memory from git history |
+| `brain decisions <repo>` | Extract decision memory via LLM |
+| `brain all <repo>` | Build all three layers |
+| `brain visualize <graph.json>` | Interactive D3 force graph in browser |
 
-### 查询命令 (Query)
+**Languages:** Python, JavaScript, TypeScript, Go, Rust, C, C++
 
-| 命令 | 说明 | 示例 |
-|------|------|------|
-| `repolens-brain ask <query>` | 搜索代码图，追踪调用链 | `brain ask "parser"` |
-| `repolens-brain module <name>` | 展示模块演化时间线 | `brain module "parser"` |
-| `repolens-brain why <question>` | 搜索工程决策，找到"为什么" | `brain why "skip empty files"` |
+---
 
-## 运行测试
+## Why now
 
-```bash
-pytest tests/ -v     # 73 tests
-```
+2026 is the year AI coding agents went mainstream. But every agent shares one crippling limitation: **no long-term memory**.
 
-## 项目结构
+RepoLens is the memory layer those agents are missing. An agent connected to RepoLens can:
+- Understand *why* existing code was written that way
+- Know what decisions the team has already debated and ruled out
+- Onboard new developers by answering "why?" questions instantly
+- Stop suggesting patterns the team already rejected
 
-```
-repolens-brain/
-├── repolens_brain/
-│   ├── storage/models.py           # Node, Edge, ChangeEvent, Decision
-│   ├── core/
-│   │   ├── parser.py               # tree-sitter AST 解析器
-│   │   ├── graph_builder.py        # NetworkX 图构建 + JSON 导出
-│   │   ├── markdown_writer.py      # architecture.md 生成
-│   │   ├── git_log.py              # git log 解析 + commit 聚类
-│   │   ├── evolution_writer.py     # evolution.md 生成
-│   │   ├── llm_client.py           # LLM 客户端 (DeepSeek/OpenAI)
-│   │   ├── decision_extractor.py   # 决策提取引擎
-│   │   └── decision_writer.py      # decisions.md 生成
-│   ├── pipelines/
-│   │   ├── scan_pipeline.py        # 空间记忆管道
-│   │   ├── build_evolution.py      # 时间记忆管道
-│   │   └── build_decisions.py      # 因果记忆管道
-│   └── cli/main.py                 # CLI (typer: scan/evolution/decisions/all)
-├── tests/                          # 64 tests
-└── outputs/                        # 生成产物
-```
+---
 
-## 路线图
+## Roadmap
 
-| Phase | 内容 | 状态 |
-|-------|------|------|
-| 1 | AST 解析 + Code Graph + architecture.md | 已完成 |
-| 2 | git log 解析 + commit 聚类 + evolution.md | 已完成 |
-| 3 | LLM 决策提取 + decision graph + 三层绑定 | 已完成 |
-| 4 | CLI 查询系统 (ask/module/why) | 已完成 |
+| Priority | Item | Status |
+|----------|------|--------|
+| S | `why` — LLM-powered decision search | done |
+| S | Three-layer memory (space + time + meaning) | done |
+| S | Multi-language support (7 languages) | done |
+| S | Incremental scanning (git-diff aware) | done |
+| A | MCP server — connect Claude Code / Cursor to repo memory | planned |
+| A | VSCode extension — hover any function, see its full history | planned |
+| A | Repository memory timeline visualization | planned |
+| B | PR review integration — "what decisions does this PR change?" | planned |
+
+---
+
+*Built for the AI-native development era. Your codebase deserves a memory.*

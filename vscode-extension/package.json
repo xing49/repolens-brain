@@ -1,0 +1,46 @@
+{
+  "name": "repolens-brain",
+  "displayName": "RepoLens — Repository Memory",
+  "description": "Hover any function to see its full history — commits, decisions, and reasons",
+  "version": "0.1.0",
+  "publisher": "repolens",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": ["Other", "Visualization"],
+  "keywords": ["code-analysis", "memory", "git", "decisions"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./out/extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "RepoLens",
+      "properties": {
+        "repolens.dataPath": {
+          "type": "string",
+          "default": "outputs/full",
+          "description": "Path to the RepoLens output directory (containing code/graph.json, decisions/decisions.md, etc.)"
+        },
+        "repolens.maxCallers": {
+          "type": "number",
+          "default": 5,
+          "description": "Max callers to show in hover"
+        },
+        "repolens.maxDecisions": {
+          "type": "number",
+          "default": 3,
+          "description": "Max related decisions to show in hover"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.3.0"
+  }
+}

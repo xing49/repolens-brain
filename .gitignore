@@ -15,6 +15,7 @@ outputs/*
 # IDE
 .vscode/
 .idea/
+.claude/mcp.json
 
 # OS
 .DS_Store

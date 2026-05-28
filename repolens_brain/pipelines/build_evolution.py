@@ -1,6 +1,8 @@
-"""EvolutionPipeline — git log → commit clusters → evolution.md."""
+"""EvolutionPipeline — git log → commit clusters → evolution.md + cache."""
 
+import json
 import logging
+from dataclasses import asdict
 from pathlib import Path
 
 from repolens_brain.core.git_log import GitLogParser
@@ -28,6 +30,15 @@ class EvolutionPipeline:
         file_churn = parser.get_file_churn(events)
 
         self.output_dir.mkdir(parents=True, exist_ok=True)
+
+        # Cache for fast QueryEngine loading
+        cache_path = self.output_dir / "evolution_cache.json"
+        cache_path.write_text(
+            json.dumps([asdict(e) for e in events], indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        logger.info("Evolution cache → %s", cache_path)
+
         output_path = self.output_dir / "evolution.md"
         writer = EvolutionWriter()
         writer.write(events, clusters, file_churn, output_path,

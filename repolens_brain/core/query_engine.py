@@ -1,29 +1,38 @@
 """QueryEngine — cross-layer query over all three memory layers.
 
-Loads persisted data (graph.json, git history, decisions) and provides
-unified query methods:
+Loads persisted data (graph.json, git history, decisions, bindings) and
+provides unified query methods:
 
-  - ask(query)          → search code graph, trace call chains
+  - ask(query)          → search code graph, trace call chains, show decisions
   - evolution(module)   → show module change timeline
-  - why(question)       → search decisions, show reasoning
+  - why(question)       → search decisions, show reasoning, show affected nodes
+  - trace_decision_chain(node_id) → full cross-layer trace: function → commit → decision
 """
 
 import json
 import logging
+import re
 from collections import defaultdict
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 import networkx as nx
 
 from repolens_brain.core.git_log import GitLogParser
+from repolens_brain.core.embeddings import embeddings_available, search as semantic_search
 from repolens_brain.storage.models import ChangeEvent, Decision, Node
 
 logger = logging.getLogger(__name__)
 
 
 class QueryEngine:
-    """Unified query interface across all three memory layers."""
+    """Unified query interface across all three memory layers.
+
+    Cross-layer indices (built when bindings.json is available):
+
+      - ``node_to_decisions``: node_id → [decision dicts]
+      - ``decision_to_nodes``: decision_title → [node_ids]
+    """
 
     def __init__(self, repo_path: Path, data_dir: Path | None = None):
         self.repo_path = repo_path.resolve()
@@ -34,13 +43,29 @@ class QueryEngine:
         self.decisions: List[Decision] = []
         self.file_to_commits: Dict[str, List[ChangeEvent]] = defaultdict(list)
 
+        # Cross-layer indices
+        self._bindings: List[dict] = []
+        self.node_to_decisions: Dict[str, List[dict]] = defaultdict(list)
+        self.decision_to_nodes: Dict[str, List[str]] = defaultdict(list)
+
+        # Semantic search
+        self._embedding_enabled: bool = False
+        self._node_texts: List[str] = []
+        self._node_ids: List[str] = []
+        self._decision_texts: List[str] = []
+        self._decision_idx: List[int] = []  # maps decision_texts index → self.decisions index
+
     # ── loading ─────────────────────────────────────────────────────────
 
     def load_all(self) -> "QueryEngine":
-        """Load all three layers. Returns self for chaining."""
+        """Load all three layers plus cross-layer bindings and semantic index.
+        Returns self for chaining."""
         self._load_graph()
         self._load_evolution()
         self._load_decisions()
+        self._load_bindings()
+        self._build_cross_layer_index()
+        self._build_embedding_index()
         return self
 
     def _load_graph(self) -> None:
@@ -54,6 +79,31 @@ class QueryEngine:
                      self.graph.number_of_nodes(), self.graph.number_of_edges())
 
     def _load_evolution(self) -> None:
+        # Try cache first (fast path)
+        cache = self._find_file("evolution_cache.json")
+        if cache:
+            try:
+                data = json.loads(cache.read_text(encoding="utf-8"))
+                self.events = [
+                    ChangeEvent(
+                        commit_id=e["commit_id"],
+                        timestamp=e["timestamp"],
+                        files_changed=e.get("files_changed", []),
+                        diff_summary=e.get("diff_summary", ""),
+                        type=e.get("type", ""),
+                    )
+                    for e in data
+                ]
+                for e in self.events:
+                    for f in e.files_changed:
+                        self.file_to_commits[f].append(e)
+                logger.info("Loaded %d commits from cache, %d files tracked",
+                             len(self.events), len(self.file_to_commits))
+                return
+            except Exception:
+                logger.debug("Cache load failed, falling back to git parse", exc_info=True)
+
+        # Slow path: parse git log
         try:
             parser = GitLogParser()
             self.events = parser.parse(self.repo_path)
@@ -64,49 +114,167 @@ class QueryEngine:
         for e in self.events:
             for f in e.files_changed:
                 self.file_to_commits[f].append(e)
-        logger.info("Loaded %d commits, %d files tracked",
+        logger.info("Loaded %d commits from git, %d files tracked",
                      len(self.events), len(self.file_to_commits))
 
     def _load_decisions(self) -> None:
-        decisions_md = self.data_dir / "decisions.md"
-        if not decisions_md.exists():
-            logger.warning("decisions.md not found at %s", decisions_md)
+        decisions_md = self._find_file("decisions.md")
+        if decisions_md is None:
+            logger.warning("decisions.md not found")
             return
-        # Parse decisions from markdown
         self.decisions = _parse_decisions_md(decisions_md)
         logger.info("Loaded %d decisions", len(self.decisions))
 
+    def _load_bindings(self) -> None:
+        bindings_json = self._find_file("bindings.json")
+        if bindings_json is None:
+            logger.debug("bindings.json not found — cross-layer queries disabled")
+            return
+        self._bindings = json.loads(bindings_json.read_text(encoding="utf-8"))
+        logger.info("Loaded %d bindings", len(self._bindings))
+
+    def _find_file(self, filename: str) -> Optional[Path]:
+        """Find *filename* in data_dir or its sibling directories.
+
+        This supports the output structure from ``repolens-brain all``:
+            outputs/full/code/graph.json
+            outputs/full/decisions/decisions.md + bindings.json
+        """
+        direct = self.data_dir / filename
+        if direct.exists():
+            return direct
+        # Check sibling dirs (e.g. ../decisions/bindings.json)
+        for sibling in self.data_dir.parent.iterdir():
+            if sibling.is_dir() and sibling != self.data_dir:
+                candidate = sibling / filename
+                if candidate.exists():
+                    return candidate
+        return None
+
+    def _build_cross_layer_index(self) -> None:
+        """Build bidirectional node ↔ decision indices from bindings."""
+        if not self._bindings:
+            return
+        for b in self._bindings:
+            title = b.get("decision_title", "")
+            node_ids = b.get("affected_nodes", [])
+            d = {
+                "title": title,
+                "commit_id": b.get("commit_id", ""),
+                "change_type": b.get("change_type", ""),
+                "files": b.get("files", []),
+            }
+            for nid in node_ids:
+                self.node_to_decisions[nid].append(d)
+                self.decision_to_nodes[title].append(nid)
+
+        logger.info("Cross-layer index: %d nodes → decisions, %d decisions → nodes",
+                     len(self.node_to_decisions), len(self.decision_to_nodes))
+
+    def _build_embedding_index(self) -> None:
+        """Build text corpus for semantic search.
+
+        Creates searchable text representations for all graph nodes and
+        decisions. The embeddings themselves are computed lazily on the
+        first semantic query, but the text corpus is ready at load time.
+        """
+        if not embeddings_available():
+            logger.debug("No embedding backend — semantic search disabled")
+            return
+
+        # Node texts: "[type] name — file: path"
+        if self.graph is not None:
+            for nid, attr in self.graph.nodes(data=True):
+                ntype = attr.get("type", "?")
+                name = attr.get("name", nid)
+                fpath = attr.get("file", "")
+                text = f"[{ntype}] {name}"
+                if fpath:
+                    text += f" — file: {fpath}"
+                self._node_texts.append(text)
+                self._node_ids.append(nid)
+
+        # Decision texts: "title. context. reason."
+        for i, d in enumerate(self.decisions):
+            parts = [d.title]
+            if d.context:
+                parts.append(d.context)
+            if d.reason:
+                parts.append(d.reason)
+            self._decision_texts.append(". ".join(parts))
+            self._decision_idx.append(i)
+
+        self._embedding_enabled = True
+        logger.info("Embedding index: %d nodes, %d decisions ready for semantic search",
+                     len(self._node_texts), len(self._decision_texts))
+
+    # ── semantic search helpers ──────────────────────────────────────────
+
+    def _semantic_ask(self, query: str, top_k: int = 10) -> List[Tuple[str, float]]:
+        """Semantic search over code graph nodes. Returns (node_id, score) pairs."""
+        if not self._embedding_enabled or not self._node_texts:
+            return []
+        results = semantic_search(query, self._node_texts, top_k=top_k, min_score=0.25)
+        return [(self._node_ids[i], score) for i, score in results]
+
+    def _semantic_why(self, question: str, top_k: int = 10) -> List[Tuple[int, float]]:
+        """Semantic search over decisions. Returns (decision_index, score) pairs."""
+        if not self._embedding_enabled or not self._decision_texts:
+            return []
+        results = semantic_search(question, self._decision_texts, top_k=top_k, min_score=0.1)
+        return [(self._decision_idx[i], score) for i, score in results]
+
     # ── ask: code graph query ───────────────────────────────────────────
 
-    def ask(self, query: str) -> dict:
+    def ask(self, query: str, include_decisions: bool = True) -> dict:
         """Search the code graph for entities matching *query*.
 
-        Returns nodes, their callers, callees, and the local subgraph.
+        Uses semantic search when embeddings are available, falling back
+        to keyword matching. Returns nodes, their callers, callees, and
+        — when cross-layer bindings are available — related engineering
+        decisions.
         """
         if self.graph is None:
             return {"error": "No code graph loaded. Run 'scan' first."}
 
-        # Search nodes by keyword
-        q = query.lower()
-        matches = [
-            (nid, attr) for nid, attr in self.graph.nodes(data=True)
-            if q in nid.lower() or q in attr.get("name", "").lower()
-        ]
+        # Try semantic search first, fall back to keyword
+        semantic_matches = self._semantic_ask(query)
+        top_semantic_score = semantic_matches[0][1] if semantic_matches else 0.0
+        use_semantic = top_semantic_score >= 0.42  # confidence threshold
+
+        if use_semantic:
+            matched_pairs = []
+            for nid, score in semantic_matches:
+                if self.graph.has_node(nid):
+                    matched_pairs.append((nid, dict(self.graph.nodes[nid]), score))
+        else:
+            # Fallback: keyword substring matching
+            q = query.lower()
+            matched_pairs = [
+                (nid, attr, 0.0) for nid, attr in self.graph.nodes(data=True)
+                if q in nid.lower() or q in attr.get("name", "").lower()
+            ]
 
         result: dict = {
             "query": query,
+            "semantic": use_semantic,
             "matches": [],
-            "total_matches": len(matches),
+            "total_matches": len(matched_pairs),
         }
 
-        for nid, attr in matches[:10]:
+        # Collect decisions across all matched nodes for summary
+        seen_decisions: Dict[str, dict] = {}
+
+        for nid, attr, score in matched_pairs[:10]:
             node_info = {
                 "id": nid,
                 "type": attr.get("type", "?"),
                 "name": attr.get("name", nid),
                 "file": attr.get("file", "?"),
+                "score": round(score, 4),
                 "callers": [],
                 "callees": [],
+                "decisions": [],
             }
 
             # Callers (incoming CALLS edges)
@@ -118,7 +286,16 @@ class QueryEngine:
                     if d.get("type") == "CALLS":
                         node_info["callees"].append(dst)
 
+            # Cross-layer: attach related decisions
+            if include_decisions and nid in self.node_to_decisions:
+                node_info["decisions"] = self.node_to_decisions[nid]
+                for d in self.node_to_decisions[nid]:
+                    seen_decisions[d["title"]] = d
+
             result["matches"].append(node_info)
+
+        if seen_decisions:
+            result["related_decisions"] = list(seen_decisions.values())
 
         return result
 
@@ -195,85 +372,190 @@ class QueryEngine:
     def why(self, question: str) -> dict:
         """Search engineering decisions for *question*.
 
-        Splits the question into words and scores each decision by how
-        many words match across title, context, reason, and choice.
+        Uses semantic search when embeddings are available, falling back
+        to keyword scoring across title, context, reason, and choice.
+        When cross-layer bindings are available, includes affected node IDs.
         """
-        words = [w.strip().lower() for w in question.split() if len(w.strip()) > 1]
-        if not words:
-            words = [question.lower()]
+        # Try semantic search first
+        semantic_matches = self._semantic_why(question)
+        top_semantic_score = semantic_matches[0][1] if semantic_matches else 0.0
+        use_semantic = top_semantic_score >= 0.3  # slightly lower for decisions (shorter texts)
 
-        matches = []
+        if use_semantic:
+            matches = []
+            for idx, score in semantic_matches:
+                if idx < len(self.decisions):
+                    # Normalise semantic score (cosine) to ~30 scale for display
+                    display_score = min(int(score * 40), 30)
+                    matches.append({
+                        "score": display_score,
+                        "semantic_score": round(score, 4),
+                        "decision": self.decisions[idx],
+                    })
+        else:
+            # Fallback: keyword scoring
+            words = [w.strip().lower() for w in question.split() if len(w.strip()) > 1]
+            if not words:
+                words = [question.lower()]
 
-        for d in self.decisions:
-            score = 0
-            title_lower = d.title.lower()
-            context_lower = d.context.lower()
-            reason_lower = d.reason.lower()
-            choice_lower = d.choice.lower()
+            matches = []
+            for d in self.decisions:
+                score = 0
+                title_lower = d.title.lower()
+                context_lower = d.context.lower()
+                reason_lower = d.reason.lower()
+                choice_lower = d.choice.lower()
 
-            for w in words:
-                if w in title_lower:
-                    score += 10
-                if w in context_lower:
-                    score += 5
-                if w in reason_lower:
-                    score += 3
-                if w in choice_lower:
-                    score += 3
-            if score > 0:
-                matches.append({"score": score, "decision": d})
+                for w in words:
+                    if w in title_lower:
+                        score += 10
+                    if w in context_lower:
+                        score += 5
+                    if w in reason_lower:
+                        score += 3
+                    if w in choice_lower:
+                        score += 3
+                if score > 0:
+                    matches.append({"score": score, "decision": d})
 
-        matches.sort(key=lambda m: m["score"], reverse=True)
+            matches.sort(key=lambda m: m["score"], reverse=True)
+
+        result_matches = []
+        for m in matches:
+            entry = {
+                "score": m["score"],
+                "title": m["decision"].title,
+                "context": m["decision"].context,
+                "alternatives": m["decision"].alternatives,
+                "choice": m["decision"].choice,
+                "reason": m["decision"].reason,
+                "tradeoff": m["decision"].tradeoff,
+            }
+            if "semantic_score" in m:
+                entry["semantic_score"] = m["semantic_score"]
+            # Cross-layer: attach affected code nodes
+            title = m["decision"].title
+            if title in self.decision_to_nodes:
+                entry["affected_nodes"] = self.decision_to_nodes[title][:20]
+            result_matches.append(entry)
 
         return {
             "question": question,
-            "matches": [
-                {
-                    "score": m["score"],
-                    "title": m["decision"].title,
-                    "context": m["decision"].context,
-                    "alternatives": m["decision"].alternatives,
-                    "choice": m["decision"].choice,
-                    "reason": m["decision"].reason,
-                    "tradeoff": m["decision"].tradeoff,
-                }
-                for m in matches
-            ],
+            "semantic": use_semantic,
+            "matches": result_matches,
+        }
+
+    # ── trace_decision_chain: full cross-layer trace ─────────────────────
+
+    def trace_decision_chain(self, node_id: str) -> dict:
+        """Full cross-layer trace: function → commits → decisions → reasons.
+
+        Given a code node ID, trace through:
+          1. Which commits changed the file containing this node
+          2. Which engineering decisions were made in those commits
+          3. What the reasons and trade-offs were
+
+        This is the signature "repository cognition graph" method.
+        """
+        if self.graph is None:
+            return {"error": "No code graph loaded. Run 'scan' first."}
+        if not self.graph.has_node(node_id):
+            return {"error": f"Node not found: {node_id}"}
+
+        node_attr = dict(self.graph.nodes[node_id])
+        node_file = node_attr.get("file", "")
+
+        # 1. Find commits that touched this file
+        commits: List[dict] = []
+        for f, events in self.file_to_commits.items():
+            if node_file and (f == node_file or f.endswith(node_file) or node_file.endswith(f)):
+                for e in events:
+                    commits.append({
+                        "commit_id": e.commit_id,
+                        "date": e.timestamp[:10],
+                        "type": e.type,
+                        "message": e.diff_summary,
+                    })
+
+        commits.sort(key=lambda c: c["date"])
+
+        # 2. Find decisions linked to these commits
+        decision_matches: List[dict] = []
+        seen_titles: Set[str] = set()
+        for b in self._bindings:
+            for c in commits:
+                if b.get("commit_id") == c["commit_id"]:
+                    title = b.get("decision_title", "")
+                    if title and title not in seen_titles:
+                        seen_titles.add(title)
+                        # Find the full decision
+                        for d in self.decisions:
+                            if d.title == title:
+                                decision_matches.append({
+                                    "title": d.title,
+                                    "context": d.context,
+                                    "choice": d.choice,
+                                    "reason": d.reason,
+                                    "tradeoff": d.tradeoff,
+                                    "alternatives": d.alternatives,
+                                    "commit_id": c["commit_id"],
+                                })
+                                break
+
+        # 3. Direct node→decision matches (from cross-layer index)
+        direct_decisions = self.node_to_decisions.get(node_id, [])
+
+        return {
+            "node": {
+                "id": node_id,
+                "name": node_attr.get("name", node_id),
+                "type": node_attr.get("type", "?"),
+                "file": node_file,
+            },
+            "commits": commits[:20],
+            "decisions_from_commits": decision_matches,
+            "direct_decisions": direct_decisions,
         }
 
 
 # ── Markdown decision parser ────────────────────────────────────────────────
 
 def _parse_decisions_md(path: Path) -> List[Decision]:
-    """Parse decisions.md back into Decision objects."""
+    """Parse decisions.md into Decision objects.
+
+    Uses regex-based field extraction — tolerant of formatting variations,
+    multi-line values, Chinese/English labels, and backtick-wrapped content.
+    """
     text = path.read_text(encoding="utf-8")
     decisions: List[Decision] = []
-    current: Optional[Decision] = None
 
-    for line in text.split("\n"):
-        line = line.strip()
-        if line.startswith("## Decision ") and ":" in line:
-            if current:
-                decisions.append(current)
-            title = line.split(":", 1)[-1].strip()
-            current = Decision(title=title)
+    # Split on "## Decision N: " headers
+    blocks = re.split(r"^## Decision \d+:\s*", text, flags=re.MULTILINE)
+    # First block is the preamble (title, description), skip it
+    for block in blocks[1:]:
+        lines = block.strip().split("\n")
+        title = lines[0].strip() if lines else ""
+        if not title:
             continue
 
-        if current is None:
-            continue
+        d = Decision(title=title)
 
-        if line.startswith("**Context**:"):
-            current.context = line.split(":", 1)[-1].strip().rstrip("`")
-        elif line.startswith("- **Choice**:"):
-            current.choice = line.split(":", 1)[-1].strip()
-        elif line.startswith("- **Alternatives"):
-            current.alternatives = line.split(":", 1)[-1].strip()
-        elif line.startswith("- **Reason**:"):
-            current.reason = line.split(":", 1)[-1].strip()
-        elif line.startswith("- **Tradeoff**:"):
-            current.tradeoff = line.split(":", 1)[-1].strip()
+        # Field patterns — order matters for alternatives (match before choice substring)
+        patterns: list[tuple[str, str]] = [
+            ("context", r"\*\*Context\*\*\s*:\s*(.+)"),
+            ("alternatives", r"-\s*\*\*Alternatives[^*]*\*\*\s*:\s*(.+)"),
+            ("choice", r"-\s*\*\*Choice\*\*\s*:\s*(.+)"),
+            ("reason", r"-\s*\*\*Reason\*\*\s*:\s*(.+)"),
+            ("tradeoff", r"-\s*\*\*Trade-?off\*\*\s*:\s*(.+)"),
+        ]
 
-    if current:
-        decisions.append(current)
+        for field, pattern in patterns:
+            m = re.search(pattern, block, re.MULTILINE)
+            if m:
+                value = m.group(1).strip().strip("`").strip()
+                setattr(d, field, value)
+
+        if d.title:
+            decisions.append(d)
 
     return decisions

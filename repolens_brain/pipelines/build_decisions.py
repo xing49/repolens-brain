@@ -1,5 +1,6 @@
-"""DecisionPipeline — commit diffs → LLM → decisions.md."""
+"""DecisionPipeline — commit diffs → LLM → decisions.md + bindings.json."""
 
+import json
 import logging
 from pathlib import Path
 
@@ -13,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 class DecisionPipeline:
-    """Orchestrate: git log → LLM decision extraction → decisions.md."""
+    """Orchestrate: git log → LLM decision extraction → decisions.md + bindings.json."""
 
     def __init__(self, repo_path: Path, output_dir: Path, max_commits: int = 20):
         self.repo_path = repo_path.resolve()
@@ -41,6 +42,14 @@ class DecisionPipeline:
         writer = DecisionWriter()
         writer.write(decisions, bindings, output_path,
                      repo_name=self.repo_path.name)
+
+        # 5. Persist bindings for cross-layer queries
+        bindings_path = self.output_dir / "bindings.json"
+        bindings_path.write_text(
+            json.dumps(bindings, indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        logger.info("Bindings → %s (%d entries)", bindings_path, len(bindings))
 
         logger.info("Decision report → %s", output_path)
         logger.info("Extracted %d decisions from %d commits", len(decisions), len(events))
