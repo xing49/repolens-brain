@@ -16,10 +16,15 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
+import numpy as np
 import networkx as nx
 
 from repolens_brain.core.git_log import GitLogParser
-from repolens_brain.core.embeddings import embeddings_available, search as semantic_search
+from repolens_brain.core.embeddings import (
+    embeddings_available,
+    encode_index,
+    search_with_index,
+)
 from repolens_brain.storage.models import ChangeEvent, Decision, Node
 
 logger = logging.getLogger(__name__)
@@ -54,6 +59,10 @@ class QueryEngine:
         self._node_ids: List[str] = []
         self._decision_texts: List[str] = []
         self._decision_idx: List[int] = []  # maps decision_texts index → self.decisions index
+
+        # Cached embedding vectors (computed lazily on first query)
+        self._node_embeddings: Optional[np.ndarray] = None
+        self._decision_embeddings: Optional[np.ndarray] = None
 
     # ── loading ─────────────────────────────────────────────────────────
 
@@ -214,14 +223,22 @@ class QueryEngine:
         """Semantic search over code graph nodes. Returns (node_id, score) pairs."""
         if not self._embedding_enabled or not self._node_texts:
             return []
-        results = semantic_search(query, self._node_texts, top_k=top_k, min_score=0.25)
+        if self._node_embeddings is None:
+            self._node_embeddings = encode_index(self._node_texts)
+        if self._node_embeddings is None:
+            return []
+        results = search_with_index(query, self._node_embeddings, top_k=top_k, min_score=0.25)
         return [(self._node_ids[i], score) for i, score in results]
 
     def _semantic_why(self, question: str, top_k: int = 10) -> List[Tuple[int, float]]:
         """Semantic search over decisions. Returns (decision_index, score) pairs."""
         if not self._embedding_enabled or not self._decision_texts:
             return []
-        results = semantic_search(question, self._decision_texts, top_k=top_k, min_score=0.1)
+        if self._decision_embeddings is None:
+            self._decision_embeddings = encode_index(self._decision_texts)
+        if self._decision_embeddings is None:
+            return []
+        results = search_with_index(question, self._decision_embeddings, top_k=top_k, min_score=0.1)
         return [(self._decision_idx[i], score) for i, score in results]
 
     # ── ask: code graph query ───────────────────────────────────────────

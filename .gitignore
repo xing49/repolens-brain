@@ -15,8 +15,13 @@ outputs/*
 # IDE
 .vscode/
 .idea/
-.claude/mcp.json
+.claude/
+.codex/
+*.mjs.map
 
 # OS
 .DS_Store
 Thumbs.db
+
+vscode-extension/node_modules/
+vscode-extension/out/

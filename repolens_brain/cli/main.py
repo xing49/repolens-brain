@@ -239,8 +239,9 @@ def _setup_mcp(repo: Path, data_dir: Path) -> None:
         "mcpServers": {
             "repolens": {
                 "command": sys.executable,
-                "args": ["-m", "repolens_brain.mcp_server"],
+                "args": ["-u", "-m", "repolens_brain.mcp_server"],
                 "env": {
+                    "PYTHONUNBUFFERED": "1",
                     "REPOLENS_REPO_PATH": str(repo.resolve()),
                     "REPOLENS_DATA_DIR": str(data_dir.resolve()),
                 },

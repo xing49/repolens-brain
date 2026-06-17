@@ -58,17 +58,29 @@ def embeddings_available() -> bool:
 # ── model cache ───────────────────────────────────────────────────────────
 
 _MODEL = None
+_MODEL_FAILED = False  # sentinel to avoid retrying failed model loads
 _MODEL_NAME = "all-MiniLM-L6-v2"
 
 
 def _get_local_model():
-    global _MODEL
+    global _MODEL, _MODEL_FAILED
+    if _MODEL_FAILED:
+        return None
     if _MODEL is None and _check_local():
-        import sentence_transformers
-        logger.info("Loading embedding model: %s ...", _MODEL_NAME)
-        _MODEL = sentence_transformers.SentenceTransformer(_MODEL_NAME)
-        dim = _MODEL.get_embedding_dimension() if hasattr(_MODEL, "get_embedding_dimension") else _MODEL.get_sentence_embedding_dimension()
-        logger.info("Embedding model loaded (dim=%d)", dim)
+        try:
+            import sentence_transformers
+            logger.info("Loading embedding model: %s ...", _MODEL_NAME)
+            _MODEL = sentence_transformers.SentenceTransformer(_MODEL_NAME)
+            dim = _MODEL.get_embedding_dimension() if hasattr(_MODEL, "get_embedding_dimension") else _MODEL.get_sentence_embedding_dimension()
+            logger.info("Embedding model loaded (dim=%d)", dim)
+        except Exception:
+            logger.warning(
+                "Failed to load embedding model '%s'. "
+                "Semantic search will be disabled; keyword fallback will be used instead.",
+                _MODEL_NAME,
+                exc_info=True,
+            )
+            _MODEL_FAILED = True
     return _MODEL
 
 
@@ -124,6 +136,46 @@ def cosine_similarity(query_vec: np.ndarray, index_vecs: np.ndarray) -> np.ndarr
     return np.dot(index_norm, query_norm)
 
 
+def encode_index(texts: List[str]) -> Optional[np.ndarray]:
+    """Pre-compute embedding vectors for an index of *texts*.
+
+    Use in combination with :func:`search_with_index` to avoid re-encoding
+    the same candidate list on every query.
+    """
+    return embed(texts)
+
+
+def search_with_index(
+    query: str,
+    index_vecs: np.ndarray,
+    top_k: int = 10,
+    min_score: float = 0.0,
+) -> List[Tuple[int, float]]:
+    """Semantic search using pre-computed *index_vecs*.
+
+    Args:
+        query: Search query string.
+        index_vecs: Pre-computed (N, D) embedding matrix.
+        top_k: Max results to return.
+        min_score: Minimum similarity threshold (0–1).
+
+    Returns:
+        List of (index, score) tuples sorted by score descending.
+    """
+    query_vec = embed([query])
+    if query_vec is None:
+        return []
+
+    scores = cosine_similarity(query_vec[0], index_vecs)
+
+    ranked = sorted(
+        ((i, float(s)) for i, s in enumerate(scores) if s >= min_score),
+        key=lambda x: x[1],
+        reverse=True,
+    )
+    return ranked[:top_k]
+
+
 def search(
     query: str,
     candidates: List[str],
@@ -131,6 +183,9 @@ def search(
     min_score: float = 0.0,
 ) -> List[Tuple[int, float]]:
     """Semantic search over *candidates*.
+
+    Prefer :func:`encode_index` + :func:`search_with_index` when the
+    same candidates are queried repeatedly.
 
     Args:
         query: Search query string.
@@ -144,19 +199,8 @@ def search(
     if not candidates:
         return []
 
-    query_vec = embed([query])
-    if query_vec is None:
-        return []
-
-    index_vecs = embed(candidates)
+    index_vecs = encode_index(candidates)
     if index_vecs is None:
         return []
 
-    scores = cosine_similarity(query_vec[0], index_vecs)
-
-    ranked = sorted(
-        ((i, float(s)) for i, s in enumerate(scores) if s >= min_score),
-        key=lambda x: x[1],
-        reverse=True,
-    )
-    return ranked[:top_k]
+    return search_with_index(query, index_vecs, top_k=top_k, min_score=min_score)

@@ -15,80 +15,45 @@ Usage:
 """
 
 import os
-from contextlib import asynccontextmanager
-from collections.abc import AsyncIterator
-from dataclasses import dataclass
 from pathlib import Path
 
-from mcp.server.fastmcp import FastMCP, Context
+from mcp.server.fastmcp import FastMCP
 
 from repolens_brain.core.query_engine import QueryEngine
 
 _ENV_REPO = "REPOLENS_REPO_PATH"
 _ENV_DATA = "REPOLENS_DATA_DIR"
 
+mcp = FastMCP("repolens-brain")
 
-@dataclass
-class _State:
-    repo_path: Path
-    data_dir: Path
-    engine: QueryEngine | None = None
-
-
-@asynccontextmanager
-async def lifespan(server: FastMCP) -> AsyncIterator[_State]:
-    repo = os.getenv(_ENV_REPO, "")
-    data = os.getenv(_ENV_DATA, "")
-    if repo:
-        state = _State(
-            repo_path=Path(repo).resolve(),
-            data_dir=Path(data).resolve() if data else Path(repo).resolve(),
-        )
-    else:
-        state = _State(repo_path=Path.cwd(), data_dir=Path.cwd())
-    yield state
+# Simple cache — one engine per data_dir
+_ENGINE: QueryEngine | None = None
+_ENGINE_KEY: tuple[str, str] | None = None
 
 
-def _get_engine(ctx: Context, repo_path: str, data_dir: str) -> QueryEngine:
-    """Load the QueryEngine, reusing cached instance when paths match."""
-    state: _State = ctx.request_context.lifespan_context
-
-    rp = Path(repo_path).resolve() if repo_path else state.repo_path
-    dp = Path(data_dir).resolve() if data_dir else state.data_dir
-
-    if state.engine is not None and state.repo_path == rp and state.data_dir == dp:
-        return state.engine
-
-    state.repo_path = rp
-    state.data_dir = dp
-    state.engine = QueryEngine(rp, dp).load_all()
-    return state.engine
-
-
-mcp = FastMCP("repolens-brain", lifespan=lifespan)
+def _get_engine() -> QueryEngine:
+    """Get or create the QueryEngine, cached by repo + data dir."""
+    global _ENGINE, _ENGINE_KEY
+    rp = os.getenv(_ENV_REPO, str(Path.cwd()))
+    dp = os.getenv(_ENV_DATA, rp)
+    key = (rp, dp)
+    if _ENGINE is not None and _ENGINE_KEY == key:
+        return _ENGINE
+    _ENGINE = QueryEngine(Path(rp), Path(dp)).load_all()
+    _ENGINE_KEY = key
+    return _ENGINE
 
 
 @mcp.tool()
-def ask_code(
-    ctx: Context,
-    query: str,
-    repo_path: str = "",
-    data_dir: str = ""
-) -> dict:
+def ask_code(query: str) -> dict:
     """[local] Search the code structure graph for functions, classes, or files.
 
     Finds code entities matching the query and returns their callers and
-    callees. Use this to understand how code is connected — who calls
-    what, import relationships, and the structural layout.
+    callees. Use this to understand how code is connected.
 
     Runs entirely locally — no data leaves the machine.
-
-    Args:
-        query: Search term — function name, class name, or keyword
-        repo_path: Path to the repository (uses REPOLENS_REPO_PATH env if empty)
-        data_dir: Path to scan output with graph.json (uses REPOLENS_DATA_DIR env if empty)
     """
-    engine = _get_engine(ctx, repo_path, data_dir)
+    engine = _get_engine()
     result = engine.ask(query)
     if "error" in result:
         return {"error": result["error"]}
@@ -99,52 +64,30 @@ def ask_code(
 
 
 @mcp.tool()
-def ask_why(
-    ctx: Context,
-    question: str,
-    repo_path: str = "",
-    data_dir: str = "",
-) -> dict:
+def ask_why(question: str) -> dict:
     """[local] Search engineering decisions to understand WHY code exists.
 
     Queries the decision memory extracted from git history — trade-offs,
     alternatives considered, and reasons behind architectural choices.
 
     Runs entirely locally — no data leaves the machine.
-
-    Args:
-        question: Natural language question, e.g. "why was the parser refactored?"
-        repo_path: Path to the repository (uses REPOLENS_REPO_PATH env if empty)
-        data_dir: Path to decisions output with decisions.md
     """
-    engine = _get_engine(ctx, repo_path, data_dir)
+    engine = _get_engine()
     engine._load_decisions()
     result = engine.why(question)
-    return {
-        "matches": result["matches"],
-    }
+    return {"matches": result["matches"]}
 
 
 @mcp.tool()
-def get_module_history(
-    ctx: Context,
-    module: str,
-    repo_path: str = "",
-    data_dir: str = "",
-) -> dict:
+def get_module_history(module: str) -> dict:
     """[local] Get the git evolution timeline for a file or module.
 
     Shows every commit that touched matching files — when changes happened,
-    what type they were (feature/fix/refactor), and the commit messages.
+    what type they were, and the commit messages.
 
     Runs entirely locally — no data leaves the machine.
-
-    Args:
-        module: File or module name to look up, e.g. "parser" or "graph_builder"
-        repo_path: Path to the repository (uses REPOLENS_REPO_PATH env if empty)
-        data_dir: Path to scan output directory
     """
-    engine = _get_engine(ctx, repo_path, data_dir)
+    engine = _get_engine()
     result = engine.evolution(module)
     return {
         "matching_files": result["matching_files"],
@@ -154,27 +97,15 @@ def get_module_history(
 
 
 @mcp.tool()
-def trace_call_chain(
-    ctx: Context,
-    node_id: str,
-    depth: int = 3,
-    repo_path: str = "",
-    data_dir: str = "",
-) -> dict:
+def trace_call_chain(node_id: str, depth: int = 3) -> dict:
     """[local] Trace the call chain from a function through its callees.
 
     Follows CALLS edges in the code graph to show the full call tree
     starting from a specific function or class node.
 
     Runs entirely locally — no data leaves the machine.
-
-    Args:
-        node_id: Fully qualified node ID, e.g. "pkg.module.func_name"
-        depth: How many levels deep to trace (default 3, max 5)
-        repo_path: Path to the repository (uses REPOLENS_REPO_PATH env if empty)
-        data_dir: Path to scan output with graph.json
     """
-    engine = _get_engine(ctx, repo_path, data_dir)
+    engine = _get_engine()
     depth = min(depth, 5)
     result = engine.trace_call_chain(node_id, depth=depth)
     if "error" in result:
@@ -187,12 +118,7 @@ def trace_call_chain(
 
 
 @mcp.tool()
-def trace_decision_chain(
-    ctx: Context,
-    node_id: str,
-    repo_path: str = "",
-    data_dir: str = "",
-) -> dict:
+def trace_decision_chain(node_id: str) -> dict:
     """[local] Full cross-layer trace: function -> commits -> decisions -> reasons.
 
     The signature "repository cognition graph" query. Given a code node,
@@ -201,15 +127,9 @@ def trace_decision_chain(
     trade-offs the team considered.
 
     Runs entirely locally — no data leaves the machine.
-
-    Args:
-        node_id: Fully qualified node ID, e.g. "pkg.module.func_name"
-        repo_path: Path to the repository (uses REPOLENS_REPO_PATH env if empty)
-        data_dir: Path to scan output with graph.json, bindings.json, decisions.md
     """
-    engine = _get_engine(ctx, repo_path, data_dir)
-    result = engine.trace_decision_chain(node_id)
-    return result
+    engine = _get_engine()
+    return engine.trace_decision_chain(node_id)
 
 
 def main():
