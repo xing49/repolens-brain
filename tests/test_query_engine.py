@@ -1,4 +1,4 @@
-"""Tests for QueryEngine."""
+﻿"""Tests for QueryEngine."""
 
 from pathlib import Path
 
@@ -98,3 +98,60 @@ class TestQueryEngineWhy:
         engine._load_decisions()
         result = engine.why("xyznonexistentzzz")
         assert result["matches"] == []
+
+
+class TestTraceDecisionChain:
+    """Full cross-layer trace: function -> commits -> decisions."""
+
+    def test_full_chain(self):
+        engine = QueryEngine(Path("."), Path("outputs/full/code"))
+        engine.load_all()
+        nid = "repolens_brain.core.parser.ASTParser.parse_file"
+        if engine.graph is None or not engine.graph.has_node(nid):
+            nid = "repolens_brain.core.parser.ASTParser"
+        if engine.graph and engine.graph.has_node(nid):
+            result = engine.trace_decision_chain(nid)
+            assert "node" in result
+            assert "commits" in result
+        # else: skip if no data (existing test data may lack layers)
+
+    def test_without_graph(self):
+        engine = QueryEngine(Path("/nonexistent"), Path("/nonexistent"))
+        engine.load_all()
+        result = engine.trace_decision_chain("some.node")
+        assert "error" in result
+
+    def test_missing_node(self):
+        engine = QueryEngine(Path("."), Path("outputs/self-scan"))
+        engine.load_all()
+        result = engine.trace_decision_chain("nonexistent.node.xyz")
+        assert "error" in result
+
+
+class TestEngineEdgeCases:
+    """Engine behavior under unusual conditions."""
+
+    def test_ask_without_graph(self):
+        engine = QueryEngine(Path("/nonexistent"), Path("/nonexistent"))
+        engine.load_all()
+        result = engine.ask("anything")
+        assert "error" in result
+        assert "no code graph" in result["error"].lower()
+
+    def test_ask_decisions_disabled(self):
+        engine = QueryEngine(Path("."), Path("outputs/self-scan"))
+        engine.load_all()
+        result = engine.ask("parser", include_decisions=False)
+        assert "related_decisions" not in result
+
+    def test_trace_call_chain_missing_node(self):
+        engine = QueryEngine(Path("."), Path("outputs/self-scan"))
+        engine.load_all()
+        result = engine.trace_call_chain("nonexistent.node.xyz")
+        assert "error" in result
+
+    def test_evolution_empty_history(self):
+        engine = QueryEngine(Path("/nonexistent"), Path("outputs/self-scan"))
+        engine.load_all()
+        result = engine.evolution("anything")
+        assert result["total_files"] == 0

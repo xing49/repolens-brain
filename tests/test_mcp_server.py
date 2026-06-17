@@ -1,0 +1,112 @@
+﻿"""Tests for the MCP server layer."""
+
+import os as _os
+from pathlib import Path
+import pytest
+from repolens_brain import mcp_server as mcp
+
+
+@pytest.fixture(autouse=True)
+def reset_engine():
+    mcp._ENGINE = None
+    mcp._ENGINE_KEY = None
+
+
+@pytest.fixture
+def code_env(monkeypatch):
+    monkeypatch.setenv("REPOLENS_REPO_PATH", _os.fspath(Path.cwd()))
+    monkeypatch.setenv("REPOLENS_DATA_DIR", _os.fspath(Path("outputs/self-scan").resolve()))
+
+
+@pytest.fixture
+def full_env(monkeypatch):
+    monkeypatch.setenv("REPOLENS_REPO_PATH", _os.fspath(Path.cwd()))
+    monkeypatch.setenv("REPOLENS_DATA_DIR", _os.fspath(Path("outputs/full/code").resolve()))
+
+
+class TestAskCode:
+    def test_finds_by_name(self, code_env):
+        result = mcp.ask_code("parser")
+        assert "error" not in result
+        assert result["total_matches"] > 0
+
+    def test_result_structure(self, code_env):
+        result = mcp.ask_code("query_engine")
+        assert "matches" in result
+        assert "total_matches" in result
+        for m in result["matches"][:2]:
+            assert "id" in m
+            assert "type" in m
+            assert "name" in m
+            assert "callers" in m
+            assert "callees" in m
+
+    def test_no_crash_on_gibberish(self, code_env):
+        result = mcp.ask_code("xyznonexistentzzz123")
+        assert "error" not in result
+
+    def test_error_when_no_data(self, monkeypatch):
+        monkeypatch.setenv("REPOLENS_DATA_DIR", "/tmp/repolens-nonexistent")
+        result = mcp.ask_code("parser")
+        assert isinstance(result, dict)
+        assert "error" in result or result.get("total_matches", 0) == 0
+
+
+class TestAskWhy:
+    def test_finds_decisions(self, full_env):
+        result = mcp.ask_why("empty")
+        assert "matches" in result
+        if result["matches"]:
+            for m in result["matches"]:
+                assert "title" in m
+                assert "reason" in m
+                assert "choice" in m
+
+    def test_no_matches_for_nonsense(self, full_env):
+        result = mcp.ask_why("xyznonexistentzzz")
+        assert result["matches"] == []
+
+
+class TestGetModuleHistory:
+    def test_finds_file_history(self, full_env):
+        result = mcp.get_module_history("parser")
+        assert "matching_files" in result
+        assert "commits" in result
+        assert any("parser" in f for f in result["matching_files"])
+
+    def test_empty_for_unknown_module(self, full_env):
+        result = mcp.get_module_history("nonexistent_xyz")
+        assert result["total_files"] == 0
+        assert result["commits"] == []
+
+
+class TestTraceCallChain:
+    def test_traces_existing_node(self, code_env):
+        result = mcp.trace_call_chain("repolens_brain.core.parser.ASTParser.parse_file", depth=2)
+        assert "error" not in result, result.get("error", "")
+        assert "chain" in result
+        assert len(result["chain"]) > 0
+
+    def test_missing_node(self, code_env):
+        result = mcp.trace_call_chain("nonexistent.node.xyz", depth=2)
+        assert "error" in result
+
+    def test_depth_capped(self, code_env):
+        result = mcp.trace_call_chain("repolens_brain.core.query_engine.QueryEngine.ask", depth=10)
+        assert result["depth"] == 5
+
+
+class TestTraceDecisionChain:
+    def test_traces_full_chain(self, full_env):
+        result = mcp.trace_decision_chain("repolens_brain.core.parser.ASTParser.parse_file")
+        if "error" in result:
+            result = mcp.trace_decision_chain("repolens_brain.core.parser.ASTParser")
+        if "error" in result:
+            pytest.skip("Node not found in loaded graph")
+        assert "node" in result
+        assert "commits" in result
+
+    def test_no_graph_returns_error(self, monkeypatch):
+        monkeypatch.setenv("REPOLENS_DATA_DIR", "/tmp/repolens-nonexistent")
+        result = mcp.trace_decision_chain("some.node")
+        assert "error" in result
