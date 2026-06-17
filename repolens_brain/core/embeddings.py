@@ -28,7 +28,7 @@ def _check_local() -> bool:
         try:
             import sentence_transformers  # noqa: F401
             _LOCAL_AVAILABLE = True
-        except ImportError:
+        except Exception:
             _LOCAL_AVAILABLE = False
     return _LOCAL_AVAILABLE
 
@@ -45,7 +45,7 @@ def _get_openai_client():
                 if base_url:
                     kwargs["base_url"] = base_url
                 _OPENAI_CLIENT = OpenAI(**kwargs)
-        except ImportError:
+        except Exception:
             pass
     return _OPENAI_CLIENT
 
