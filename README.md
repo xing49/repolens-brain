@@ -165,8 +165,8 @@ RepoLens is the memory layer those agents are missing. An agent connected to Rep
 | S | Three-layer memory (space + time + meaning) | done |
 | S | Multi-language support (7 languages) | done |
 | S | Incremental scanning (git-diff aware) | done |
-| A | MCP server — connect Claude Code / Cursor to repo memory | planned |
-| A | VSCode extension — hover any function, see its full history | planned |
+| A | MCP server — connect Claude Code / Cursor to repo memory | done |
+| A | VSCode extension — hover any function, see its full history | done |
 | A | Repository memory timeline visualization | planned |
 | B | PR review integration — "what decisions does this PR change?" | planned |
 
