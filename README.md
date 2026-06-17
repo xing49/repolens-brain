@@ -2,7 +2,7 @@
 
 > **Give AI coding agents long-term memory for your codebase.**
 
-[![Demo](outputs/demo.svg)](https://github.com/repolens/repolens-brain)
+[![Demo](outputs/demo.svg)](https://github.com/repolens/repolens-brain) [![CI](https://github.com/repolens/repolens-brain/actions/workflows/ci.yml/badge.svg)](https://github.com/repolens/repolens-brain/actions/workflows/ci.yml)
 
 ---
 
