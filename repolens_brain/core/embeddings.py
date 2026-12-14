@@ -24,6 +24,8 @@ _OPENAI_CLIENT = None
 
 def _check_local() -> bool:
     global _LOCAL_AVAILABLE
+    if os.getenv("REPOLENS_SKIP_LOCAL_EMBEDDINGS", "").strip().lower() in ("1", "true", "yes"):
+        return False
     if _LOCAL_AVAILABLE is None:
         try:
             import sentence_transformers  # noqa: F401
@@ -35,10 +37,12 @@ def _check_local() -> bool:
 
 def _get_openai_client():
     global _OPENAI_CLIENT
+    if os.getenv("REPOLENS_REMOTE_EMBEDDINGS", "").strip().lower() not in ("1", "true", "yes"):
+        return None
     if _OPENAI_CLIENT is None:
         try:
             from openai import OpenAI
-            api_key = os.getenv("OPENAI_API_KEY") or os.getenv("DEEPSEEK_API_KEY") or ""
+            api_key = os.getenv("OPENAI_API_KEY", "")
             if api_key:
                 base_url = os.getenv("LLM_BASE_URL", "")
                 kwargs = {"api_key": api_key}

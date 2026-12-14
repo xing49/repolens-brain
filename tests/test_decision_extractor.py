@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from git import Actor, Repo
 
 from repolens_brain.core.decision_extractor import (
     _parse_decision_response,
@@ -94,26 +95,37 @@ class TestDecisionExtractorOffline:
         assert isinstance(decisions, list)
         assert isinstance(bindings, list)
 
-    def test_find_affected_nodes(self):
+    def test_find_affected_nodes(self, tmp_path):
         extractor = DecisionExtractor()
+        repo = Repo.init(tmp_path)
+        extractor._repo = repo
+        author = Actor("Test Author", "test@example.invalid")
+        path = tmp_path / "parser.py"
+        path.write_text("def parse(): return 1\ndef untouched(): return 2\n", encoding="utf-8")
+        repo.index.add(["parser.py"])
+        repo.index.commit("Initial functions", author=author, committer=author)
+        path.write_text("def parse(): return 3\ndef untouched(): return 2\n", encoding="utf-8")
+        repo.index.add(["parser.py"])
+        changed = repo.index.commit("Change parser", author=author, committer=author)
         nodes = [
-            Node(id="parser.parse", type="function", name="parse", file="src/parser.py"),
-            Node(id="parser.Parser", type="class", name="Parser", file="src/parser.py"),
-            Node(id="utils.helper", type="function", name="helper", file="src/utils.py"),
+            Node(id="parser.parse", type="function", name="parse", file="parser.py"),
+            Node(id="parser.untouched", type="function", name="untouched", file="parser.py"),
+            Node(id="parser.added_later", type="function", name="added_later", file="parser.py"),
         ]
         bindings = [
             {
                 "decision_title": "Add parser",
-                "files": ["src/parser.py"],
-                "commit_id": "abc",
+                "files": ["parser.py"],
+                "commit_id": changed.hexsha,
             },
         ]
         result = extractor.find_affected_nodes(bindings, nodes)
         assert len(result) == 1
         affected = result[0]["affected_nodes"]
-        assert "parser.parse" in affected
-        assert "parser.Parser" in affected
-        assert "utils.helper" not in affected
+        assert affected == ["parser.parse"]
+        assert result[0]["symbol_evidence"] == [
+            {"node_id": "parser.parse", "file": "parser.py", "line": 1, "change": "modified"}
+        ]
 
 
 class TestLLMClient:

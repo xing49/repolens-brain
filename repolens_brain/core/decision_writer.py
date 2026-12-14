@@ -33,20 +33,17 @@ class DecisionWriter:
             output_path.write_text("\n".join(lines), encoding="utf-8")
             return
 
-        # Build commit_id → binding map for node links
-        commit_bindings: Dict[str, Dict] = {}
-        for b in bindings:
-            commit_bindings[b.get("commit_id", "")] = b
-
         for i, d in enumerate(decisions, 1):
             lines.append(f"## Decision {i}: {d.title}")
             lines.append("")
+            binding = bindings[i - 1] if i <= len(bindings) else {}
+            if binding.get("commit_id"):
+                lines.append(f"- **Commit**: `{binding['commit_id']}`")
+                lines.append("")
 
             if d.context:
                 lines.append(f"**Context**: `{d.context}`")
                 lines.append("")
-
-            binding = commit_bindings.get(d.context, {})
 
             if d.choice:
                 lines.append(f"- **Choice**: {d.choice}")

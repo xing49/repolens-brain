@@ -40,7 +40,8 @@ def _get_client():
 
 
 def _model_name() -> str:
-    return os.getenv("LLM_MODEL", "deepseek-chat")
+    default = "deepseek-chat" if os.getenv("DEEPSEEK_API_KEY") else "gpt-4o"
+    return os.getenv("LLM_MODEL", default)
 
 
 def _temperature() -> float:

@@ -18,7 +18,10 @@ from typing import Dict, List, Optional, Set, Tuple
 
 import numpy as np
 import networkx as nx
+from git import Repo
+from git.exc import InvalidGitRepositoryError, NoSuchPathError
 
+from repolens_brain.core.history_evidence import changed_python_functions
 from repolens_brain.core.git_log import GitLogParser
 from repolens_brain.core.embeddings import (
     embeddings_available,
@@ -78,9 +81,9 @@ class QueryEngine:
         return self
 
     def _load_graph(self) -> None:
-        graph_json = self.data_dir / "graph.json"
-        if not graph_json.exists():
-            logger.warning("graph.json not found at %s", graph_json)
+        graph_json = self._find_file("graph.json")
+        if graph_json is None:
+            logger.debug("graph.json not found under %s", self.data_dir)
             return
         data = json.loads(graph_json.read_text(encoding="utf-8"))
         self.graph = nx.node_link_graph(data, edges="links")
@@ -143,21 +146,20 @@ class QueryEngine:
         logger.info("Loaded %d bindings", len(self._bindings))
 
     def _find_file(self, filename: str) -> Optional[Path]:
-        """Find *filename* in data_dir or its sibling directories.
-
-        This supports the output structure from ``repolens-brain all``:
-            outputs/full/code/graph.json
-            outputs/full/decisions/decisions.md + bindings.json
-        """
-        direct = self.data_dir / filename
-        if direct.exists():
-            return direct
-        # Check sibling dirs (e.g. ../decisions/bindings.json)
-        for sibling in self.data_dir.parent.iterdir():
-            if sibling.is_dir() and sibling != self.data_dir:
-                candidate = sibling / filename
-                if candidate.exists():
-                    return candidate
+        """Look in a flat index or the known directories of a combined index."""
+        layer = {
+            "graph.json": "code",
+            "evolution_cache.json": "evolution",
+            "decisions.md": "decisions",
+            "bindings.json": "decisions",
+        }[filename]
+        roots = [self.data_dir, self.data_dir / layer]
+        if self.data_dir.name in {"code", "evolution", "decisions"}:
+            roots.append(self.data_dir.parent / layer)
+        for root in roots:
+            candidate = root / filename
+            if candidate.is_file():
+                return candidate
         return None
 
     def _build_cross_layer_index(self) -> None:
@@ -166,12 +168,13 @@ class QueryEngine:
             return
         for b in self._bindings:
             title = b.get("decision_title", "")
-            node_ids = b.get("affected_nodes", [])
+            node_ids = [item["node_id"] for item in b.get("symbol_evidence", [])]
             d = {
                 "title": title,
                 "commit_id": b.get("commit_id", ""),
                 "change_type": b.get("change_type", ""),
                 "files": b.get("files", []),
+                "rationale_status": b.get("rationale_status", "legacy_unverified"),
             }
             for nid in node_ids:
                 self.node_to_decisions[nid].append(d)
@@ -439,6 +442,17 @@ class QueryEngine:
 
         result_matches = []
         for m in matches:
+            decision = m["decision"]
+            sources = [
+                {
+                    "commit_id": b.get("commit_id", ""),
+                    "commit_subject": b.get("commit_subject", ""),
+                    "rationale_status": b.get("rationale_status", "legacy_unverified"),
+                }
+                for b in self._bindings
+                if b.get("decision_title") == decision.title
+                and (not decision.commit_id or b.get("commit_id") == decision.commit_id)
+            ]
             entry = {
                 "score": m["score"],
                 "title": m["decision"].title,
@@ -447,6 +461,8 @@ class QueryEngine:
                 "choice": m["decision"].choice,
                 "reason": m["decision"].reason,
                 "tradeoff": m["decision"].tradeoff,
+                "sources": sources,
+                "rationale_status": sources[0]["rationale_status"] if len(sources) == 1 else "legacy_unverified",
             }
             if "semantic_score" in m:
                 entry["semantic_score"] = m["semantic_score"]
@@ -480,12 +496,12 @@ class QueryEngine:
             return {"error": f"Node not found: {node_id}"}
 
         node_attr = dict(self.graph.nodes[node_id])
-        node_file = node_attr.get("file", "")
+        node_file = node_attr.get("file", "").replace("\\", "/")
 
         # 1. Find commits that touched this file
         commits: List[dict] = []
         for f, events in self.file_to_commits.items():
-            if node_file and (f == node_file or f.endswith(node_file) or node_file.endswith(f)):
+            if node_file and f.replace("\\", "/") == node_file:
                 for e in events:
                     commits.append({
                         "commit_id": e.commit_id,
@@ -495,19 +511,32 @@ class QueryEngine:
                     })
 
         commits.sort(key=lambda c: c["date"])
+        symbol_changes = []
+        if node_attr.get("type") == "function" and node_file.endswith(".py"):
+            try:
+                repo = Repo(self.repo_path)
+            except (InvalidGitRepositoryError, NoSuchPathError):
+                repo = None
+            if repo is not None:
+                for commit in reversed(commits):
+                    change = changed_python_functions(repo, commit["commit_id"], node_file).get(node_id)
+                    if change:
+                        symbol_changes.append({**commit, **change})
 
         # 2. Find decisions linked to these commits
         decision_matches: List[dict] = []
         seen_titles: Set[str] = set()
         for b in self._bindings:
             for c in commits:
-                if b.get("commit_id") == c["commit_id"]:
+                if b.get("commit_id", "").startswith(c["commit_id"]):
                     title = b.get("decision_title", "")
                     if title and title not in seen_titles:
                         seen_titles.add(title)
                         # Find the full decision
                         for d in self.decisions:
-                            if d.title == title:
+                            if d.title == title and (
+                                not d.commit_id or d.commit_id == b["commit_id"]
+                            ):
                                 decision_matches.append({
                                     "title": d.title,
                                     "context": d.context,
@@ -515,7 +544,8 @@ class QueryEngine:
                                     "reason": d.reason,
                                     "tradeoff": d.tradeoff,
                                     "alternatives": d.alternatives,
-                                    "commit_id": c["commit_id"],
+                                    "commit_id": b["commit_id"],
+                                    "rationale_status": b.get("rationale_status", "legacy_unverified"),
                                 })
                                 break
 
@@ -530,6 +560,7 @@ class QueryEngine:
                 "file": node_file,
             },
             "commits": commits[:20],
+            "symbol_changes": symbol_changes[:20],
             "decisions_from_commits": decision_matches,
             "direct_decisions": direct_decisions,
         }
@@ -560,6 +591,7 @@ def _parse_decisions_md(path: Path) -> List[Decision]:
         # Field patterns — order matters for alternatives (match before choice substring)
         patterns: list[tuple[str, str]] = [
             ("context", r"\*\*Context\*\*\s*:\s*(.+)"),
+            ("commit_id", r"-\s*\*\*Commit\*\*\s*:\s*(.+)"),
             ("alternatives", r"-\s*\*\*Alternatives[^*]*\*\*\s*:\s*(.+)"),
             ("choice", r"-\s*\*\*Choice\*\*\s*:\s*(.+)"),
             ("reason", r"-\s*\*\*Reason\*\*\s*:\s*(.+)"),

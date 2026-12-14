@@ -1,10 +1,13 @@
 """CLI entry point for repolens-brain."""
 
+import json
 import logging
+import sys
 from pathlib import Path
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from repolens_brain import __version__
@@ -20,6 +23,7 @@ app = typer.Typer(
     help="Engineering Memory Graph System — structured memory for code repositories.",
 )
 console = Console()
+DEFAULT_INDEX = "outputs/full"
 
 
 def _check_path(repo_path: str, require_git: bool = False) -> Path:
@@ -39,7 +43,7 @@ def _check_path(repo_path: str, require_git: bool = False) -> Path:
 @app.command()
 def scan(
     repo_path: str = typer.Argument(..., help="Path to the repository to scan"),
-    output: str = typer.Option("outputs", "--output", "-o", help="Output directory"),
+    output: str = typer.Option(f"{DEFAULT_INDEX}/code", "--output", "-o", help="Output directory"),
     lang: str = typer.Option("auto", "--lang", "-l", help="Language to parse (auto, python, javascript, typescript, tsx, go, rust, c, cpp)"),
     incremental: bool = typer.Option(False, "--incremental", "-i", help="Only re-parse files changed since last scan"),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Show debug logs"),
@@ -84,7 +88,7 @@ def scan(
 @app.command()
 def evolution(
     repo_path: str = typer.Argument(..., help="Path to the git repository"),
-    output: str = typer.Option("outputs", "--output", "-o", help="Output directory"),
+    output: str = typer.Option(f"{DEFAULT_INDEX}/evolution", "--output", "-o", help="Output directory"),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Show debug logs"),
 ):
     """Extract git history and build the evolution timeline."""
@@ -116,8 +120,8 @@ def evolution(
 @app.command()
 def decisions(
     repo_path: str = typer.Argument(..., help="Path to the git repository"),
-    output: str = typer.Option("outputs", "--output", "-o", help="Output directory"),
-    max_commits: int = typer.Option(20, "--max-commits", "-n", help="Max commits to analyze"),
+    output: str = typer.Option(f"{DEFAULT_INDEX}/decisions", "--output", "-o", help="Output directory"),
+    max_commits: int = typer.Option(20, "--max-commits", "-n", min=1, help="Max candidate commits to analyze"),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Show debug logs"),
 ):
     """Extract engineering decisions from commit history via LLM."""
@@ -131,8 +135,7 @@ def decisions(
     if not llm_available():
         console.print("[yellow]Warning:[/yellow] No LLM API key configured.")
         console.print("  Set [cyan]DEEPSEEK_API_KEY[/cyan] or [cyan]OPENAI_API_KEY[/cyan] environment variable.")
-        console.print("  Running in dry-run mode — no decisions will be extracted.")
-        console.print()
+        raise typer.Exit(code=1)
 
     console.print(f"[bold]Extracting decisions:[/bold] {repo}")
     console.print(f"  Max commits: {max_commits}")
@@ -158,9 +161,10 @@ def decisions(
 @app.command()
 def all(
     repo_path: str = typer.Argument(..., help="Path to the repository"),
-    output: str = typer.Option("outputs", "--output", "-o", help="Output directory"),
+    output: str = typer.Option(DEFAULT_INDEX, "--output", "-o", help="Output directory"),
     lang: str = typer.Option("auto", "--lang", "-l", help="Language to parse (auto, python, javascript, typescript, tsx, go, rust)"),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Show debug logs"),
+    include_decisions: bool = typer.Option(False, "--with-decisions", help="Send commit messages and diffs to the configured LLM"),
 ):
     """Run all three pipelines: code graph + evolution + decisions.
 
@@ -177,10 +181,13 @@ def all(
 
     repo = _check_path(repo_path)
     has_git = (repo / ".git").exists()
-    has_llm = llm_available()
+    has_llm = include_decisions and llm_available()
+    if include_decisions and not has_llm:
+        console.print("[red]Set DEEPSEEK_API_KEY or OPENAI_API_KEY to use --with-decisions.[/red]")
+        raise typer.Exit(code=1)
 
     console.print(f"[bold]Full analysis:[/bold] {repo}  [dim](lang: {lang})[/dim]")
-    console.print(f"  Git: {'yes' if has_git else 'no'}, LLM: {'yes' if has_llm else 'no (set DEEPSEEK_API_KEY)'}")
+    console.print(f"  Git: {'yes' if has_git else 'no'}, LLM extraction: {'enabled' if has_llm else 'disabled'}")
     console.print()
 
     # 1/3: Code graph
@@ -209,7 +216,7 @@ def all(
             dec_stats = dec_pipe.run()
             console.print(f"  Decisions extracted: {dec_stats['commits_analyzed']}")
         else:
-            console.print("[yellow]  Skipped (no LLM API key configured)[/yellow]")
+            console.print("[yellow]  Skipped (enable with --with-decisions)[/yellow]")
     else:
         console.print()
         console.print("[yellow]3/3 Decisions skipped (not a git repository)[/yellow]")
@@ -218,63 +225,24 @@ def all(
     console.print("[bold green]All pipelines complete.[/bold green]")
     console.print(f"  Output: [cyan]{output}[/cyan]")
 
-    # Auto-configure MCP for zero-config Claude Code connection
-    _setup_mcp(repo, Path(output))
-
-
-def _gitignore_add(repo: Path, pattern: str) -> None:
-    """Add *pattern* to the repo's .gitignore if not already present."""
-    gi = repo / ".gitignore"
-    lines = gi.read_text(encoding="utf-8").splitlines() if gi.exists() else []
-    if pattern not in lines:
-        lines.append(pattern)
-        gi.write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-
 def _setup_mcp(repo: Path, data_dir: Path) -> None:
-    """Generate .claude/mcp.json for zero-config Claude Code connection."""
-    import json, sys
-
-    mcp_config = {
-        "mcpServers": {
-            "repolens": {
-                "command": sys.executable,
-                "args": ["-u", "-m", "repolens_brain.mcp_server"],
-                "env": {
-                    "PYTHONUNBUFFERED": "1",
-                    "REPOLENS_REPO_PATH": str(repo.resolve()),
-                    "REPOLENS_DATA_DIR": str(data_dir.resolve()),
-                },
-            }
-        }
+    """Add RepoLens to the project's Claude Code MCP configuration."""
+    server = {
+        "command": sys.executable,
+        "args": ["-u", "-m", "repolens_brain.mcp_server"],
+        "env": {
+            "REPOLENS_REPO_PATH": str(repo.resolve()),
+            "REPOLENS_DATA_DIR": str(data_dir.resolve()),
+        },
     }
-
-    claude_dir = repo / ".claude"
-    claude_dir.mkdir(exist_ok=True)
-    config_path = claude_dir / "mcp.json"
-
-    if config_path.exists():
-        try:
-            existing = json.loads(config_path.read_text(encoding="utf-8"))
-            existing.get("mcpServers", {}).update(mcp_config["mcpServers"])
-            config_path.write_text(
-                json.dumps(existing, indent=2, ensure_ascii=False) + "\n",
-                encoding="utf-8",
-            )
-        except Exception:
-            config_path.write_text(
-                json.dumps(mcp_config, indent=2, ensure_ascii=False) + "\n",
-                encoding="utf-8",
-            )
-    else:
-        config_path.write_text(
-            json.dumps(mcp_config, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
-        )
-
-    # Ensure .claude/mcp.json is gitignored (contains local paths)
-    _gitignore_add(repo, ".claude/mcp.json")
-
+    config_path = repo / ".mcp.json"
+    try:
+        config = json.loads(config_path.read_text(encoding="utf-8")) if config_path.exists() else {}
+        config.setdefault("mcpServers", {})["repolens"] = server
+    except (ValueError, AttributeError, TypeError, UnicodeError):
+        console.print(f"[red]Invalid MCP configuration in {config_path}.[/red]")
+        raise typer.Exit(code=1)
+    config_path.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     console.print(f"  [dim]MCP config: [cyan]{config_path}[/cyan][/dim]")
 
 
@@ -291,7 +259,7 @@ def _load_query_engine(repo_path: str, data_dir: str) -> QueryEngine:
 def ask(
     query: str = typer.Argument(..., help="Search query, e.g. 'order flow' or 'parser'"),
     repo_path: str = typer.Option(".", "--repo", "-r", help="Path to the repository"),
-    data_dir: str = typer.Option("outputs/full/code", "--data", "-d", help="Directory with graph.json"),
+    data_dir: str = typer.Option(DEFAULT_INDEX, "--data", "-d", help="Index directory"),
     depth: int = typer.Option(3, "--depth", "-n", help="Call chain trace depth"),
 ):
     """Query the code graph: find functions/classes and trace call chains.
@@ -304,7 +272,7 @@ def ask(
 
     if "error" in result:
         console.print(f"[red]{result['error']}[/red]")
-        return
+        raise typer.Exit(code=1)
 
     semantic_badge = " [bright_blue]semantic[/bright_blue]" if result.get("semantic") else ""
     console.print(f"[bold]Search:[/bold] '{query}' — {result['total_matches']} match(es){semantic_badge}")
@@ -353,7 +321,7 @@ def ask(
 def module(
     query: str = typer.Argument(..., help="File or module name, e.g. 'parser' or 'graph_builder'"),
     repo_path: str = typer.Option(".", "--repo", "-r", help="Path to the repository"),
-    data_dir: str = typer.Option("outputs/full/code", "--data", "-d", help="Directory with graph.json"),
+    data_dir: str = typer.Option(DEFAULT_INDEX, "--data", "-d", help="Index directory"),
 ):
     """Show the evolution timeline for a module (which commits touched it)."""
     engine = _load_query_engine(repo_path, data_dir)
@@ -385,7 +353,7 @@ def module(
 def trace(
     node_id: str = typer.Argument(..., help="Fully qualified node ID, e.g. 'repolens_brain.core.parser.ASTParser'"),
     repo_path: str = typer.Option(".", "--repo", "-r", help="Path to the repository"),
-    data_dir: str = typer.Option("outputs/full/code", "--data", "-d", help="Directory with graph.json"),
+    data_dir: str = typer.Option(DEFAULT_INDEX, "--data", "-d", help="Index directory"),
 ):
     """Full cross-layer trace: function → commits → decisions → reasons.
 
@@ -400,7 +368,7 @@ def trace(
 
     if "error" in result:
         console.print(f"[red]{result['error']}[/red]")
-        return
+        raise typer.Exit(code=1)
 
     node = result["node"]
     type_color = {"function": "cyan", "class": "yellow", "file": "green"}.get(node["type"], "white")
@@ -415,6 +383,14 @@ def trace(
         box=ROUNDED,
     ))
 
+    if result["symbol_changes"]:
+        console.print()
+        console.print("[bold]Verified Python function changes:[/bold]")
+        for c in result["symbol_changes"][:10]:
+            console.print(
+                f"  {c['commit_id']}  {c['change']}, line {c['line']}  {escape(c['message'])}"
+            )
+
     # Commits
     if result["commits"]:
         console.print()
@@ -428,9 +404,13 @@ def trace(
         console.print()
         console.print("[bold]Decisions from these commits:[/bold]")
         for d in result["decisions_from_commits"]:
-            console.print(f"  [bright_green]{d['title']}[/bright_green]")
-            if d.get("reason"):
-                console.print(f"    [bright_black]Why:[/bright_black] {d['reason']}")
+            console.print(f"  [bright_green]{escape(d['title'])}[/bright_green] ({d['commit_id']})")
+            if d["rationale_status"] == "commit_quote":
+                console.print(f"    Author's commit message: {escape(d['reason'])}")
+            elif d.get("reason"):
+                console.print(f"    Unverified rationale (older index): {escape(d['reason'])}")
+            else:
+                console.print("    Author's rationale unavailable.")
             if d.get("tradeoff"):
                 console.print(f"    [bright_black]Trade-off:[/bright_black] [yellow]{d['tradeoff']}[/yellow]")
             console.print()
@@ -455,17 +435,14 @@ def trace(
 def why(
     question: str = typer.Argument(..., help="Question, e.g. 'why was the parser refactored?'"),
     repo_path: str = typer.Option(".", "--repo", "-r", help="Path to the repository"),
-    data_dir: str = typer.Option("outputs/decisions", "--data", "-d", help="Directory with decisions.md"),
+    data_dir: str = typer.Option(DEFAULT_INDEX, "--data", "-d", help="Index directory"),
 ):
     """Query the decision memory: find engineering decisions matching a question."""
     from rich.panel import Panel
     from rich.text import Text
     from rich.box import ROUNDED, HEAVY
 
-    repo = _check_path(repo_path, require_git=True)
-    data = Path(data_dir)
-    engine = QueryEngine(repo, data)
-    engine._load_decisions()
+    engine = _load_query_engine(repo_path, data_dir)
     result = engine.why(question)
 
     if not result["matches"]:
@@ -531,8 +508,14 @@ def why(
         if m["choice"]:
             body_parts.append(f"[bright_black]Decision[/bright_black]    [white]{m['choice']}[/white]")
 
-        if m["reason"]:
-            body_parts.append(f"[bright_black]Why[/bright_black]         [bright_green]{m['reason']}[/bright_green]")
+        for source in m["sources"]:
+            body_parts.append(f"[bright_black]Commit[/bright_black]      {source['commit_id']} {escape(source['commit_subject'])}")
+        if m["rationale_status"] == "commit_quote":
+            body_parts.append(f"[bright_black]Author's words[/bright_black]  {escape(m['reason'])}")
+        elif m["reason"]:
+            body_parts.append(f"[bright_black]Unverified rationale[/bright_black]  {escape(m['reason'])}")
+        else:
+            body_parts.append("[dim]Author's rationale unavailable.[/dim]")
 
         if m["tradeoff"]:
             body_parts.append(f"[bright_black]Trade-off[/bright_black]   [yellow]{m['tradeoff']}[/yellow]")
@@ -583,13 +566,9 @@ def visualize(
 @app.command()
 def setup_mcp(
     repo_path: str = typer.Option(".", "--repo", "-r", help="Path to the repository"),
-    data_dir: str = typer.Option("outputs/full", "--data", "-d", help="Path to RepoLens output directory"),
+    data_dir: str = typer.Option(DEFAULT_INDEX, "--data", "-d", help="Path to RepoLens output directory"),
 ):
-    """Generate .claude/mcp.json for zero-config Claude Code connection.
-
-    After running this, Claude Code auto-discovers RepoLens when opening this repo.
-    No manual settings.json editing needed — just run this once.
-    """
+    """Register RepoLens in the project's Claude Code .mcp.json."""
     repo = _check_path(repo_path)
     data = Path(data_dir)
     _setup_mcp(repo, data)

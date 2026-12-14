@@ -1,175 +1,60 @@
-# RepoLens
+# RepoLens Brain
 
-> **Give AI coding agents long-term memory for your codebase.**
+Trace a Python function to the Git commits that changed it. Give your coding agent the commit evidence before it edits unfamiliar code.
 
-[![Demo](outputs/demo.svg)](https://github.com/repolens/repolens-brain) [![CI](https://github.com/repolens/repolens-brain/actions/workflows/ci.yml/badge.svg)](https://github.com/repolens/repolens-brain/actions/workflows/ci.yml)
+[![CI](https://github.com/xing49/repolens-brain/actions/workflows/ci.yml/badge.svg)](https://github.com/xing49/repolens-brain/actions/workflows/ci.yml)
 
----
+## Try it on RepoLens itself
 
-## The problem
+Requires Python 3.10+ and Git. Use a full Git clone so the history is available.
 
-AI coding tools (Cursor, Claude Code, Copilot) can read your files. But they have **zero memory** between sessions. Every time you start a conversation, they've forgotten everything about your codebase — what the architecture looks like, how it evolved, and *why* every decision was made.
-
-## What RepoLens does
-
-RepoLens gives your repository a **persistent memory** that AI agents can query.
-
-```
-Without RepoLens           →  AI sees files.
-With RepoLens              →  AI understands architecture, history, and decisions.
+```sh
+git clone https://github.com/xing49/repolens-brain.git
+cd repolens-brain
+python -m pip install .
+repolens-brain all . --lang python
+repolens-brain trace repolens_brain.core.parser.ASTParser.parse_file
 ```
 
----
+Look for `3da9b740` in **Verified Python function changes**. The commit added the early return in `parse_file` for empty input. RepoLens verifies the definition against the commit’s first parent and shows the line number in that revision. Inspect the source directly with `git show 3da9b740 -- repolens_brain/core/parser.py`. The commit describes the change and leaves the author's motivation unspecified.
 
-## Demo
+## Use it in another repository
 
-Ask your repository *why* something exists:
+Run from the root of the repository you want to inspect.
 
-```
-$ brain why "skip empty files"
-```
+| Command | Use |
+| --- | --- |
+| `repolens-brain all .` | Build the code and Git indexes under `outputs/full` |
+| `repolens-brain ask "parse_file"` | Find symbols, callers, and callees |
+| `repolens-brain module "parser.py"` | List commits that touched a file |
+| `repolens-brain trace <symbol-id>` | Show verified function changes, file history, and any indexed decision records |
+| `repolens-brain visualize outputs/full/code/graph.json` | Export the interactive code graph as an HTML file |
 
-```
-+----------------------------- Repository Memory ------------------------------+
-|                                                                              |
-|  "why do we skip empty files?"                                               |
-|                                                                              |
-+--------------------- 2 answers from 4 indexed decisions ---------------------+
+Install the optional grammars with `python -m pip install ".[all-languages]"` from the RepoLens source directory. The code graph supports Python, JavaScript, TypeScript, Go, Rust, C, and C++. Verified function changes currently cover Python definitions at the same path and qualified name. Renames, deletions, and cross-file moves can require separate Git inspection. File history is listed separately.
 
-+------------ Match #1  relevance: ########## 28 ------------------------------+
-|                                                                              |
-|  Skip empty files to avoid AST parse failures                                |
-|                                                                              |
-|  Context:  ASTParser crashes when encountering empty source files,           |
-|              causing CI pipeline failures                                    |
-|                                                                              |
-|  Decision: Check file content length after stripping whitespace;             |
-|              if zero, return empty result immediately                        |
-|                                                                              |
-|  Why:      Simple and efficient; avoids unnecessary parse overhead           |
-|              and potential errors without affecting normal processing        |
-|                                                                              |
-|  Trade-off: Robustness +  Performance +  Code complexity +                   |
-|                                                                              |
-|  Alternatives: Check file size before parsing,                               |
-|                 Catch parse exceptions and skip,                             |
-|                 Modify parser to handle empty input                          |
-+------------------------------------------------------------------------------+
+With a custom output directory, use `--output <directory>` when building and `--data <directory>` when querying or configuring MCP.
 
-+------------------ Match #2  relevance: ###### 12 ----------------------------+
-|                                                                              |
-|  Add incremental scanning to avoid full re-parses                            |
-|                                                                              |
-|  Context:  Full repository scans were taking too long on large codebases;    |
-|              most files do not change between scans                          |
-|                                                                              |
-|  Decision: Track file hashes and HEAD commit in state.json;                  |
-|              on subsequent scans, diff and only re-parse changed files       |
-|                                                                              |
-|  Why:      Git diff is the authoritative source of change;                   |
-|              state.json is simple, portable, and dramatically reduces        |
-|              scan time                                                        |
-|                                                                              |
-|  Trade-off: Scan speed + (10-100x)  State management complexity +            |
-+------------------------------------------------------------------------------+
+## Optional decision summaries
 
-4 decisions indexed  -  from 156 commits  -  across 12 files
+Set `DEEPSEEK_API_KEY` or `OPENAI_API_KEY` in your environment and run:
+
+```sh
+repolens-brain all . --with-decisions
+repolens-brain why "empty files"
 ```
 
-This isn't grep. This is the repository **remembering why code exists**.
+Decision extraction sends commit messages, paths, and portions of diffs to the configured LLM. Summaries are model-generated. A rationale appears as the author's words only when the model returns a verbatim excerpt found in the commit message. Missing rationale is shown as unavailable. Commit SHA and subject are included with the indexed sources. PR and issue discussion is outside the current index.
 
----
+Keyword search works without an API key. Installing `.[semantic]` in the RepoLens source directory enables an optional local embedding model, which can download model weights. Remote embeddings require `REPOLENS_REMOTE_EMBEDDINGS=1` and `OPENAI_API_KEY`. They send query and index text to the configured provider. The HTML graph loads D3 from a CDN.
 
-## Three layers of memory
+## Connect a coding agent
 
-```
-Your codebase
-    │
-    ├─ Space Memory   →  What does the code look like?
-    │   Code graph from AST parsing (7 languages)
-    │
-    ├─ Time Memory    →  How did it get this way?
-    │   Git history analysis + commit clustering
-    │
-    └─ Meaning Memory →  Why was each decision made?
-        LLM extracts engineering rationale from commits
-```
+For Claude Code, run `repolens-brain setup-mcp` from the indexed repository. This adds RepoLens to the [project's `.mcp.json`](https://code.claude.com/docs/en/mcp). The generated config contains machine-specific paths, so keep it local or substitute portable paths before sharing it.
 
-**The layers are linked.** A single function traces back through its entire history to the original decision that created it:
+For other MCP clients, start `repolens-mcp` over stdio. Set `REPOLENS_REPO_PATH` to the repository's absolute path and `REPOLENS_DATA_DIR` to the index's absolute path. Ask the agent to call `trace_decision_chain` with the qualified ID of the function it plans to edit.
 
-```
-function parse_file
-  └─ modified in commit 3da9b74 (2025-03-14)
-    └─ because: "skip empty files to avoid AST parse failures in CI"
-```
+## 中文简介
 
----
+RepoLens 从 Git 历史追溯 Python 函数具体在哪些提交中发生了变化，并通过 CLI 和 MCP 提供查询。初次体验只需运行上面的安装、索引和 `trace` 命令，无需 API Key。决策摘要可选开启，输出会标明提交来源和作者理由是否可查。
 
-## Quick start
-
-```bash
-# Install with Python support
-pip install -e .
-
-# Add other languages as needed
-pip install -e ".[go,rust,javascript,typescript,c,cpp]"
-
-# Set your LLM API key (for the "why" layer)
-export DEEPSEEK_API_KEY="sk-your-key"
-
-# Build memory for any repo
-repolens-brain all /path/to/repo --output outputs/memory
-
-# Ask it anything
-brain why "why was the auth module refactored?"
-brain ask "payment processing"
-brain module "auth.py"
-```
-
----
-
-## Commands
-
-| Command | Does |
-|---------|------|
-| `brain why "question"` | Search decisions — "why does this code exist?" |
-| `brain ask "query"` | Search code graph + trace call chains |
-| `brain module "name"` | Evolution timeline for any file or module |
-| `brain scan <repo> -l <lang>` | Build code memory (7 languages supported) |
-| `brain evolution <repo>` | Build time memory from git history |
-| `brain decisions <repo>` | Extract decision memory via LLM |
-| `brain all <repo>` | Build all three layers |
-| `brain visualize <graph.json>` | Interactive D3 force graph in browser |
-
-**Languages:** Python, JavaScript, TypeScript, Go, Rust, C, C++
-
----
-
-## Why now
-
-2026 is the year AI coding agents went mainstream. But every agent shares one crippling limitation: **no long-term memory**.
-
-RepoLens is the memory layer those agents are missing. An agent connected to RepoLens can:
-- Understand *why* existing code was written that way
-- Know what decisions the team has already debated and ruled out
-- Onboard new developers by answering "why?" questions instantly
-- Stop suggesting patterns the team already rejected
-
----
-
-## Roadmap
-
-| Priority | Item | Status |
-|----------|------|--------|
-| S | `why` — LLM-powered decision search | done |
-| S | Three-layer memory (space + time + meaning) | done |
-| S | Multi-language support (7 languages) | done |
-| S | Incremental scanning (git-diff aware) | done |
-| A | MCP server — connect Claude Code / Cursor to repo memory | done |
-| A | VSCode extension — hover any function, see its full history | done |
-| A | Repository memory timeline visualization | planned |
-| B | PR review integration — "what decisions does this PR change?" | planned |
-
----
-
-*Built for the AI-native development era. Your codebase deserves a memory.*
+[MIT License](LICENSE)

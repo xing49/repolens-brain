@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "repolens-brain"
-version = "0.1.0"
+version = "0.2.0"
 description = "Engineering Memory Graph System — structured memory for code repositories"
 requires-python = ">=3.10"
 license = {text = "MIT"}
@@ -35,12 +35,13 @@ classifiers = [
 dependencies = [
     "tree-sitter>=0.22,<0.26",
     "tree-sitter-python>=0.23",
-    "networkx>=3.0",
+    "networkx>=3.4.2",
+    "numpy>=1.26",
     "typer>=0.9",
     "rich>=13.0",
     "GitPython>=3.1",
     "openai>=1.0",
-    "mcp>=1.0",
+    "mcp>=1.6,<2",
 ]
 
 [project.optional-dependencies]
@@ -65,8 +66,8 @@ repolens-brain = "repolens_brain.cli.main:app"
 repolens-mcp = "repolens_brain.mcp_server:main"
 
 [project.urls]
-Homepage = "https://github.com/repolens/repolens-brain"
-Repository = "https://github.com/repolens/repolens-brain"
+Homepage = "https://github.com/xing49/repolens-brain"
+Repository = "https://github.com/xing49/repolens-brain"
 
 [tool.hatch.build.targets.wheel]
 packages = ["repolens_brain"]

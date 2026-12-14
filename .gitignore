@@ -17,6 +17,8 @@ outputs/*
 .idea/
 .claude/
 .codex/
+.mcp.json
+/graph.html
 *.mjs.map
 
 # OS

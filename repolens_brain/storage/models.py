@@ -46,3 +46,4 @@ class Decision:
     choice: str = ""
     reason: str = ""
     tradeoff: str = ""
+    commit_id: str = ""

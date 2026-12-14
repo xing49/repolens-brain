@@ -4,6 +4,7 @@ import os as _os
 from pathlib import Path
 import pytest
 from repolens_brain import mcp_server as mcp
+from repolens_brain.core.query_engine import QueryEngine
 
 
 @pytest.fixture(autouse=True)
@@ -25,6 +26,19 @@ def full_env(monkeypatch):
 
 
 class TestAskCode:
+    def test_combined_index_and_no_unrelated_sibling_data(self, tmp_path, monkeypatch):
+        index = tmp_path / "index"
+        graph = index / "code" / "graph.json"
+        graph.parent.mkdir(parents=True)
+        graph.write_bytes(Path("outputs/self-scan/graph.json").read_bytes())
+        unrelated = tmp_path / "unrelated"
+        unrelated.mkdir()
+        (unrelated / "decisions.md").write_text("## Decision 1: Irrelevant", encoding="utf-8")
+        monkeypatch.setenv("REPOLENS_DATA_DIR", str(index))
+        assert mcp.ask_code("parser")["total_matches"] > 0
+        assert mcp.ask_why("Irrelevant")["matches"] == []
+        assert QueryEngine(Path("."), tmp_path / "missing" / "index").load_all().graph is None
+
     def test_finds_by_name(self, code_env):
         result = mcp.ask_code("parser")
         assert "error" not in result

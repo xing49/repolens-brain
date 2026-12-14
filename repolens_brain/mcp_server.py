@@ -3,10 +3,8 @@
 Exposes the three-layer memory (Space/Time/Meaning) as MCP tools that
 AI coding agents can call directly.
 
-Privacy: All queries run entirely locally. Code graph, git history, and
-decision data are read from local files — nothing is sent to any external
-API during queries. The only network call is during `repolens-brain decisions`
-(one-time batch extraction of decisions from commit diffs via LLM API).
+Queries use local index files. Optional remote embeddings send query and
+index text to a provider when REPOLENS_REMOTE_EMBEDDINGS is enabled.
 
 Usage:
     repolens-mcp                          # uses env vars
@@ -51,7 +49,6 @@ def ask_code(query: str) -> dict:
     Finds code entities matching the query and returns their callers and
     callees. Use this to understand how code is connected.
 
-    Runs entirely locally — no data leaves the machine.
     """
     engine = _get_engine()
     result = engine.ask(query)
@@ -70,10 +67,8 @@ def ask_why(question: str) -> dict:
     Queries the decision memory extracted from git history — trade-offs,
     alternatives considered, and reasons behind architectural choices.
 
-    Runs entirely locally — no data leaves the machine.
     """
     engine = _get_engine()
-    engine._load_decisions()
     result = engine.why(question)
     return {"matches": result["matches"]}
 
