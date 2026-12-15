@@ -4,6 +4,24 @@ Review a Python function before you change it. One local CLI command or MCP call
 
 [![CI](https://github.com/xing49/repolens-brain/actions/workflows/ci.yml/badge.svg)](https://github.com/xing49/repolens-brain/actions/workflows/ci.yml)
 
+## A 26-second review on Click
+
+![RepoLens reviews Click's temporary-file pager, shows the previous patch and static caller, then verifies it with git show.](docs/media/click-pager.gif)
+
+**In the patch:** commit [`e892389f`](https://github.com/pallets/click/commit/e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a) removes the `if WIN` guard around `os.close(fd)`. RepoLens points to `pager` as a static caller to inspect. `git show` confirms the change.
+
+[Text walkthrough and commands](docs/click-pager-demo.md) · [Rebuild the animation](scripts/render_readme_demo.py)
+
+### Install the v0.3.0rc1 prerelease
+
+In a virtual environment with Python 3.10+ and Git:
+
+```sh
+python -m pip install "https://github.com/xing49/repolens-brain/releases/download/v0.3.0rc1/repolens_brain-0.3.0rc1-py3-none-any.whl"
+```
+
+Setup downloads the wheel and its dependencies. The [Click walkthrough](docs/click-pager-demo.md) then reads your local code and Git history without an API key.
+
 ## Would you remove this guard?
 
 ```python
