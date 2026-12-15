@@ -1,10 +1,13 @@
-﻿name: CI
+name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -32,11 +35,76 @@ jobs:
         run: |
           python -m pytest tests/ -v --tb=short -q
 
-      - name: Test CLI help
+      - name: Smoke-test CLI and verify the README example
         run: |
           repolens-brain --help
-          repolens-brain all . --lang python
+          repolens-brain scan . --lang python
+          repolens-brain review repolens_brain.core.parser.ASTParser.parse_file --json > "$RUNNER_TEMP/review.json"
+          repolens-brain review repolens_brain.core.parser.ASTParser.parse_file --match "skip empty files" --json > "$RUNNER_TEMP/review-focus.json"
+          python - "$RUNNER_TEMP/review.json" "$RUNNER_TEMP/review-focus.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          for filename in sys.argv[1:]:
+              packet = json.loads(Path(filename).read_text(encoding="utf-8"))
+              assert any(row["commit_id"].startswith("3da9b740") and "+            return [], []" in row["patch"]
+                         for row in packet["changes"]), packet["history"]
+          assert packet["focus"]["verified_changes_searched"] <= 20
+          PY
+          repolens-brain init --lang python
           repolens-brain trace repolens_brain.core.parser.ASTParser.parse_file
+          repolens-brain timeline repolens_brain.core.parser.ASTParser.parse_file
+
+  windows-smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install current package
+        run: python -m pip install . pytest
+      - name: Test onboarding and Git history over MCP
+        run: python -m pytest tests/test_onboarding.py tests/test_history_evidence.py tests/test_timeline.py tests/test_review_context.py -q
+      - name: Export a timeline from the installed package
+        run: |
+          repolens-brain init --review-hook --lang python
+          repolens-brain timeline repolens_brain.core.parser.ASTParser.parse_file
+
+  release-smoke:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build and validate distribution metadata
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'repolens-candidate'
+          python -m pip install build twine
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m build --outdir $dir
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $archives = @(Get-ChildItem -LiteralPath $dir -File | Select-Object -ExpandProperty FullName)
+          python -m twine check --strict @archives
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Verify the installed candidate from a fresh environment
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'repolens-candidate'
+          $wheels = @(Get-ChildItem -LiteralPath $dir -Filter '*.whl' -File)
+          $sdists = @(Get-ChildItem -LiteralPath $dir -Filter '*.tar.gz' -File)
+          if ($wheels.Count -ne 1 -or $sdists.Count -ne 1) { throw 'Expected one wheel and one source archive' }
+          python scripts/verify_release.py --wheel ($wheels[0].FullName) --sdist ($sdists[0].FullName) --report (Join-Path $env:RUNNER_TEMP 'repolens-release-check.json')
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
   vscode-extension:
     runs-on: ubuntu-latest

@@ -27,3 +27,9 @@ Thumbs.db
 
 vscode-extension/node_modules/
 vscode-extension/out/
+
+# Local test and credential files
+.pytest_cache/
+.env
+.env.*
+!.env.example

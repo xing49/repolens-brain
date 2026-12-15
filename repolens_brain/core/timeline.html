@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RepoLens function timeline</title>
+<style>
+  :root { color-scheme: light; background: #f3f5f8; color: #182639; font: 15px/1.55 system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  header { background: #102238; color: #fff; padding: 34px 24px 32px; }
+  .wrap { width: min(1100px, 100%); margin: auto; }
+  header p { color: #bed0e4; margin: 0 0 8px; }
+  h1 { font: 700 clamp(1.25rem, 4vw, 2.1rem)/1.3 ui-monospace, monospace; margin: 0; overflow-wrap: anywhere; }
+  #location { margin: 10px 0 0; overflow-wrap: anywhere; }
+  main { padding: 24px; }
+  .controls { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
+  label { display: grid; gap: 4px; color: #304968; font-weight: 600; }
+  input, select, button { font: inherit; color: inherit; }
+  input, select { width: 100%; padding: 8px 10px; border: 1px solid #a4b4c7; border-radius: 7px; background: #fff; }
+  #status { margin: 15px 0; color: #36516e; }
+  #coverage { color: #714026; }
+  #coverage:empty { display: none; }
+  .panes { display: grid; grid-template-columns: minmax(250px, 2fr) minmax(290px, 3fr); gap: 24px; align-items: start; }
+  .card { background: white; border: 1px solid #cfd9e5; border-radius: 10px; padding: 18px; min-width: 0; }
+  h2 { font-size: 1.08rem; margin: 0 0 12px; }
+  ol { margin: 0; padding: 0 0 0 9px; border-left: 2px solid #c3d3e4; list-style-type: none; }
+  li { position: relative; margin: 0 0 7px; }
+  li::before { content: ""; width: 8px; height: 8px; border: 2px solid #527ba5; border-radius: 50%; background: #fff; position: absolute; left: -14px; top: 19px; }
+  li:has([aria-pressed="true"])::before { background: #235c91; }
+  .revision { display: block; width: 100%; text-align: left; cursor: pointer; border: 1px solid transparent; border-radius: 7px; background: #fff; padding: 7px 9px; overflow-wrap: anywhere; }
+  .revision:hover, .revision[aria-pressed="true"] { background: #eaf3fd; border-color: #afc9e7; }
+  time { display: block; color: #45617f; font-size: .84rem; }
+  #meta { color: #36516e; overflow-wrap: anywhere; font: .88rem/1.55 ui-monospace, monospace; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f4f7fa; border-radius: 6px; margin: 12px 0; padding: 12px; font: .88rem/1.55 ui-monospace, monospace; }
+  a { color: #195b94; }
+  :focus-visible { outline: 3px solid #275d9a; outline-offset: 2px; }
+  @media (max-width: 680px) {
+    main, header { padding-left: 16px; padding-right: 16px; }
+    .controls { grid-template-columns: 1fr 1fr; }
+    .controls label:first-child { grid-column: 1 / -1; }
+    .panes { grid-template-columns: 1fr; gap: 14px; }
+  }
+</style>
+</head>
+<body>
+<header><div class="wrap"><p>RepoLens Brain · Function timeline</p><h1 id="name"></h1><p id="location"></p></div></header>
+<main class="wrap">
+  <div class="controls">
+    <label>Search<input id="query" type="search" placeholder="Commit, message, or path"></label>
+    <label>Change type<select id="kind"><option value="all">All changes</option><option value="added">Added</option><option value="modified">Modified</option><option value="moved">Moved</option></select></label>
+    <label>Order<select id="order"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
+  </div>
+  <p id="status" aria-live="polite"></p>
+  <p id="coverage"></p>
+  <div class="panes">
+    <section class="card" aria-label="Verified changes">
+      <h2>Verified changes</h2>
+      <ol id="entries"></ol>
+    </section>
+    <section id="details" class="card" aria-label="Selected commit" aria-live="polite">
+      <h2 id="detail-title">Commit details</h2>
+      <p id="meta"></p>
+      <pre id="message" hidden></pre>
+      <details id="patch-details" hidden>
+        <summary>Code changes</summary>
+        <pre id="patch"></pre>
+      </details>
+      <a id="commit-link" hidden>Open commit on GitHub</a>
+    </section>
+  </div>
+  <noscript>This timeline needs JavaScript to show the recorded changes.</noscript>
+</main>
+<script id="timeline-data" type="application/json">{{TIMELINE_DATA}}</script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const trace = JSON.parse(byId("timeline-data").textContent);
+const controls = ["query", "kind", "order"].map(byId);
+let selected = null;
+byId("name").textContent = trace.node.id;
+byId("location").textContent = trace.node.file + (trace.history.accessor ? " · " + trace.history.accessor : "");
+byId("coverage").textContent = trace.history.detail || "";
+
+function show(entry) {
+  selected = entry ? entry.commit_id : null;
+  for (const button of byId("entries").querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.commit === selected));
+  }
+  byId("detail-title").textContent = entry ? entry.message : "Commit details";
+  byId("meta").textContent = entry
+    ? entry.date + " · " + entry.change + " · " +
+      (entry.previous_path ? entry.previous_path + " → " : "") +
+      entry.path + ":" + entry.line + " · " + entry.commit_id
+    : "Select a verified change to see its Git evidence.";
+  const message = byId("message");
+  message.hidden = !entry;
+  message.textContent = entry ? entry.commit_message : "";
+  const patch = byId("patch-details");
+  patch.hidden = !entry || !entry.patch;
+  patch.open = false;
+  byId("patch").textContent = entry && entry.patch
+    ? entry.patch + (entry.patch_truncated ? "\n[Preview truncated]" : "")
+    : "";
+  const link = byId("commit-link");
+  if (entry && entry.commit_url && entry.commit_url.startsWith("https://github.com/")) {
+    link.href = entry.commit_url;
+    link.hidden = false;
+  } else {
+    link.removeAttribute("href");
+    link.hidden = true;
+  }
+}
+
+function update() {
+  const search = controls[0].value.trim().toLowerCase();
+  const kind = controls[1].value;
+  const matches = trace.changes.filter(entry => {
+    const text = [entry.commit_id, entry.date, entry.commit_message, entry.path, entry.previous_path].join(" ");
+    return (kind === "all" || entry.change === kind) && text.toLowerCase().includes(search);
+  });
+  matches.sort((a, b) => controls[2].value === "oldest"
+    ? a.date.localeCompare(b.date)
+    : b.date.localeCompare(a.date));
+  const items = matches.map(entry => {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    const date = document.createElement("time");
+    button.type = "button";
+    button.className = "revision";
+    button.dataset.commit = entry.commit_id;
+    date.dateTime = entry.date;
+    date.textContent = entry.date + " · " + entry.change + " · " + entry.commit_id.slice(0, 8);
+    button.append(date, document.createTextNode(entry.message));
+    button.addEventListener("click", () => show(entry));
+    item.append(button);
+    return item;
+  });
+  byId("entries").replaceChildren(...items);
+  byId("status").textContent = matches.length
+    ? matches.length + " of " + trace.changes.length + " verified changes"
+    : "No verified changes match.";
+  show(matches.find(entry => entry.commit_id === selected) || matches[0]);
+}
+
+for (const control of controls) control.addEventListener("input", update);
+update();
+</script>
+</body>
+</html>

@@ -1,0 +1,2286 @@
+{
+  "schema_version": 1,
+  "run_utc": "2026-12-15T12:52:02+00:00",
+  "git": "git version 2.53.0.windows.2",
+  "python": "3.12.4",
+  "platform": "Windows AMD64",
+  "mcp_sdk": "1.27.1",
+  "repolens_source_sha256": "fb2899cdaeda6c2b96fb826694312d225e5861874b71c71f17c9137f9c806068",
+  "repeats": 1,
+  "summary": {
+    "git_20": {
+      "sha_hits": 12,
+      "sha_and_path_hits": 12,
+      "cases": 12,
+      "median_of_case_medians_ms": 72.19,
+      "median_returned_json_bytes": 9544.5
+    },
+    "mcp_5": {
+      "sha_hits": 11,
+      "sha_and_path_hits": 11,
+      "cases": 12,
+      "median_of_case_medians_ms": 1270.93,
+      "median_returned_json_bytes": 7689.0
+    },
+    "git_5": {
+      "sha_hits": 11,
+      "sha_and_path_hits": 11,
+      "cases": 12,
+      "median_of_case_medians_ms": 63.73,
+      "median_returned_json_bytes": 6317.0
+    },
+    "mcp_3": {
+      "sha_hits": 8,
+      "sha_and_path_hits": 8,
+      "cases": 12,
+      "median_of_case_medians_ms": 939.1,
+      "median_returned_json_bytes": 5349.0
+    },
+    "git_3": {
+      "sha_hits": 8,
+      "sha_and_path_hits": 8,
+      "cases": 12,
+      "median_of_case_medians_ms": 59.44,
+      "median_returned_json_bytes": 4412.0
+    }
+  },
+  "projects": [
+    {
+      "repo": "pallets/click",
+      "commit": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+      "index_once_ms": 65680.08,
+      "mcp_connect_once_ms": 2112.54,
+      "cases": [
+        {
+          "id": "click-completion-regex",
+          "target_sha": "af2da1ef9b9f7a5a19b6f77d432459afb699f408",
+          "target_path": "src/click/shell_completion.py",
+          "head_line_range": [
+            228,
+            234
+          ],
+          "focus_term": "re.ASCII",
+          "arms": {
+            "git_20": {
+              "rank": 1,
+              "path": "src/click/shell_completion.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": false,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "af2da1ef9b9f7a5a19b6f77d432459afb699f408",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "3c4cacb1bba9f2b6f62628cf1783ce64aed62436",
+                  "src/click/shell_completion.py"
+                ]
+              ],
+              "returned_json_bytes": 2256,
+              "history": null,
+              "warm_samples_ms": [
+                80.83
+              ]
+            },
+            "mcp_5": {
+              "rank": 1,
+              "path": "src/click/shell_completion.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": false,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "af2da1ef9b9f7a5a19b6f77d432459afb699f408",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "3c4cacb1bba9f2b6f62628cf1783ce64aed62436",
+                  "src/click/shell_completion.py"
+                ]
+              ],
+              "returned_json_bytes": 3060,
+              "history": {
+                "status": "complete",
+                "accessor": "getter",
+                "limit": 5,
+                "has_more": false
+              },
+              "warm_samples_ms": [
+                1190.6
+              ]
+            },
+            "git_5": {
+              "rank": 1,
+              "path": "src/click/shell_completion.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": false,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "af2da1ef9b9f7a5a19b6f77d432459afb699f408",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "3c4cacb1bba9f2b6f62628cf1783ce64aed62436",
+                  "src/click/shell_completion.py"
+                ]
+              ],
+              "returned_json_bytes": 2256,
+              "history": null,
+              "warm_samples_ms": [
+                86.04
+              ]
+            },
+            "mcp_3": {
+              "rank": 1,
+              "path": "src/click/shell_completion.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": false,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "af2da1ef9b9f7a5a19b6f77d432459afb699f408",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "3c4cacb1bba9f2b6f62628cf1783ce64aed62436",
+                  "src/click/shell_completion.py"
+                ]
+              ],
+              "returned_json_bytes": 3060,
+              "history": {
+                "status": "complete",
+                "accessor": "getter",
+                "limit": 3,
+                "has_more": false
+              },
+              "warm_samples_ms": [
+                1248.48
+              ]
+            },
+            "git_3": {
+              "rank": 1,
+              "path": "src/click/shell_completion.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": false,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "af2da1ef9b9f7a5a19b6f77d432459afb699f408",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "3c4cacb1bba9f2b6f62628cf1783ce64aed62436",
+                  "src/click/shell_completion.py"
+                ]
+              ],
+              "returned_json_bytes": 2256,
+              "history": null,
+              "warm_samples_ms": [
+                75.16
+              ]
+            }
+          }
+        },
+        {
+          "id": "click-bash-warning",
+          "target_sha": "d9db70cabdc9cb10cd5584464b8adb9a24545b92",
+          "target_path": "src/click/shell_completion.py",
+          "head_line_range": [
+            304,
+            328
+          ],
+          "focus_term": "RuntimeError",
+          "arms": {
+            "git_20": {
+              "rank": 1,
+              "path": "src/click/shell_completion.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 7,
+              "returned_sources": [
+                [
+                  "d9db70cabdc9cb10cd5584464b8adb9a24545b92",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "ab7b6c3001763e487aedc048ea4df3a37e74b15d",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "908994a4c71982016f183b8e2f5151904e952cec",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "8d49e146ab8c2312e7917bb7c3f8abf01b8b55bf",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "7029307f9ce2ee6757e8d49e3f76ebeec944779e",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "3c4cacb1bba9f2b6f62628cf1783ce64aed62436",
+                  "src/click/shell_completion.py"
+                ]
+              ],
+              "returned_json_bytes": 9333,
+              "history": null,
+              "warm_samples_ms": [
+                73.5
+              ]
+            },
+            "mcp_5": {
+              "rank": 1,
+              "path": "src/click/shell_completion.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 5,
+              "returned_sources": [
+                [
+                  "d9db70cabdc9cb10cd5584464b8adb9a24545b92",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "ab7b6c3001763e487aedc048ea4df3a37e74b15d",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "908994a4c71982016f183b8e2f5151904e952cec",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "8d49e146ab8c2312e7917bb7c3f8abf01b8b55bf",
+                  "src/click/shell_completion.py"
+                ]
+              ],
+              "returned_json_bytes": 8113,
+              "history": {
+                "status": "partial",
+                "accessor": null,
+                "limit": 5,
+                "has_more": true,
+                "detail": "Result limit reached."
+              },
+              "warm_samples_ms": [
+                1454.21
+              ]
+            },
+            "git_5": {
+              "rank": 1,
+              "path": "src/click/shell_completion.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 5,
+              "returned_sources": [
+                [
+                  "d9db70cabdc9cb10cd5584464b8adb9a24545b92",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "ab7b6c3001763e487aedc048ea4df3a37e74b15d",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "908994a4c71982016f183b8e2f5151904e952cec",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "8d49e146ab8c2312e7917bb7c3f8abf01b8b55bf",
+                  "src/click/shell_completion.py"
+                ]
+              ],
+              "returned_json_bytes": 6938,
+              "history": null,
+              "warm_samples_ms": [
+                63.42
+              ]
+            },
+            "mcp_3": {
+              "rank": 1,
+              "path": "src/click/shell_completion.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "d9db70cabdc9cb10cd5584464b8adb9a24545b92",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "ab7b6c3001763e487aedc048ea4df3a37e74b15d",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "908994a4c71982016f183b8e2f5151904e952cec",
+                  "src/click/shell_completion.py"
+                ]
+              ],
+              "returned_json_bytes": 5433,
+              "history": {
+                "status": "partial",
+                "accessor": null,
+                "limit": 3,
+                "has_more": true,
+                "detail": "Result limit reached."
+              },
+              "warm_samples_ms": [
+                903.06
+              ]
+            },
+            "git_3": {
+              "rank": 1,
+              "path": "src/click/shell_completion.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "d9db70cabdc9cb10cd5584464b8adb9a24545b92",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "ab7b6c3001763e487aedc048ea4df3a37e74b15d",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "908994a4c71982016f183b8e2f5151904e952cec",
+                  "src/click/shell_completion.py"
+                ]
+              ],
+              "returned_json_bytes": 4372,
+              "history": null,
+              "warm_samples_ms": [
+                64.89
+              ]
+            }
+          }
+        },
+        {
+          "id": "click-pager-close",
+          "target_sha": "e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a",
+          "target_path": "src/click/_termui_impl.py",
+          "head_line_range": [
+            445,
+            463
+          ],
+          "focus_term": "close",
+          "arms": {
+            "git_20": {
+              "rank": 1,
+              "path": "src/click/_termui_impl.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": false,
+              "result_count": 16,
+              "returned_sources": [
+                [
+                  "e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "9f620f7207704ec5f33cc52c22b9ea6402ca5a63",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "2fc486c880eda9fdb746ed8baa49416acab9ea6d",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "bce4ea4ba54e15959cb412d6793634e0c9b24491",
+                  null
+                ],
+                [
+                  "0d1b8eab4d44047b52746639d7836cc849626e59",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "9897d81d0830f2048360cbd45993de1b37ce7371",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "00883dd3d0a29f68f375cab5e21cef0669941aba",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "f8f02bfc63cb6e63b7a3373384758f7226553408",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "93ba3ba112d2f8ba7bdd8b231e510f74dd0b037e",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "e798f64ffde20c549e2e0df5834e4194c74adb0a",
+                  "click/_termui_impl.py"
+                ],
+                [
+                  "6ca05bec6b1c5ff7afa7f55ba8991385dc4c75a5",
+                  "click/_termui_impl.py"
+                ],
+                [
+                  "b625654063f03936c65f33d1f5025376f57f4a06",
+                  "click/_termui_impl.py"
+                ],
+                [
+                  "52f9d9b688933de363f76be8601996480fdc4935",
+                  "click/_termui_impl.py"
+                ],
+                [
+                  "9877d9a2a7f53d83d107393a5ce9a930791b8933",
+                  "click/_termui_impl.py"
+                ],
+                [
+                  "aef16506b5da26684103db2e47346dbf49a7e7a1",
+                  "click/_termui_impl.py"
+                ]
+              ],
+              "returned_json_bytes": 15609,
+              "history": null,
+              "warm_samples_ms": [
+                116.62
+              ]
+            },
+            "mcp_5": {
+              "rank": 1,
+              "path": "src/click/_termui_impl.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": false,
+              "result_count": 5,
+              "returned_sources": [
+                [
+                  "e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "9f620f7207704ec5f33cc52c22b9ea6402ca5a63",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "2fc486c880eda9fdb746ed8baa49416acab9ea6d",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "0d1b8eab4d44047b52746639d7836cc849626e59",
+                  "src/click/_termui_impl.py"
+                ]
+              ],
+              "returned_json_bytes": 6848,
+              "history": {
+                "status": "partial",
+                "accessor": null,
+                "limit": 5,
+                "has_more": true,
+                "detail": "Result limit reached."
+              },
+              "warm_samples_ms": [
+                1389.31
+              ]
+            },
+            "git_5": {
+              "rank": 1,
+              "path": "src/click/_termui_impl.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": false,
+              "result_count": 5,
+              "returned_sources": [
+                [
+                  "e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "9f620f7207704ec5f33cc52c22b9ea6402ca5a63",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "2fc486c880eda9fdb746ed8baa49416acab9ea6d",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "bce4ea4ba54e15959cb412d6793634e0c9b24491",
+                  null
+                ]
+              ],
+              "returned_json_bytes": 4551,
+              "history": null,
+              "warm_samples_ms": [
+                65.24
+              ]
+            },
+            "mcp_3": {
+              "rank": 1,
+              "path": "src/click/_termui_impl.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": false,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "9f620f7207704ec5f33cc52c22b9ea6402ca5a63",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/_termui_impl.py"
+                ]
+              ],
+              "returned_json_bytes": 4452,
+              "history": {
+                "status": "partial",
+                "accessor": null,
+                "limit": 3,
+                "has_more": true,
+                "detail": "Result limit reached."
+              },
+              "warm_samples_ms": [
+                983.33
+              ]
+            },
+            "git_3": {
+              "rank": 1,
+              "path": "src/click/_termui_impl.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": false,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "9f620f7207704ec5f33cc52c22b9ea6402ca5a63",
+                  "src/click/_termui_impl.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/_termui_impl.py"
+                ]
+              ],
+              "returned_json_bytes": 3363,
+              "history": null,
+              "warm_samples_ms": [
+                61.19
+              ]
+            }
+          }
+        },
+        {
+          "id": "click-isolated-temp-dir",
+          "target_sha": "a9711c50be5ee37104068b309431c5ab02968b8f",
+          "target_path": "src/click/testing.py",
+          "head_line_range": [
+            450,
+            479
+          ],
+          "focus_term": "temp_dir",
+          "arms": {
+            "git_20": {
+              "rank": 5,
+              "path": "src/click/testing.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 9,
+              "returned_sources": [
+                [
+                  "a1093bbe0dae00eea8342247a0c2739b07a6acd8",
+                  "src/click/testing.py"
+                ],
+                [
+                  "06a2c0f2ec24ef0a3e5ee97ce9ccbcc51ab49d3a",
+                  "src/click/testing.py"
+                ],
+                [
+                  "2814073e04e7811ce0f4cf70d7b23073e876fc72",
+                  "src/click/testing.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/testing.py"
+                ],
+                [
+                  "a9711c50be5ee37104068b309431c5ab02968b8f",
+                  "src/click/testing.py"
+                ],
+                [
+                  "b444e6355ec50417546f42138bb833d1e9e8b306",
+                  "src/click/testing.py"
+                ],
+                [
+                  "5f75f9ec38ccf2ddac4e6b92cc07fec6d9b1b7e0",
+                  "src/click/testing.py"
+                ],
+                [
+                  "48f3e9160f4199cb428eae1b7b7c04176dd7cd99",
+                  "click/testing.py"
+                ],
+                [
+                  "c265355bcd50a0848cb973e8e83b3e21ee60a775",
+                  "click/testing.py"
+                ]
+              ],
+              "returned_json_bytes": 10922,
+              "history": null,
+              "warm_samples_ms": [
+                81.46
+              ]
+            },
+            "mcp_5": {
+              "rank": 5,
+              "path": "src/click/testing.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 5,
+              "returned_sources": [
+                [
+                  "a1093bbe0dae00eea8342247a0c2739b07a6acd8",
+                  "src/click/testing.py"
+                ],
+                [
+                  "06a2c0f2ec24ef0a3e5ee97ce9ccbcc51ab49d3a",
+                  "src/click/testing.py"
+                ],
+                [
+                  "2814073e04e7811ce0f4cf70d7b23073e876fc72",
+                  "src/click/testing.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/testing.py"
+                ],
+                [
+                  "a9711c50be5ee37104068b309431c5ab02968b8f",
+                  "src/click/testing.py"
+                ]
+              ],
+              "returned_json_bytes": 8775,
+              "history": {
+                "status": "partial",
+                "accessor": null,
+                "limit": 5,
+                "has_more": true,
+                "detail": "Result limit reached."
+              },
+              "warm_samples_ms": [
+                1284.45
+              ]
+            },
+            "git_5": {
+              "rank": 5,
+              "path": "src/click/testing.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 5,
+              "returned_sources": [
+                [
+                  "a1093bbe0dae00eea8342247a0c2739b07a6acd8",
+                  "src/click/testing.py"
+                ],
+                [
+                  "06a2c0f2ec24ef0a3e5ee97ce9ccbcc51ab49d3a",
+                  "src/click/testing.py"
+                ],
+                [
+                  "2814073e04e7811ce0f4cf70d7b23073e876fc72",
+                  "src/click/testing.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/testing.py"
+                ],
+                [
+                  "a9711c50be5ee37104068b309431c5ab02968b8f",
+                  "src/click/testing.py"
+                ]
+              ],
+              "returned_json_bytes": 7406,
+              "history": null,
+              "warm_samples_ms": [
+                64.05
+              ]
+            },
+            "mcp_3": {
+              "rank": null,
+              "path": null,
+              "sha_and_path": false,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": null,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "a1093bbe0dae00eea8342247a0c2739b07a6acd8",
+                  "src/click/testing.py"
+                ],
+                [
+                  "06a2c0f2ec24ef0a3e5ee97ce9ccbcc51ab49d3a",
+                  "src/click/testing.py"
+                ],
+                [
+                  "2814073e04e7811ce0f4cf70d7b23073e876fc72",
+                  "src/click/testing.py"
+                ]
+              ],
+              "returned_json_bytes": 5707,
+              "history": {
+                "status": "partial",
+                "accessor": null,
+                "limit": 3,
+                "has_more": true,
+                "detail": "Result limit reached."
+              },
+              "warm_samples_ms": [
+                982.76
+              ]
+            },
+            "git_3": {
+              "rank": null,
+              "path": null,
+              "sha_and_path": false,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": null,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "a1093bbe0dae00eea8342247a0c2739b07a6acd8",
+                  "src/click/testing.py"
+                ],
+                [
+                  "06a2c0f2ec24ef0a3e5ee97ce9ccbcc51ab49d3a",
+                  "src/click/testing.py"
+                ],
+                [
+                  "2814073e04e7811ce0f4cf70d7b23073e876fc72",
+                  "src/click/testing.py"
+                ]
+              ],
+              "returned_json_bytes": 4452,
+              "history": null,
+              "warm_samples_ms": [
+                65.21
+              ]
+            }
+          }
+        },
+        {
+          "id": "click-incomplete-argument",
+          "target_sha": "e79c2b47aa5b456e6c70f980ecf0f883447eb340",
+          "target_path": "src/click/shell_completion.py",
+          "head_line_range": [
+            437,
+            459
+          ],
+          "focus_term": "ParameterSource",
+          "arms": {
+            "git_20": {
+              "rank": 3,
+              "path": "src/click/shell_completion.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": true,
+              "preview_truncated": true,
+              "result_count": 4,
+              "returned_sources": [
+                [
+                  "4cf7c6cdb10e441da775b4a3a7ee55caec83249e",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "e79c2b47aa5b456e6c70f980ecf0f883447eb340",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "3c4cacb1bba9f2b6f62628cf1783ce64aed62436",
+                  "src/click/shell_completion.py"
+                ]
+              ],
+              "returned_json_bytes": 5333,
+              "history": null,
+              "warm_samples_ms": [
+                70.89
+              ]
+            },
+            "mcp_5": {
+              "rank": 3,
+              "path": "src/click/shell_completion.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": true,
+              "preview_truncated": true,
+              "result_count": 4,
+              "returned_sources": [
+                [
+                  "4cf7c6cdb10e441da775b4a3a7ee55caec83249e",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "e79c2b47aa5b456e6c70f980ecf0f883447eb340",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "3c4cacb1bba9f2b6f62628cf1783ce64aed62436",
+                  "src/click/shell_completion.py"
+                ]
+              ],
+              "returned_json_bytes": 6387,
+              "history": {
+                "status": "complete",
+                "accessor": null,
+                "limit": 5,
+                "has_more": false
+              },
+              "warm_samples_ms": [
+                1264.65
+              ]
+            },
+            "git_5": {
+              "rank": 3,
+              "path": "src/click/shell_completion.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": true,
+              "preview_truncated": true,
+              "result_count": 4,
+              "returned_sources": [
+                [
+                  "4cf7c6cdb10e441da775b4a3a7ee55caec83249e",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "e79c2b47aa5b456e6c70f980ecf0f883447eb340",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "3c4cacb1bba9f2b6f62628cf1783ce64aed62436",
+                  "src/click/shell_completion.py"
+                ]
+              ],
+              "returned_json_bytes": 5333,
+              "history": null,
+              "warm_samples_ms": [
+                70.98
+              ]
+            },
+            "mcp_3": {
+              "rank": 3,
+              "path": "src/click/shell_completion.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": true,
+              "preview_truncated": true,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "4cf7c6cdb10e441da775b4a3a7ee55caec83249e",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "e79c2b47aa5b456e6c70f980ecf0f883447eb340",
+                  "src/click/shell_completion.py"
+                ]
+              ],
+              "returned_json_bytes": 5265,
+              "history": {
+                "status": "partial",
+                "accessor": null,
+                "limit": 3,
+                "has_more": true,
+                "detail": "Result limit reached."
+              },
+              "warm_samples_ms": [
+                1080.45
+              ]
+            },
+            "git_3": {
+              "rank": 3,
+              "path": "src/click/shell_completion.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": true,
+              "preview_truncated": true,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "4cf7c6cdb10e441da775b4a3a7ee55caec83249e",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/shell_completion.py"
+                ],
+                [
+                  "e79c2b47aa5b456e6c70f980ecf0f883447eb340",
+                  "src/click/shell_completion.py"
+                ]
+              ],
+              "returned_json_bytes": 4232,
+              "history": null,
+              "warm_samples_ms": [
+                63.93
+              ]
+            }
+          }
+        },
+        {
+          "id": "click-atomic-open",
+          "target_sha": "469ba25d562418a5d88409db79b9a3e1c386f338",
+          "target_path": "click/_compat.py",
+          "head_line_range": [
+            373,
+            451
+          ],
+          "focus_term": "atomic",
+          "arms": {
+            "git_20": {
+              "rank": 17,
+              "path": "click/_compat.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 18,
+              "returned_sources": [
+                [
+                  "43c2e7f331e78684d2549439c3338335f0ddb854",
+                  "src/click/_compat.py"
+                ],
+                [
+                  "a1093bbe0dae00eea8342247a0c2739b07a6acd8",
+                  "src/click/_compat.py"
+                ],
+                [
+                  "df114b1eb791dfa1175d138f3a2108bba9bca080",
+                  "src/click/_compat.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/_compat.py"
+                ],
+                [
+                  "9897d81d0830f2048360cbd45993de1b37ce7371",
+                  "src/click/_compat.py"
+                ],
+                [
+                  "718485be48263056e7036ea9a60ce11b47e2fc26",
+                  "src/click/_compat.py"
+                ],
+                [
+                  "f8f02bfc63cb6e63b7a3373384758f7226553408",
+                  "src/click/_compat.py"
+                ],
+                [
+                  "93ba3ba112d2f8ba7bdd8b231e510f74dd0b037e",
+                  "src/click/_compat.py"
+                ],
+                [
+                  "4e85c776ec1590b7322868666305ef691058c7c3",
+                  "click/_compat.py"
+                ],
+                [
+                  "fb880d742d3670c9dc0c099bbc95051a1b381747",
+                  "click/_compat.py"
+                ],
+                [
+                  "fe257c9b4275860db37e12b2638f3e7a31f2efcf",
+                  "click/_compat.py"
+                ],
+                [
+                  "c9633645dd5f568e9ab6a1cf39df9a77b0c83ca2",
+                  "click/_compat.py"
+                ],
+                [
+                  "b8f5744820a1359291f11ae8bf8ad85313da000c",
+                  "click/_compat.py"
+                ],
+                [
+                  "f4961a8195fcb3ee2d168716d905fd3e64d1f3aa",
+                  "click/_compat.py"
+                ],
+                [
+                  "0f894faab89db531bfa92d5bb792a45df13f69c1",
+                  "click/_compat.py"
+                ],
+                [
+                  "ddb112dd213e4dfc88443e84ef5938e7bafd01a0",
+                  "click/_compat.py"
+                ],
+                [
+                  "469ba25d562418a5d88409db79b9a3e1c386f338",
+                  "click/_compat.py"
+                ],
+                [
+                  "002c38d4c50a48e9d01b9a10052bb192204d423a",
+                  "click/_compat.py"
+                ]
+              ],
+              "returned_json_bytes": 26319,
+              "history": null,
+              "warm_samples_ms": [
+                80.32
+              ]
+            },
+            "mcp_5": {
+              "rank": null,
+              "path": null,
+              "sha_and_path": false,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": null,
+              "result_count": 5,
+              "returned_sources": [
+                [
+                  "43c2e7f331e78684d2549439c3338335f0ddb854",
+                  "src/click/_compat.py"
+                ],
+                [
+                  "a1093bbe0dae00eea8342247a0c2739b07a6acd8",
+                  "src/click/_compat.py"
+                ],
+                [
+                  "df114b1eb791dfa1175d138f3a2108bba9bca080",
+                  "src/click/_compat.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/_compat.py"
+                ],
+                [
+                  "9897d81d0830f2048360cbd45993de1b37ce7371",
+                  "src/click/_compat.py"
+                ]
+              ],
+              "returned_json_bytes": 9523,
+              "history": {
+                "status": "partial",
+                "accessor": null,
+                "limit": 5,
+                "has_more": true,
+                "detail": "Result limit reached."
+              },
+              "warm_samples_ms": [
+                1384.76
+              ]
+            },
+            "git_5": {
+              "rank": null,
+              "path": null,
+              "sha_and_path": false,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": null,
+              "result_count": 5,
+              "returned_sources": [
+                [
+                  "43c2e7f331e78684d2549439c3338335f0ddb854",
+                  "src/click/_compat.py"
+                ],
+                [
+                  "a1093bbe0dae00eea8342247a0c2739b07a6acd8",
+                  "src/click/_compat.py"
+                ],
+                [
+                  "df114b1eb791dfa1175d138f3a2108bba9bca080",
+                  "src/click/_compat.py"
+                ],
+                [
+                  "0103c9570650daa59560baf42ad0a27e57b3157f",
+                  "src/click/_compat.py"
+                ],
+                [
+                  "9897d81d0830f2048360cbd45993de1b37ce7371",
+                  "src/click/_compat.py"
+                ]
+              ],
+              "returned_json_bytes": 7970,
+              "history": null,
+              "warm_samples_ms": [
+                65.25
+              ]
+            },
+            "mcp_3": {
+              "rank": null,
+              "path": null,
+              "sha_and_path": false,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": null,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "43c2e7f331e78684d2549439c3338335f0ddb854",
+                  "src/click/_compat.py"
+                ],
+                [
+                  "a1093bbe0dae00eea8342247a0c2739b07a6acd8",
+                  "src/click/_compat.py"
+                ],
+                [
+                  "df114b1eb791dfa1175d138f3a2108bba9bca080",
+                  "src/click/_compat.py"
+                ]
+              ],
+              "returned_json_bytes": 6520,
+              "history": {
+                "status": "partial",
+                "accessor": null,
+                "limit": 3,
+                "has_more": true,
+                "detail": "Result limit reached."
+              },
+              "warm_samples_ms": [
+                973.31
+              ]
+            },
+            "git_3": {
+              "rank": null,
+              "path": null,
+              "sha_and_path": false,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": null,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "43c2e7f331e78684d2549439c3338335f0ddb854",
+                  "src/click/_compat.py"
+                ],
+                [
+                  "a1093bbe0dae00eea8342247a0c2739b07a6acd8",
+                  "src/click/_compat.py"
+                ],
+                [
+                  "df114b1eb791dfa1175d138f3a2108bba9bca080",
+                  "src/click/_compat.py"
+                ]
+              ],
+              "returned_json_bytes": 5081,
+              "history": null,
+              "warm_samples_ms": [
+                64.72
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "repo": "pypa/packaging",
+      "commit": "d8e3b31b734926ebbcaff654279f6855a73e052f",
+      "index_once_ms": 64190.73,
+      "mcp_connect_once_ms": 2081.49,
+      "cases": [
+        {
+          "id": "packaging-prerelease-bounds",
+          "target_sha": "cf2cbe2aec28f87c6228a6fb136c27931c9af407",
+          "target_path": "src/packaging/specifiers.py",
+          "head_line_range": [
+            248,
+            270
+          ],
+          "focus_term": "prereleases",
+          "arms": {
+            "git_20": {
+              "rank": 1,
+              "path": "src/packaging/specifiers.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "cf2cbe2aec28f87c6228a6fb136c27931c9af407",
+                  "src/packaging/specifiers.py"
+                ],
+                [
+                  "1b9da4420e9e23046dc095a3779f2607ae6e4d62",
+                  "src/packaging/specifiers.py"
+                ],
+                [
+                  "4e393c9e270b0639515e244558d9ab4a0643e258",
+                  "packaging/specifiers.py"
+                ]
+              ],
+              "returned_json_bytes": 4507,
+              "history": null,
+              "warm_samples_ms": [
+                79.75
+              ]
+            },
+            "mcp_5": {
+              "rank": 1,
+              "path": "src/packaging/specifiers.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 1,
+              "returned_sources": [
+                [
+                  "cf2cbe2aec28f87c6228a6fb136c27931c9af407",
+                  "src/packaging/specifiers.py"
+                ]
+              ],
+              "returned_json_bytes": 2197,
+              "history": {
+                "status": "complete",
+                "accessor": "getter",
+                "limit": 5,
+                "has_more": false
+              },
+              "warm_samples_ms": [
+                591.04
+              ]
+            },
+            "git_5": {
+              "rank": 1,
+              "path": "src/packaging/specifiers.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "cf2cbe2aec28f87c6228a6fb136c27931c9af407",
+                  "src/packaging/specifiers.py"
+                ],
+                [
+                  "1b9da4420e9e23046dc095a3779f2607ae6e4d62",
+                  "src/packaging/specifiers.py"
+                ],
+                [
+                  "4e393c9e270b0639515e244558d9ab4a0643e258",
+                  "packaging/specifiers.py"
+                ]
+              ],
+              "returned_json_bytes": 4507,
+              "history": null,
+              "warm_samples_ms": [
+                54.09
+              ]
+            },
+            "mcp_3": {
+              "rank": 1,
+              "path": "src/packaging/specifiers.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 1,
+              "returned_sources": [
+                [
+                  "cf2cbe2aec28f87c6228a6fb136c27931c9af407",
+                  "src/packaging/specifiers.py"
+                ]
+              ],
+              "returned_json_bytes": 2197,
+              "history": {
+                "status": "complete",
+                "accessor": "getter",
+                "limit": 3,
+                "has_more": false
+              },
+              "warm_samples_ms": [
+                566.53
+              ]
+            },
+            "git_3": {
+              "rank": 1,
+              "path": "src/packaging/specifiers.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "cf2cbe2aec28f87c6228a6fb136c27931c9af407",
+                  "src/packaging/specifiers.py"
+                ],
+                [
+                  "1b9da4420e9e23046dc095a3779f2607ae6e4d62",
+                  "src/packaging/specifiers.py"
+                ],
+                [
+                  "4e393c9e270b0639515e244558d9ab4a0643e258",
+                  "packaging/specifiers.py"
+                ]
+              ],
+              "returned_json_bytes": 4507,
+              "history": null,
+              "warm_samples_ms": [
+                53.62
+              ]
+            }
+          }
+        },
+        {
+          "id": "packaging-epoch-padding",
+          "target_sha": "c52d2b30465ace6d11f54c01b6ea30419a94b5ef",
+          "target_path": "src/packaging/specifiers.py",
+          "head_line_range": [
+            630,
+            649
+          ],
+          "focus_term": "epoch",
+          "arms": {
+            "git_20": {
+              "rank": 3,
+              "path": "src/packaging/specifiers.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": true,
+              "preview_truncated": false,
+              "result_count": 6,
+              "returned_sources": [
+                [
+                  "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+                  "src/packaging/specifiers.py"
+                ],
+                [
+                  "f13c298f0a623f3f7e01cc8395956b718d21503a",
+                  "src/packaging/specifiers.py"
+                ],
+                [
+                  "c52d2b30465ace6d11f54c01b6ea30419a94b5ef",
+                  "src/packaging/specifiers.py"
+                ],
+                [
+                  "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313",
+                  "packaging/specifiers.py"
+                ],
+                [
+                  "7c23e49f58562a6a047d6efd494e9d13684e88cc",
+                  "packaging/specifiers.py"
+                ],
+                [
+                  "9270fb4ce5f4e050205573871ca13331e2d9599a",
+                  "packaging/specifiers.py"
+                ]
+              ],
+              "returned_json_bytes": 6660,
+              "history": null,
+              "warm_samples_ms": [
+                58.72
+              ]
+            },
+            "mcp_5": {
+              "rank": 3,
+              "path": "src/packaging/specifiers.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": true,
+              "preview_truncated": false,
+              "result_count": 5,
+              "returned_sources": [
+                [
+                  "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+                  "src/packaging/specifiers.py"
+                ],
+                [
+                  "f13c298f0a623f3f7e01cc8395956b718d21503a",
+                  "src/packaging/specifiers.py"
+                ],
+                [
+                  "c52d2b30465ace6d11f54c01b6ea30419a94b5ef",
+                  "src/packaging/specifiers.py"
+                ],
+                [
+                  "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313",
+                  "packaging/specifiers.py"
+                ],
+                [
+                  "9270fb4ce5f4e050205573871ca13331e2d9599a",
+                  "packaging/specifiers.py"
+                ]
+              ],
+              "returned_json_bytes": 7335,
+              "history": {
+                "status": "partial",
+                "accessor": null,
+                "limit": 5,
+                "has_more": true,
+                "detail": "Result limit reached."
+              },
+              "warm_samples_ms": [
+                1532.47
+              ]
+            },
+            "git_5": {
+              "rank": 3,
+              "path": "src/packaging/specifiers.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": true,
+              "preview_truncated": false,
+              "result_count": 5,
+              "returned_sources": [
+                [
+                  "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+                  "src/packaging/specifiers.py"
+                ],
+                [
+                  "f13c298f0a623f3f7e01cc8395956b718d21503a",
+                  "src/packaging/specifiers.py"
+                ],
+                [
+                  "c52d2b30465ace6d11f54c01b6ea30419a94b5ef",
+                  "src/packaging/specifiers.py"
+                ],
+                [
+                  "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313",
+                  "packaging/specifiers.py"
+                ],
+                [
+                  "7c23e49f58562a6a047d6efd494e9d13684e88cc",
+                  "packaging/specifiers.py"
+                ]
+              ],
+              "returned_json_bytes": 6039,
+              "history": null,
+              "warm_samples_ms": [
+                67.48
+              ]
+            },
+            "mcp_3": {
+              "rank": 3,
+              "path": "src/packaging/specifiers.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": true,
+              "preview_truncated": false,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+                  "src/packaging/specifiers.py"
+                ],
+                [
+                  "f13c298f0a623f3f7e01cc8395956b718d21503a",
+                  "src/packaging/specifiers.py"
+                ],
+                [
+                  "c52d2b30465ace6d11f54c01b6ea30419a94b5ef",
+                  "src/packaging/specifiers.py"
+                ]
+              ],
+              "returned_json_bytes": 5804,
+              "history": {
+                "status": "partial",
+                "accessor": null,
+                "limit": 3,
+                "has_more": true,
+                "detail": "Result limit reached."
+              },
+              "warm_samples_ms": [
+                929.36
+              ]
+            },
+            "git_3": {
+              "rank": 3,
+              "path": "src/packaging/specifiers.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": true,
+              "preview_truncated": false,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+                  "src/packaging/specifiers.py"
+                ],
+                [
+                  "f13c298f0a623f3f7e01cc8395956b718d21503a",
+                  "src/packaging/specifiers.py"
+                ],
+                [
+                  "c52d2b30465ace6d11f54c01b6ea30419a94b5ef",
+                  "src/packaging/specifiers.py"
+                ]
+              ],
+              "returned_json_bytes": 4599,
+              "history": null,
+              "warm_samples_ms": [
+                55.38
+              ]
+            }
+          }
+        },
+        {
+          "id": "packaging-version-docstring",
+          "target_sha": "bb61b7bcbc429b49e6659a8b6c2966b6ebd046b6",
+          "target_path": "src/packaging/version.py",
+          "head_line_range": [
+            234,
+            265
+          ],
+          "focus_term": "docstring",
+          "arms": {
+            "git_20": {
+              "rank": 1,
+              "path": "src/packaging/version.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": false,
+              "result_count": 10,
+              "returned_sources": [
+                [
+                  "bb61b7bcbc429b49e6659a8b6c2966b6ebd046b6",
+                  "src/packaging/version.py"
+                ],
+                [
+                  "e404434105723a184967b080fc31c05ba69406c6",
+                  "packaging/version.py"
+                ],
+                [
+                  "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313",
+                  "packaging/version.py"
+                ],
+                [
+                  "4d60352aaf95137e15dc1c8c6f8a0b720d387a30",
+                  "packaging/version.py"
+                ],
+                [
+                  "7c23e49f58562a6a047d6efd494e9d13684e88cc",
+                  "packaging/version.py"
+                ],
+                [
+                  "0cd72c3b20f7b716caba0d221f74405b2531c7d4",
+                  "packaging/version.py"
+                ],
+                [
+                  "6e3268aa634c49e9a2c53779829e0911d3c95811",
+                  "packaging/version.py"
+                ],
+                [
+                  "77eee20e51b2440a8b191a02438b6623f9156260",
+                  "packaging/version.py"
+                ],
+                [
+                  "c96bae148fd4cfc609a8b6894fce7b69220855ea",
+                  "packaging/version.py"
+                ],
+                [
+                  "fbd039c03fc24a33213a1177f4aad0ad02e7b178",
+                  "packaging/version.py"
+                ]
+              ],
+              "returned_json_bytes": 13777,
+              "history": null,
+              "warm_samples_ms": [
+                60.4
+              ]
+            },
+            "mcp_5": {
+              "rank": 1,
+              "path": "src/packaging/version.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": false,
+              "result_count": 5,
+              "returned_sources": [
+                [
+                  "bb61b7bcbc429b49e6659a8b6c2966b6ebd046b6",
+                  "src/packaging/version.py"
+                ],
+                [
+                  "e404434105723a184967b080fc31c05ba69406c6",
+                  "packaging/version.py"
+                ],
+                [
+                  "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313",
+                  "packaging/version.py"
+                ],
+                [
+                  "4d60352aaf95137e15dc1c8c6f8a0b720d387a30",
+                  "packaging/version.py"
+                ],
+                [
+                  "0cd72c3b20f7b716caba0d221f74405b2531c7d4",
+                  "packaging/version.py"
+                ]
+              ],
+              "returned_json_bytes": 8043,
+              "history": {
+                "status": "partial",
+                "accessor": null,
+                "limit": 5,
+                "has_more": true,
+                "detail": "Result limit reached."
+              },
+              "warm_samples_ms": [
+                1277.22
+              ]
+            },
+            "git_5": {
+              "rank": 1,
+              "path": "src/packaging/version.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": false,
+              "result_count": 5,
+              "returned_sources": [
+                [
+                  "bb61b7bcbc429b49e6659a8b6c2966b6ebd046b6",
+                  "src/packaging/version.py"
+                ],
+                [
+                  "e404434105723a184967b080fc31c05ba69406c6",
+                  "packaging/version.py"
+                ],
+                [
+                  "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313",
+                  "packaging/version.py"
+                ],
+                [
+                  "4d60352aaf95137e15dc1c8c6f8a0b720d387a30",
+                  "packaging/version.py"
+                ],
+                [
+                  "7c23e49f58562a6a047d6efd494e9d13684e88cc",
+                  "packaging/version.py"
+                ]
+              ],
+              "returned_json_bytes": 6595,
+              "history": null,
+              "warm_samples_ms": [
+                59.51
+              ]
+            },
+            "mcp_3": {
+              "rank": 1,
+              "path": "src/packaging/version.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": false,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "bb61b7bcbc429b49e6659a8b6c2966b6ebd046b6",
+                  "src/packaging/version.py"
+                ],
+                [
+                  "e404434105723a184967b080fc31c05ba69406c6",
+                  "packaging/version.py"
+                ],
+                [
+                  "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313",
+                  "packaging/version.py"
+                ]
+              ],
+              "returned_json_bytes": 4949,
+              "history": {
+                "status": "partial",
+                "accessor": null,
+                "limit": 3,
+                "has_more": true,
+                "detail": "Result limit reached."
+              },
+              "warm_samples_ms": [
+                948.83
+              ]
+            },
+            "git_3": {
+              "rank": 1,
+              "path": "src/packaging/version.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": false,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "bb61b7bcbc429b49e6659a8b6c2966b6ebd046b6",
+                  "src/packaging/version.py"
+                ],
+                [
+                  "e404434105723a184967b080fc31c05ba69406c6",
+                  "packaging/version.py"
+                ],
+                [
+                  "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313",
+                  "packaging/version.py"
+                ]
+              ],
+              "returned_json_bytes": 4073,
+              "history": null,
+              "warm_samples_ms": [
+                57.68
+              ]
+            }
+          }
+        },
+        {
+          "id": "packaging-license-files",
+          "target_sha": "029f41580098bcf52b69684843bdc7ea37959a7e",
+          "target_path": "src/packaging/metadata.py",
+          "head_line_range": [
+            660,
+            685
+          ],
+          "focus_term": "License-File",
+          "arms": {
+            "git_20": {
+              "rank": 1,
+              "path": "src/packaging/metadata.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 1,
+              "returned_sources": [
+                [
+                  "029f41580098bcf52b69684843bdc7ea37959a7e",
+                  "src/packaging/metadata.py"
+                ]
+              ],
+              "returned_json_bytes": 1545,
+              "history": null,
+              "warm_samples_ms": [
+                50.74
+              ]
+            },
+            "mcp_5": {
+              "rank": 1,
+              "path": "src/packaging/metadata.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 1,
+              "returned_sources": [
+                [
+                  "029f41580098bcf52b69684843bdc7ea37959a7e",
+                  "src/packaging/metadata.py"
+                ]
+              ],
+              "returned_json_bytes": 2460,
+              "history": {
+                "status": "complete",
+                "accessor": null,
+                "limit": 5,
+                "has_more": false
+              },
+              "warm_samples_ms": [
+                670.38
+              ]
+            },
+            "git_5": {
+              "rank": 1,
+              "path": "src/packaging/metadata.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 1,
+              "returned_sources": [
+                [
+                  "029f41580098bcf52b69684843bdc7ea37959a7e",
+                  "src/packaging/metadata.py"
+                ]
+              ],
+              "returned_json_bytes": 1545,
+              "history": null,
+              "warm_samples_ms": [
+                52.89
+              ]
+            },
+            "mcp_3": {
+              "rank": 1,
+              "path": "src/packaging/metadata.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 1,
+              "returned_sources": [
+                [
+                  "029f41580098bcf52b69684843bdc7ea37959a7e",
+                  "src/packaging/metadata.py"
+                ]
+              ],
+              "returned_json_bytes": 2460,
+              "history": {
+                "status": "complete",
+                "accessor": null,
+                "limit": 3,
+                "has_more": false
+              },
+              "warm_samples_ms": [
+                645.03
+              ]
+            },
+            "git_3": {
+              "rank": 1,
+              "path": "src/packaging/metadata.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 1,
+              "returned_sources": [
+                [
+                  "029f41580098bcf52b69684843bdc7ea37959a7e",
+                  "src/packaging/metadata.py"
+                ]
+              ],
+              "returned_json_bytes": 1545,
+              "history": null,
+              "warm_samples_ms": [
+                50.86
+              ]
+            }
+          }
+        },
+        {
+          "id": "packaging-zip-sdist",
+          "target_sha": "8c78c35bc20fc7b4aacb7a71ad5f5db9817630c1",
+          "target_path": "packaging/utils.py",
+          "head_line_range": [
+            137,
+            163
+          ],
+          "focus_term": ".zip",
+          "arms": {
+            "git_20": {
+              "rank": 4,
+              "path": "packaging/utils.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": false,
+              "result_count": 7,
+              "returned_sources": [
+                [
+                  "6c338a8425803476769151953cc5de5548e2befa",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "524b701c6e30fc4da9355117367273f591c6de72",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "8c78c35bc20fc7b4aacb7a71ad5f5db9817630c1",
+                  "packaging/utils.py"
+                ],
+                [
+                  "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313",
+                  "packaging/utils.py"
+                ],
+                [
+                  "4d60352aaf95137e15dc1c8c6f8a0b720d387a30",
+                  "packaging/utils.py"
+                ],
+                [
+                  "da68002685b0a7d0027e189129d6bde35303a58b",
+                  "packaging/utils.py"
+                ]
+              ],
+              "returned_json_bytes": 9756,
+              "history": null,
+              "warm_samples_ms": [
+                57.61
+              ]
+            },
+            "mcp_5": {
+              "rank": 4,
+              "path": "packaging/utils.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": false,
+              "result_count": 5,
+              "returned_sources": [
+                [
+                  "6c338a8425803476769151953cc5de5548e2befa",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "524b701c6e30fc4da9355117367273f591c6de72",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "8c78c35bc20fc7b4aacb7a71ad5f5db9817630c1",
+                  "packaging/utils.py"
+                ],
+                [
+                  "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313",
+                  "packaging/utils.py"
+                ]
+              ],
+              "returned_json_bytes": 8699,
+              "history": {
+                "status": "partial",
+                "accessor": null,
+                "limit": 5,
+                "has_more": true,
+                "detail": "Result limit reached."
+              },
+              "warm_samples_ms": [
+                1180.08
+              ]
+            },
+            "git_5": {
+              "rank": 4,
+              "path": "packaging/utils.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": false,
+              "result_count": 5,
+              "returned_sources": [
+                [
+                  "6c338a8425803476769151953cc5de5548e2befa",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "524b701c6e30fc4da9355117367273f591c6de72",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "8c78c35bc20fc7b4aacb7a71ad5f5db9817630c1",
+                  "packaging/utils.py"
+                ],
+                [
+                  "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313",
+                  "packaging/utils.py"
+                ]
+              ],
+              "returned_json_bytes": 7526,
+              "history": null,
+              "warm_samples_ms": [
+                51.15
+              ]
+            },
+            "mcp_3": {
+              "rank": null,
+              "path": null,
+              "sha_and_path": false,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": null,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "6c338a8425803476769151953cc5de5548e2befa",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "524b701c6e30fc4da9355117367273f591c6de72",
+                  "src/packaging/utils.py"
+                ]
+              ],
+              "returned_json_bytes": 6106,
+              "history": {
+                "status": "partial",
+                "accessor": null,
+                "limit": 3,
+                "has_more": true,
+                "detail": "Result limit reached."
+              },
+              "warm_samples_ms": [
+                891.94
+              ]
+            },
+            "git_3": {
+              "rank": null,
+              "path": null,
+              "sha_and_path": false,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": null,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "6c338a8425803476769151953cc5de5548e2befa",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "524b701c6e30fc4da9355117367273f591c6de72",
+                  "src/packaging/utils.py"
+                ]
+              ],
+              "returned_json_bytes": 5047,
+              "history": null,
+              "warm_samples_ms": [
+                47.05
+              ]
+            }
+          }
+        },
+        {
+          "id": "packaging-wheel-exception",
+          "target_sha": "524b701c6e30fc4da9355117367273f591c6de72",
+          "target_path": "src/packaging/utils.py",
+          "head_line_range": [
+            94,
+            134
+          ],
+          "focus_term": "InvalidVersion",
+          "arms": {
+            "git_20": {
+              "rank": 4,
+              "path": "src/packaging/utils.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 10,
+              "returned_sources": [
+                [
+                  "9c66f5c844bf3262f560c1521a0e6837079b16ff",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "6c338a8425803476769151953cc5de5548e2befa",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "524b701c6e30fc4da9355117367273f591c6de72",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "61e6efb6b6ee99e445f575bc522b716daeaa37cf",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "745bb0a763517a21422e74e936a24b043e8dc225",
+                  "packaging/utils.py"
+                ],
+                [
+                  "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313",
+                  "packaging/utils.py"
+                ],
+                [
+                  "4d60352aaf95137e15dc1c8c6f8a0b720d387a30",
+                  "packaging/utils.py"
+                ],
+                [
+                  "9120541acf0c03d448308daa9f8d0e55e996f92d",
+                  "packaging/utils.py"
+                ],
+                [
+                  "da68002685b0a7d0027e189129d6bde35303a58b",
+                  "packaging/utils.py"
+                ]
+              ],
+              "returned_json_bytes": 15801,
+              "history": null,
+              "warm_samples_ms": [
+                53.05
+              ]
+            },
+            "mcp_5": {
+              "rank": 4,
+              "path": "src/packaging/utils.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 5,
+              "returned_sources": [
+                [
+                  "9c66f5c844bf3262f560c1521a0e6837079b16ff",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "6c338a8425803476769151953cc5de5548e2befa",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "524b701c6e30fc4da9355117367273f591c6de72",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313",
+                  "packaging/utils.py"
+                ]
+              ],
+              "returned_json_bytes": 9237,
+              "history": {
+                "status": "partial",
+                "accessor": null,
+                "limit": 5,
+                "has_more": true,
+                "detail": "Result limit reached."
+              },
+              "warm_samples_ms": [
+                1209.56
+              ]
+            },
+            "git_5": {
+              "rank": 4,
+              "path": "src/packaging/utils.py",
+              "sha_and_path": true,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": true,
+              "result_count": 5,
+              "returned_sources": [
+                [
+                  "9c66f5c844bf3262f560c1521a0e6837079b16ff",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "6c338a8425803476769151953cc5de5548e2befa",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "524b701c6e30fc4da9355117367273f591c6de72",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "61e6efb6b6ee99e445f575bc522b716daeaa37cf",
+                  "src/packaging/utils.py"
+                ]
+              ],
+              "returned_json_bytes": 8360,
+              "history": null,
+              "warm_samples_ms": [
+                54.36
+              ]
+            },
+            "mcp_3": {
+              "rank": null,
+              "path": null,
+              "sha_and_path": false,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": null,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "9c66f5c844bf3262f560c1521a0e6837079b16ff",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "6c338a8425803476769151953cc5de5548e2befa",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+                  "src/packaging/utils.py"
+                ]
+              ],
+              "returned_json_bytes": 6175,
+              "history": {
+                "status": "partial",
+                "accessor": null,
+                "limit": 3,
+                "has_more": true,
+                "detail": "Result limit reached."
+              },
+              "warm_samples_ms": [
+                861.47
+              ]
+            },
+            "git_3": {
+              "rank": null,
+              "path": null,
+              "sha_and_path": false,
+              "original_message_excerpt_hit": null,
+              "preview_truncated": null,
+              "result_count": 3,
+              "returned_sources": [
+                [
+                  "9c66f5c844bf3262f560c1521a0e6837079b16ff",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "6c338a8425803476769151953cc5de5548e2befa",
+                  "src/packaging/utils.py"
+                ],
+                [
+                  "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+                  "src/packaging/utils.py"
+                ]
+              ],
+              "returned_json_bytes": 5128,
+              "history": null,
+              "warm_samples_ms": [
+                45.59
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -101,3 +101,68 @@ require_go = lambda: _require_grammar("go")
 require_c = lambda: _require_grammar("c")
 require_cpp = lambda: _require_grammar("cpp")
 require_rust = lambda: _require_grammar("rust")
+
+
+@pytest.fixture(scope="session")
+def indexed_memory_repo(tmp_path_factory):
+    """A real, synthetic Git repository and its isolated indexes; no checkout outputs."""
+    import json
+    from git import Actor, Repo
+    from repolens_brain.pipelines.build_evolution import EvolutionPipeline
+    from repolens_brain.pipelines.scan_pipeline import ScanPipeline
+
+    root = tmp_path_factory.mktemp("memory-fixture")
+    source = root / "source"
+    index = root / "index"
+    core = source / "repolens_brain" / "core"
+    core.mkdir(parents=True)
+    parser = core / "parser.py"
+    parser_text = (
+        "class ASTParser:\n"
+        "    def parse_file(self, text):\n"
+        "        return text.splitlines()\n"
+        "\n"
+        "    def parse_directory(self, documents):\n"
+        "        return [self.parse_file(text) for text in documents]\n"
+    )
+    actor = Actor("Fixture Author", "fixture@example.invalid")
+    with Repo.init(source) as repo:
+        parser.write_text(parser_text, encoding="utf-8")
+        (core / "query_engine.py").write_text(
+            "class QueryEngine:\n"
+            "    def ask(self, text):\n"
+            "        return text.strip()\n", encoding="utf-8",
+        )
+        repo.index.add(["repolens_brain/core/parser.py", "repolens_brain/core/query_engine.py"])
+        repo.index.commit("Add sample parser", author=actor, committer=actor)
+        parser.write_text(
+            parser_text.replace("        return text.splitlines()\n",
+                                "        if not text.strip():\n            return []\n        return text.splitlines()\n"),
+            encoding="utf-8",
+        )
+        repo.index.add(["repolens_brain/core/parser.py"])
+        change = repo.index.commit(
+            "fix: handle empty parser input\n\nKeep empty input consistent with an empty list.",
+            author=actor, committer=actor,
+        ).hexsha
+
+    ScanPipeline(source, index / "code", language="python").run()
+    EvolutionPipeline(source, index / "evolution").run()
+    decisions = index / "decisions"
+    decisions.mkdir()
+    (decisions / "decisions.md").write_text(
+        "# Decisions\n\n## Decision 1: Empty parser input\n"
+        "**Context**: The parser can receive blank text.\n"
+        f"- **Commit**: {change}\n"
+        "- **Choice**: Return an empty list.\n"
+        "- **Reason**: Keep empty input consistent with an empty list.\n",
+        encoding="utf-8",
+    )
+    node_id = "repolens_brain.core.parser.ASTParser.parse_file"
+    (decisions / "bindings.json").write_text(json.dumps([{
+        "decision_title": "Empty parser input", "commit_id": change,
+        "commit_subject": "fix: handle empty parser input", "change_type": "fix",
+        "files": ["repolens_brain/core/parser.py"], "rationale_status": "author_excerpt",
+        "symbol_evidence": [{"node_id": node_id}],
+    }]), encoding="utf-8")
+    return source, index, change

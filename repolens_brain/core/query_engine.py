@@ -18,10 +18,7 @@ from typing import Dict, List, Optional, Set, Tuple
 
 import numpy as np
 import networkx as nx
-from git import Repo
-from git.exc import InvalidGitRepositoryError, NoSuchPathError
-
-from repolens_brain.core.history_evidence import changed_python_functions
+from repolens_brain.core.history_evidence import ACCESSORS, trace_python_function
 from repolens_brain.core.git_log import GitLogParser
 from repolens_brain.core.embeddings import (
     embeddings_available,
@@ -72,7 +69,7 @@ class QueryEngine:
     def load_all(self) -> "QueryEngine":
         """Load all three layers plus cross-layer bindings and semantic index.
         Returns self for chaining."""
-        self._load_graph()
+        self.load_graph()
         self._load_evolution()
         self._load_decisions()
         self._load_bindings()
@@ -80,7 +77,8 @@ class QueryEngine:
         self._build_embedding_index()
         return self
 
-    def _load_graph(self) -> None:
+    def load_graph(self) -> None:
+        """Read just the code graph without setting up other indexes or embeddings."""
         graph_json = self._find_file("graph.json")
         if graph_json is None:
             logger.debug("graph.json not found under %s", self.data_dir)
@@ -168,7 +166,6 @@ class QueryEngine:
             return
         for b in self._bindings:
             title = b.get("decision_title", "")
-            node_ids = [item["node_id"] for item in b.get("symbol_evidence", [])]
             d = {
                 "title": title,
                 "commit_id": b.get("commit_id", ""),
@@ -176,9 +173,12 @@ class QueryEngine:
                 "files": b.get("files", []),
                 "rationale_status": b.get("rationale_status", "legacy_unverified"),
             }
-            for nid in node_ids:
-                self.node_to_decisions[nid].append(d)
-                self.decision_to_nodes[title].append(nid)
+            for evidence in b.get("symbol_evidence", []):
+                nid = evidence["node_id"]
+                role = evidence.get("accessor")
+                self.node_to_decisions[nid].append({**d, "accessor": role} if role else d)
+                if nid not in self.decision_to_nodes[title]:
+                    self.decision_to_nodes[title].append(nid)
 
         logger.info("Cross-layer index: %d nodes → decisions, %d decisions → nodes",
                      len(self.node_to_decisions), len(self.decision_to_nodes))
@@ -480,16 +480,10 @@ class QueryEngine:
 
     # ── trace_decision_chain: full cross-layer trace ─────────────────────
 
-    def trace_decision_chain(self, node_id: str) -> dict:
-        """Full cross-layer trace: function → commits → decisions → reasons.
-
-        Given a code node ID, trace through:
-          1. Which commits changed the file containing this node
-          2. Which engineering decisions were made in those commits
-          3. What the reasons and trade-offs were
-
-        This is the signature "repository cognition graph" method.
-        """
+    def trace_decision_chain(
+        self, node_id: str, accessor: str | None = None, *, include_patch: bool = False,
+    ) -> dict:
+        """Trace a code node to Git changes and indexed engineering decisions."""
         if self.graph is None:
             return {"error": "No code graph loaded. Run 'scan' first."}
         if not self.graph.has_node(node_id):
@@ -497,6 +491,9 @@ class QueryEngine:
 
         node_attr = dict(self.graph.nodes[node_id])
         node_file = node_attr.get("file", "").replace("\\", "/")
+        is_python_function = node_attr.get("type") == "function" and node_file.endswith(".py")
+        if accessor is not None and (accessor not in ACCESSORS or not is_python_function):
+            return {"error": "Use getter, setter, or deleter with a Python property."}
 
         # 1. Find commits that touched this file
         commits: List[dict] = []
@@ -512,45 +509,43 @@ class QueryEngine:
 
         commits.sort(key=lambda c: c["date"])
         symbol_changes = []
-        if node_attr.get("type") == "function" and node_file.endswith(".py"):
-            try:
-                repo = Repo(self.repo_path)
-            except (InvalidGitRepositoryError, NoSuchPathError):
-                repo = None
-            if repo is not None:
-                for commit in reversed(commits):
-                    change = changed_python_functions(repo, commit["commit_id"], node_file).get(node_id)
-                    if change:
-                        symbol_changes.append({**commit, **change})
+        symbol_history = None
+        if is_python_function:
+            symbol_changes, symbol_history = trace_python_function(
+                self.repo_path, node_file, node_id, accessor, include_patch=include_patch,
+            )
 
         # 2. Find decisions linked to these commits
         decision_matches: List[dict] = []
         seen_titles: Set[str] = set()
+        related_commits = {commit["commit_id"][:8] for commit in [*commits, *symbol_changes]}
         for b in self._bindings:
-            for c in commits:
-                if b.get("commit_id", "").startswith(c["commit_id"]):
-                    title = b.get("decision_title", "")
-                    if title and title not in seen_titles:
-                        seen_titles.add(title)
-                        # Find the full decision
-                        for d in self.decisions:
-                            if d.title == title and (
-                                not d.commit_id or d.commit_id == b["commit_id"]
-                            ):
-                                decision_matches.append({
-                                    "title": d.title,
-                                    "context": d.context,
-                                    "choice": d.choice,
-                                    "reason": d.reason,
-                                    "tradeoff": d.tradeoff,
-                                    "alternatives": d.alternatives,
-                                    "commit_id": b["commit_id"],
-                                    "rationale_status": b.get("rationale_status", "legacy_unverified"),
-                                })
-                                break
+            commit_id = b.get("commit_id", "")
+            title = b.get("decision_title", "")
+            if commit_id[:8] not in related_commits or not title or title in seen_titles:
+                continue
+            for d in self.decisions:
+                if d.title == title and (not d.commit_id or d.commit_id == commit_id):
+                    seen_titles.add(title)
+                    decision_matches.append({
+                        "title": d.title,
+                        "context": d.context,
+                        "choice": d.choice,
+                        "reason": d.reason,
+                        "tradeoff": d.tradeoff,
+                        "alternatives": d.alternatives,
+                        "commit_id": commit_id,
+                        "rationale_status": b.get("rationale_status", "legacy_unverified"),
+                    })
+                    break
 
         # 3. Direct node→decision matches (from cross-layer index)
         direct_decisions = self.node_to_decisions.get(node_id, [])
+        if symbol_history and symbol_history["accessor"]:
+            direct_decisions = [
+                decision for decision in direct_decisions
+                if decision.get("accessor") == symbol_history["accessor"]
+            ]
 
         return {
             "node": {
@@ -560,7 +555,8 @@ class QueryEngine:
                 "file": node_file,
             },
             "commits": commits[:20],
-            "symbol_changes": symbol_changes[:20],
+            "symbol_changes": symbol_changes,
+            "symbol_history": symbol_history,
             "decisions_from_commits": decision_matches,
             "direct_decisions": direct_decisions,
         }

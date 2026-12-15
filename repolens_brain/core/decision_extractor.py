@@ -208,9 +208,12 @@ class DecisionExtractor:
                     path = path.replace("\\", "/")
                     changes = changed_python_functions(self._repo, binding["commit_id"], path)
                     evidence.extend(
-                        {"node_id": name, "file": path, **change}
-                        for name, change in changes.items() if (path, name) in current
+                        {
+                            "node_id": name, "file": path, **change,
+                            **({"accessor": accessor} if accessor else {}),
+                        }
+                        for (name, accessor), change in changes.items() if (path, name) in current
                     )
             binding["symbol_evidence"] = evidence
-            binding["affected_nodes"] = [entry["node_id"] for entry in evidence]
+            binding["affected_nodes"] = list(dict.fromkeys(entry["node_id"] for entry in evidence))
         return bindings

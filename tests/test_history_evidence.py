@@ -1,0 +1,195 @@
+"""Regression coverage for function lineage independent of the evolution cache."""
+
+import asyncio
+from datetime import timedelta
+import json
+from pathlib import Path
+import sys
+
+import networkx as nx
+import pytest
+from git import Actor, Repo
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+from typer.testing import CliRunner
+
+from repolens_brain.cli.main import app
+from repolens_brain.core.history_evidence import trace_python_function
+from repolens_brain.core.query_engine import QueryEngine
+
+
+@pytest.fixture
+def history_repo(tmp_path):
+    repo = Repo.init(tmp_path)
+    author = Actor("Test Author", "test@example.invalid")
+
+    def commit(message, **files):
+        for filename, content in files.items():
+            path = tmp_path / filename
+            if content is None:
+                path.unlink()
+            else:
+                path.write_text(content, encoding="utf-8")
+        repo.git.add("-A")
+        return repo.index.commit(message, author=author, committer=author).hexsha
+
+    return tmp_path, commit
+
+
+def engine_for(repo_path: Path, node_id: str, filename: str) -> QueryEngine:
+    engine = QueryEngine(repo_path)
+    engine.graph = nx.DiGraph()
+    engine.graph.add_node(node_id, name=node_id.rsplit(".", 1)[-1], type="function", file=filename)
+    return engine
+
+
+def test_function_history_crosses_file_rename_and_move_between_existing_files(history_repo):
+    path, commit = history_repo
+    with Repo(path) as repo:
+        repo.git.config("diff.renames", "false")
+    initial = commit("Initial functions", **{
+        "old.py": "def calculate():\n    return 1\n\ndef keep():\n    return 0\n",
+        "destination.py": "def existing():\n    return 0\n",
+    })
+    changed = commit("Adjust calculation", **{
+        "old.py": "def calculate():\n    return 2\n\ndef keep():\n    return 0\n",
+    })
+    commit("Rename source", **{
+        "old.py": None,
+        "source file.py": "def calculate():\n    return 2\n\ndef keep():\n    return 0\n",
+    })
+    moved = commit("Move function", **{
+        "source file.py": "def keep():\n    return 0\n",
+        "destination.py": "def existing():\n    return 0\n\ndef calculate():\n    return 2\n",
+    })
+    latest = commit("Adjust calculation again", **{
+        "destination.py": "def existing():\n    return 0\n\ndef calculate():\n    return 3\n",
+    })
+    engine = engine_for(path, "destination.calculate", "destination.py")
+    result = engine.trace_decision_chain("destination.calculate")
+
+    assert result["commits"] == []  # No repository-wide history index.
+    assert result["symbol_history"]["status"] == "complete"
+    assert [
+        (row["commit_id"], row["path"], row["line"], row["change"])
+        for row in result["symbol_changes"]
+    ] == [
+        (latest, "destination.py", 4, "modified"),
+        (moved, "destination.py", 4, "moved"),
+        (changed, "old.py", 1, "modified"),
+        (initial, "old.py", 1, "added"),
+    ]
+    assert result["symbol_changes"][1]["previous_path"] == "source file.py"
+
+
+def test_function_copy_does_not_attach_the_original_history(history_repo):
+    path, commit = history_repo
+    function = "def calculate():\n    return 1\n"
+    commit("Create source", **{"first.py": function})
+    copied = commit("Copy function", **{"second.py": function})
+    engine = engine_for(path, "second.calculate", "second.py")
+
+    rows = engine.trace_decision_chain("second.calculate")["symbol_changes"]
+    assert [(row["commit_id"], row["change"]) for row in rows] == [(copied, "added")]
+
+
+def test_getter_and_setter_history_are_independent(history_repo):
+    path, commit = history_repo
+    initial = """class Item:
+    @property
+    def price(self):
+        return self._price
+
+    @price.setter
+    def price(self, value):
+        self._price = value
+"""
+    root = commit("Add property", **{"item.py": initial})
+    getter_source = initial.replace("return self._price", "return round(self._price, 2)")
+    getter_changed = commit("Round on read", **{"item.py": getter_source})
+    setter_source = getter_source.replace("self._price = value", "self._price = max(0, value)")
+    setter_changed = commit("Clamp on write", **{"item.py": setter_source})
+    engine = engine_for(path, "item.Item.price", "item.py")
+
+    getter = engine.trace_decision_chain("item.Item.price")
+    setter = engine.trace_decision_chain("item.Item.price", "setter")
+    assert getter["symbol_history"]["accessor"] == "getter"
+    assert [(row["commit_id"], row["line"]) for row in getter["symbol_changes"]] == [
+        (getter_changed, 3), (root, 3),
+    ]
+    assert setter["symbol_history"]["accessor"] == "setter"
+    assert [(row["commit_id"], row["line"]) for row in setter["symbol_changes"]] == [
+        (setter_changed, 7), (root, 7),
+    ]
+
+    engine._bindings = [{
+        "decision_title": "Clamp on write",
+        "commit_id": setter_changed,
+        "symbol_evidence": [{"node_id": "item.Item.price", "accessor": "setter"}],
+    }]
+    engine._build_cross_layer_index()
+    assert engine.trace_decision_chain("item.Item.price")["direct_decisions"] == []
+    setter_decisions = engine.trace_decision_chain("item.Item.price", "setter")["direct_decisions"]
+    assert [decision["title"] for decision in setter_decisions] == ["Clamp on write"]
+
+    graph_dir = path / "index"
+    graph_dir.mkdir()
+    (graph_dir / "graph.json").write_text(
+        json.dumps(nx.node_link_data(engine.graph, edges="links")), encoding="utf-8",
+    )
+    result = CliRunner().invoke(app, [
+        "trace", "item.Item.price", "--repo", str(path), "--data", str(graph_dir),
+        "--accessor", "setter",
+    ])
+    assert result.exit_code == 0, result.output
+    assert f"{setter_changed[:12]}  modified at item.py:7" in result.output
+    assert "Property accessor: setter" in result.output
+
+
+def test_limit_is_explicit_and_uses_most_recent_changes(history_repo):
+    path, commit = history_repo
+    commit("Add function", **{"item.py": "def read():\n    return 1\n"})
+    latest = commit("Change function", **{"item.py": "def read():\n    return 2\n"})
+
+    changes, coverage = trace_python_function(
+        path, "item.py", "item.read", None, limit=1, include_patch=True,
+    )
+
+    assert [row["commit_id"] for row in changes] == [latest]
+    assert "-    return 1" in changes[0]["patch"]
+    assert "+    return 2" in changes[0]["patch"]
+    assert coverage["status"] == "partial"
+    assert coverage["has_more"]
+
+
+def test_git_trace_responds_over_mcp_stdio(history_repo):
+    path, commit = history_repo
+    expected = commit("Add function", **{"item.py": "def read():\n    return 1\n"})
+    engine = engine_for(path, "item.read", "item.py")
+    index = path / "index"
+    index.mkdir()
+    (index / "graph.json").write_text(
+        json.dumps(nx.node_link_data(engine.graph, edges="links")), encoding="utf-8",
+    )
+    (index / "evolution_cache.json").write_text("[]", encoding="utf-8")
+
+    async def call_trace():
+        server = StdioServerParameters(
+            command=sys.executable, args=["-m", "repolens_brain.mcp_server"],
+            cwd=str(Path(__file__).resolve().parents[1]),
+            env={
+                "REPOLENS_REPO_PATH": str(path),
+                "REPOLENS_DATA_DIR": str(index),
+                "REPOLENS_SKIP_LOCAL_EMBEDDINGS": "1",
+                "REPOLENS_REMOTE_EMBEDDINGS": "0",
+            },
+        )
+        async with stdio_client(server) as (read, write):
+            async with ClientSession(read, write, read_timeout_seconds=timedelta(seconds=10)) as client:
+                await client.initialize()
+                result = await client.call_tool("trace_decision_chain", {"node_id": "item.read"})
+                assert not result.isError, result
+                payload = getattr(result, "structuredContent", None) or json.loads(result.content[0].text)
+                assert [row["commit_id"] for row in payload["symbol_changes"]] == [expected]
+
+    asyncio.run(call_trace())

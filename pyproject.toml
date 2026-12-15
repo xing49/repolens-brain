@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "repolens-brain"
-version = "0.2.0"
-description = "Engineering Memory Graph System — structured memory for code repositories"
+dynamic = ["version"]
+description = "Review Python changes with function-level Git history, patch evidence and static callers via CLI or MCP"
 requires-python = ">=3.10"
 license = {text = "MIT"}
 readme = "README.md"
@@ -19,6 +19,8 @@ keywords = [
     "software-architecture",
     "git-history",
     "engineering-decisions",
+    "mcp",
+    "code-review",
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -42,6 +44,7 @@ dependencies = [
     "GitPython>=3.1",
     "openai>=1.0",
     "mcp>=1.6,<2",
+    "truststore>=0.9,<1; sys_platform == 'win32'",
 ]
 
 [project.optional-dependencies]
@@ -68,6 +71,22 @@ repolens-mcp = "repolens_brain.mcp_server:main"
 [project.urls]
 Homepage = "https://github.com/xing49/repolens-brain"
 Repository = "https://github.com/xing49/repolens-brain"
+
+[tool.hatch.version]
+path = "repolens_brain/__init__.py"
+
+# Keep experiment output, session records, and local repository state out of the source artifact.
+[tool.hatch.build.targets.sdist]
+include = [
+    "/repolens_brain",
+    "/scripts/verify_release.py",
+    "/docs/click-pager-demo.md",
+    "/docs/RELEASE-0.3.0rc1.md",
+    "/benchmarks/review-context.md",
+    "/LICENSE",
+    "/README.md",
+    "/pyproject.toml",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["repolens_brain"]
