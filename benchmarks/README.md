@@ -1,0 +1,22 @@
+# Reproduce the offline evidence checks
+
+These benchmarks use public, pinned source histories. They do not collect user data, grade coding-agent answers, or send the repositories to a model.
+
+1. Install Python 3.10+ and Git. From the RepoLens checkout, run `python -m pip install -e .`.
+2. Prepare full-history fixture clones once:
+
+   ```sh
+   git clone --branch 8.1.7 --single-branch https://github.com/pallets/click.git outputs/benchmark/repos/click
+   git clone --branch 24.2 --single-branch https://github.com/pypa/packaging.git outputs/benchmark/repos/packaging
+   ```
+
+   The expected revisions are [Click `874ca2bc`](https://github.com/pallets/click/tree/874ca2bc1c30d93a4ac6e36a15ed685eafe89097) and [Packaging `d8e3b31b`](https://github.com/pypa/packaging/tree/d8e3b31b734926ebbcaff654279f6855a73e052f). The runners reject shallow or modified checkouts and unexpected revisions.
+3. Run the [review packet comparison](review-context.md):
+
+   ```sh
+   python benchmarks/run_review_packets.py --focus --repeats 3 --output outputs/benchmark/review-context-results.json
+   ```
+
+   For the wider legacy history comparison without review packets, run `python benchmarks/run.py`.
+
+[Case definitions](cases.json) record each public source and the evidence expected to be found. The known answer is used only to score the query. [Before](review-context-before.json) and [after](review-context-results.json) contain per-case sources and timings for the recorded comparison. The runner writes fresh reports under `outputs/` so the recorded public examples are not overwritten.

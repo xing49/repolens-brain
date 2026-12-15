@@ -1,0 +1,185 @@
+"""Tests for project onboarding and local pre-edit warnings."""
+
+import asyncio
+from datetime import timedelta
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from git import Actor, Repo
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+from typer.testing import CliRunner
+
+from repolens_brain.cli.main import app
+from repolens_brain.edit_hook import historical_fixes, review_hook_message
+
+
+@pytest.fixture
+def project(tmp_path):
+    author = Actor("Test Author", "test@example.invalid")
+    file = tmp_path / "service.py"
+    with Repo.init(tmp_path) as repo:
+        file.write_text("def handler():\n    return None\n", encoding="utf-8")
+        repo.index.add(["service.py"])
+        repo.index.commit("Add handler", author=author, committer=author)
+        file.write_text("def handler():\n    return []\n", encoding="utf-8")
+        repo.index.add(["service.py"])
+        fix = repo.index.commit("fix: return an iterable from handler", author=author, committer=author)
+    return tmp_path, file, fix.hexsha
+
+
+def test_init_builds_an_index_without_writing_agent_settings_by_default(project):
+    repo, _, _ = project
+    result = CliRunner().invoke(app, ["init", str(repo), "--lang", "python"])
+    assert result.exit_code == 0, result.output
+    assert (repo / "outputs/full/code/graph.json").is_file()
+    assert (repo / "outputs/full/evolution/evolution_cache.json").is_file()
+    assert not (repo / ".mcp.json").exists()
+    assert not (repo / ".claude").exists()
+
+
+def test_scan_then_review_from_outside_uses_target_index(project, monkeypatch):
+    repo, _, fix = project
+    caller = repo.parent / "scan-caller"
+    caller.mkdir()
+    monkeypatch.chdir(caller)
+    runner = CliRunner()
+
+    scan = runner.invoke(app, ["scan", str(repo), "--lang", "python"])
+    assert scan.exit_code == 0, scan.output
+    assert (repo / "outputs/full/code/graph.json").is_file()
+    assert not (caller / "outputs").exists()
+    result = runner.invoke(app, ["review", "service.handler", "--repo", str(repo), "--json"])
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.stdout)["changes"][0]["commit_id"] == fix
+
+
+def test_explicit_scan_output_stays_relative_to_caller(project, monkeypatch):
+    repo, _, fix = project
+    caller = repo.parent / "custom-caller"
+    caller.mkdir()
+    monkeypatch.chdir(caller)
+    runner = CliRunner()
+
+    scan = runner.invoke(app, ["scan", str(repo), "--lang", "python", "--output", "my-index"])
+    assert scan.exit_code == 0, scan.output
+    assert (caller / "my-index/graph.json").is_file()
+    assert not (repo / "outputs").exists()
+    result = runner.invoke(app, [
+        "review", "service.handler", "--repo", str(repo), "--data", "my-index", "--json",
+    ])
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.stdout)["changes"][0]["commit_id"] == fix
+
+
+def test_repo_flag_finds_the_target_index_from_another_directory(project, monkeypatch):
+    repo, _, fix = project
+    elsewhere = repo / "nested"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+    runner = CliRunner()
+    build = runner.invoke(app, ["all", str(repo), "--lang", "python"])
+    assert build.exit_code == 0, build.output
+    assert (repo / "outputs/full/code/graph.json").exists()
+    assert not (elsewhere / "outputs").exists()
+
+    trace = runner.invoke(app, ["trace", "service.handler", "--repo", str(repo)])
+    assert trace.exit_code == 0, trace.output
+    assert fix[:12] in trace.output
+
+    timeline = runner.invoke(app, ["timeline", "service.handler", "--repo", str(repo)])
+    assert timeline.exit_code == 0, timeline.output
+    assert (repo / "outputs/full/timeline.html").exists()
+
+    mcp = runner.invoke(app, ["setup-mcp", "--repo", str(repo)])
+    assert mcp.exit_code == 0, mcp.output
+    config = json.loads((repo / ".mcp.json").read_text(encoding="utf-8"))
+    assert config["mcpServers"]["repolens"]["env"]["REPOLENS_DATA_DIR"] == str(repo / "outputs/full")
+
+
+def test_init_merges_agent_settings_and_avoids_duplicate_hooks(project):
+    repo, _, _ = project
+    mcp = repo / ".mcp.json"
+    mcp.write_text('{"mcpServers":{"other":{"command":"example"}}}', encoding="utf-8")
+    settings = repo / ".claude/settings.local.json"
+    settings.parent.mkdir()
+    other = {"matcher": "Bash", "hooks": [{"type": "command", "command": "example"}]}
+    settings.write_text(json.dumps({"hooks": {"PreToolUse": [other]}}), encoding="utf-8")
+    args = ["init", str(repo), "--output", "index", "--review-hook"]
+    for _ in range(2):
+        result = CliRunner().invoke(app, args)
+        assert result.exit_code == 0, result.output
+    servers = json.loads(mcp.read_text(encoding="utf-8"))["mcpServers"]
+    assert servers["other"]["command"] == "example"
+    assert servers["repolens"]["env"]["REPOLENS_DATA_DIR"] == str(repo / "index")
+    hooks = json.loads(settings.read_text(encoding="utf-8"))["hooks"]["PreToolUse"]
+    assert hooks[0] == other
+    assert len(hooks) == 2
+    assert hooks[1]["hooks"][0]["args"] == ["-m", "repolens_brain.edit_hook"]
+
+
+def test_pre_tool_use_returns_a_commit_without_overriding_permissions(project):
+    repo, file, fix = project
+    event = {
+        "cwd": str(repo), "tool_name": "Edit", "hook_event_name": "PreToolUse",
+        "tool_input": {"file_path": str(file), "old_string": "return []", "new_string": "return None"},
+    }
+    result = subprocess.run(
+        [sys.executable, "-m", "repolens_brain.edit_hook"], cwd=Path(__file__).resolve().parents[1],
+        input=json.dumps(event), capture_output=True, text=True, timeout=20, check=True,
+    )
+    context = json.loads(result.stdout)["hookSpecificOutput"]
+    assert context["hookEventName"] == "PreToolUse"
+    assert "handler" in context["additionalContext"]
+    assert fix in context["additionalContext"]
+    assert "matches the version before this fix" in context["additionalContext"]
+    assert "permissionDecision" not in context
+    assert file.read_text(encoding="utf-8").endswith("return []\n")
+
+
+def test_hook_skips_edits_outside_the_repository(project, tmp_path):
+    repo, _, _ = project
+    event = {
+        "cwd": str(repo), "tool_name": "Write",
+        "tool_input": {"file_path": str(tmp_path.parent / "outside.py"), "content": "x=1"},
+    }
+    assert review_hook_message(event) is None
+
+
+def test_mcp_edit_check_reads_local_history_without_a_code_index(project):
+    repo, file, fix = project
+
+    async def call():
+        params = StdioServerParameters(
+            command=sys.executable, args=["-m", "repolens_brain.mcp_server"],
+            cwd=str(Path(__file__).resolve().parents[1]), env={"REPOLENS_REPO_PATH": str(repo)},
+        )
+        async with stdio_client(params) as (reader, writer):
+            async with ClientSession(reader, writer, read_timeout_seconds=timedelta(seconds=10)) as client:
+                await client.initialize()
+                answer = await client.call_tool("check_edit_history", {
+                    "file_path": file.name, "old_text": "return []", "new_text": "return None",
+                })
+                assert not answer.isError
+                payload = getattr(answer, "structuredContent", None) or json.loads(answer.content[0].text)
+                assert payload["historical_fixes"][0]["commit_id"] == fix
+                assert payload["historical_fixes"][0]["historical_path"] == "service.py"
+                assert payload["historical_fixes"][0]["match"] == "restores_pre_fix_definition"
+
+    asyncio.run(call())
+    assert file.read_text(encoding="utf-8").endswith("return []\n")
+
+
+def test_edit_touching_a_fix_can_be_distinct_from_restoring_it(project):
+    repo, file, fix = project
+    event = {
+        "cwd": str(repo), "tool_name": "Edit",
+        "tool_input": {"file_path": str(file), "old_string": "return []", "new_string": "return [1]"},
+    }
+    evidence = historical_fixes(event)
+    assert evidence[0]["commit_id"] == fix
+    assert evidence[0]["match"] == "historical_fix"
+    assert "before_commit_id" not in evidence[0]

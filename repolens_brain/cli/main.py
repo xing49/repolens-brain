@@ -4,6 +4,7 @@ import json
 import logging
 import sys
 from pathlib import Path
+from typing import Optional
 
 import typer
 from rich.console import Console
@@ -11,6 +12,8 @@ from rich.markup import escape
 from rich.table import Table
 
 from repolens_brain import __version__
+from repolens_brain.core.commit_evidence import get_commit_evidence
+from repolens_brain.core.github_evidence import get_github_evidence
 from repolens_brain.core.lang_profiles import PROFILES
 from repolens_brain.core.llm_client import available as llm_available
 from repolens_brain.pipelines.scan_pipeline import ScanPipeline
@@ -20,7 +23,7 @@ from repolens_brain.core.query_engine import QueryEngine
 
 app = typer.Typer(
     name="repolens-brain",
-    help="Engineering Memory Graph System — structured memory for code repositories.",
+    help="Review Python changes with Git evidence and explore code relationships.",
 )
 console = Console()
 DEFAULT_INDEX = "outputs/full"
@@ -43,7 +46,9 @@ def _check_path(repo_path: str, require_git: bool = False) -> Path:
 @app.command()
 def scan(
     repo_path: str = typer.Argument(..., help="Path to the repository to scan"),
-    output: str = typer.Option(f"{DEFAULT_INDEX}/code", "--output", "-o", help="Output directory"),
+    output: Optional[Path] = typer.Option(
+        None, "--output", "-o", help="Graph directory (default: outputs/full/code in the scanned repository)",
+    ),
     lang: str = typer.Option("auto", "--lang", "-l", help="Language to parse (auto, python, javascript, typescript, tsx, go, rust, c, cpp)"),
     incremental: bool = typer.Option(False, "--incremental", "-i", help="Only re-parse files changed since last scan"),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Show debug logs"),
@@ -67,7 +72,10 @@ def scan(
     mode = " [dim](incremental)[/dim]" if incremental else ""
     console.print(f"[bold]Scanning:[/bold] {repo}  [dim](lang: {lang})[/dim]{mode}")
 
-    pipeline = ScanPipeline(repo, Path(output), language=None if lang == "auto" else lang)
+    # An explicit --output remains relative to the invoking directory, like --data.
+    if output is None:
+        output = repo / DEFAULT_INDEX / "code"
+    pipeline = ScanPipeline(repo, output, language=None if lang == "auto" else lang)
     stats = pipeline.run(incremental=incremental)
 
     console.print()
@@ -161,7 +169,7 @@ def decisions(
 @app.command()
 def all(
     repo_path: str = typer.Argument(..., help="Path to the repository"),
-    output: str = typer.Option(DEFAULT_INDEX, "--output", "-o", help="Output directory"),
+    output: Optional[Path] = typer.Option(None, "--output", "-o", help="Index directory (default: outputs/full in the repository)"),
     lang: str = typer.Option("auto", "--lang", "-l", help="Language to parse (auto, python, javascript, typescript, tsx, go, rust)"),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Show debug logs"),
     include_decisions: bool = typer.Option(False, "--with-decisions", help="Send commit messages and diffs to the configured LLM"),
@@ -175,11 +183,15 @@ def all(
     else:
         logging.basicConfig(level=logging.WARNING)
 
+    repo = _check_path(repo_path)
+    _build_index(repo, output if output is not None else repo / DEFAULT_INDEX, lang, include_decisions)
+
+
+def _build_index(repo: Path, output: Path, lang: str, include_decisions: bool = False) -> None:
     if lang not in PROFILES and lang != "auto":
         console.print(f"[red]Error:[/red] unknown language '{lang}'. Available: auto, {', '.join(PROFILES)}")
         raise typer.Exit(code=1)
 
-    repo = _check_path(repo_path)
     has_git = (repo / ".git").exists()
     has_llm = include_decisions and llm_available()
     if include_decisions and not has_llm:
@@ -192,7 +204,7 @@ def all(
 
     # 1/3: Code graph
     console.print("[bold]1/3 Code Graph...[/bold]")
-    scan_pipe = ScanPipeline(repo, Path(output) / "code", language=None if lang == "auto" else lang)
+    scan_pipe = ScanPipeline(repo, output / "code", language=None if lang == "auto" else lang)
     scan_stats = scan_pipe.run()
     console.print(f"  Nodes: {scan_stats['node_count']}, Edges: {scan_stats['edge_count']}")
 
@@ -200,7 +212,7 @@ def all(
     if has_git:
         console.print()
         console.print("[bold]2/3 Evolution...[/bold]")
-        evo_pipe = EvolutionPipeline(repo, Path(output) / "evolution")
+        evo_pipe = EvolutionPipeline(repo, output / "evolution")
         evo_stats = evo_pipe.run()
         console.print(f"  Commits: {evo_stats['total_commits']}, Clusters: {evo_stats['clusters']}")
     else:
@@ -212,7 +224,7 @@ def all(
         console.print()
         console.print("[bold]3/3 Decisions...[/bold]")
         if has_llm:
-            dec_pipe = DecisionPipeline(repo, Path(output) / "decisions")
+            dec_pipe = DecisionPipeline(repo, output / "decisions")
             dec_stats = dec_pipe.run()
             console.print(f"  Decisions extracted: {dec_stats['commits_analyzed']}")
         else:
@@ -224,6 +236,58 @@ def all(
     console.print()
     console.print("[bold green]All pipelines complete.[/bold green]")
     console.print(f"  Output: [cyan]{output}[/cyan]")
+
+
+@app.command()
+def init(
+    repo_path: str = typer.Argument(".", help="Path to a Git repository"),
+    output: str = typer.Option(DEFAULT_INDEX, "--output", "-o", help="Index directory relative to the repository"),
+    lang: str = typer.Option("auto", "--lang", "-l", help="Language to index"),
+    claude: bool = typer.Option(False, "--claude", help="Register the MCP server for Claude Code"),
+    review_hook: bool = typer.Option(False, "--review-hook", help="Enable Claude Code's local pre-edit history warning"),
+):
+    """Build the local index and optionally configure Claude Code."""
+    repo = _check_path(repo_path, require_git=True).resolve()
+    data = (repo / output).resolve()
+    _build_index(repo, data, lang)
+    if claude or review_hook:
+        _setup_mcp(repo, data)
+    if review_hook:
+        _setup_review_hook(repo)
+    console.print("[green]RepoLens is ready.[/green]")
+
+
+def _setup_review_hook(repo: Path) -> None:
+    config_path = repo / ".claude" / "settings.local.json"
+    entry = {
+        "matcher": "Edit|Write",
+        "hooks": [{
+            "type": "command", "command": sys.executable,
+            "args": ["-m", "repolens_brain.edit_hook"], "timeout": 15,
+        }],
+    }
+    try:
+        config = json.loads(config_path.read_text(encoding="utf-8")) if config_path.exists() else {}
+        events = config.setdefault("hooks", {}).setdefault("PreToolUse", [])
+        if not isinstance(events, list):
+            raise ValueError("PreToolUse must be a list.")
+        registered = next((
+            hook for event in events
+            if event.get("matcher") == entry["matcher"]
+            for hook in event.get("hooks", [])
+            if hook.get("type") == "command" and hook.get("args") == entry["hooks"][0]["args"]
+        ), None)
+        if registered is None:
+            events.append(entry)
+        else:
+            registered["command"] = sys.executable
+    except (ValueError, AttributeError, TypeError, UnicodeError):
+        console.print(f"[red]Invalid Claude Code configuration in {config_path}.[/red]")
+        raise typer.Exit(code=1)
+    config_path.parent.mkdir(parents=True, exist_ok=True)
+    config_path.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    console.print(f"  [dim]Review hook: [cyan]{config_path}[/cyan][/dim]")
+
 
 def _setup_mcp(repo: Path, data_dir: Path) -> None:
     """Add RepoLens to the project's Claude Code MCP configuration."""
@@ -246,10 +310,10 @@ def _setup_mcp(repo: Path, data_dir: Path) -> None:
     console.print(f"  [dim]MCP config: [cyan]{config_path}[/cyan][/dim]")
 
 
-def _load_query_engine(repo_path: str, data_dir: str) -> QueryEngine:
+def _load_query_engine(repo_path: str, data_dir: Optional[Path]) -> QueryEngine:
     """Load all three memory layers from persisted data."""
     repo = _check_path(repo_path, require_git=True)
-    data = Path(data_dir)
+    data = data_dir if data_dir is not None else repo / DEFAULT_INDEX
     engine = QueryEngine(repo, data)
     engine.load_all()
     return engine
@@ -259,7 +323,7 @@ def _load_query_engine(repo_path: str, data_dir: str) -> QueryEngine:
 def ask(
     query: str = typer.Argument(..., help="Search query, e.g. 'order flow' or 'parser'"),
     repo_path: str = typer.Option(".", "--repo", "-r", help="Path to the repository"),
-    data_dir: str = typer.Option(DEFAULT_INDEX, "--data", "-d", help="Index directory"),
+    data_dir: Optional[Path] = typer.Option(None, "--data", "-d", help="Index directory (default: outputs/full in the repository)"),
     depth: int = typer.Option(3, "--depth", "-n", help="Call chain trace depth"),
 ):
     """Query the code graph: find functions/classes and trace call chains.
@@ -321,7 +385,7 @@ def ask(
 def module(
     query: str = typer.Argument(..., help="File or module name, e.g. 'parser' or 'graph_builder'"),
     repo_path: str = typer.Option(".", "--repo", "-r", help="Path to the repository"),
-    data_dir: str = typer.Option(DEFAULT_INDEX, "--data", "-d", help="Index directory"),
+    data_dir: Optional[Path] = typer.Option(None, "--data", "-d", help="Index directory (default: outputs/full in the repository)"),
 ):
     """Show the evolution timeline for a module (which commits touched it)."""
     engine = _load_query_engine(repo_path, data_dir)
@@ -353,7 +417,8 @@ def module(
 def trace(
     node_id: str = typer.Argument(..., help="Fully qualified node ID, e.g. 'repolens_brain.core.parser.ASTParser'"),
     repo_path: str = typer.Option(".", "--repo", "-r", help="Path to the repository"),
-    data_dir: str = typer.Option(DEFAULT_INDEX, "--data", "-d", help="Index directory"),
+    data_dir: Optional[Path] = typer.Option(None, "--data", "-d", help="Index directory (default: outputs/full in the repository)"),
+    accessor: str = typer.Option(None, "--accessor", help="Property getter, setter, or deleter"),
 ):
     """Full cross-layer trace: function → commits → decisions → reasons.
 
@@ -364,7 +429,7 @@ def trace(
     from rich.box import ROUNDED
 
     engine = _load_query_engine(repo_path, data_dir)
-    result = engine.trace_decision_chain(node_id)
+    result = engine.trace_decision_chain(node_id, accessor)
 
     if "error" in result:
         console.print(f"[red]{result['error']}[/red]")
@@ -387,9 +452,17 @@ def trace(
         console.print()
         console.print("[bold]Verified Python function changes:[/bold]")
         for c in result["symbol_changes"][:10]:
+            location = f"{c['path']}:{c['line']}"
+            if c.get("previous_path"):
+                location = f"{c['previous_path']} → {location}"
             console.print(
-                f"  {c['commit_id']}  {c['change']}, line {c['line']}  {escape(c['message'])}"
+                f"  {c['commit_id'][:12]}  {c['change']} at {escape(location)}  {escape(c['message'])}"
             )
+    history = result.get("symbol_history")
+    if history and history.get("accessor"):
+        console.print(f"  Property accessor: {history['accessor']}")
+    if history and history.get("detail"):
+        console.print(f"  [yellow]{escape(history['detail'])}[/yellow]")
 
     # Commits
     if result["commits"]:
@@ -431,11 +504,126 @@ def trace(
     console.print()
 
 
+def _print_evidence_text(text: str) -> None:
+    safe_text = "".join(
+        char if char.isprintable() or char in "\n\t" else repr(char)[1:-1]
+        for char in text
+    )
+    typer.echo(safe_text, nl=not safe_text.endswith("\n"))
+
+
+@app.command()
+def review(
+    node_id: str = typer.Argument(..., help="Fully qualified Python function or method ID"),
+    repo_path: Path = typer.Option(Path("."), "--repo", "-r", help="Git repository"),
+    data_dir: Optional[Path] = typer.Option(None, "--data", "-d", help="Index directory"),
+    accessor: Optional[str] = typer.Option(None, "--accessor", help="getter, setter, or deleter"),
+    limit: int = typer.Option(3, "--limit", "-n", help="Recent function changes (1-5)"),
+    as_json: bool = typer.Option(False, "--json", help="Emit one machine-readable JSON object"),
+    match: Optional[str] = typer.Option(None, "--match", help="Find a literal in Git subjects or changed lines"),
+):
+    """Review a Python function's Git evidence and static callers, entirely locally."""
+    from repolens_brain.core.review_context import build_review_context
+
+    packet = build_review_context(
+        repo_path, node_id, data_dir=data_dir, accessor=accessor, limit=limit, match=match,
+    )
+    if as_json:
+        typer.echo(json.dumps(packet))
+    if "error" in packet:
+        if not as_json:
+            _print_evidence_text(packet["error"])
+        raise typer.Exit(code=1)
+    history = packet["history"]
+    if not as_json:
+        _print_evidence_text(f"{node_id}  [{packet['node']['file']}]")
+        _print_evidence_text(packet["scope"])
+        for label in ("callers", "callees"):
+            group = packet[label]
+            rows = group["items"]
+            _print_evidence_text(f"\nStatic {label} ({len(rows)}/{group['total']})")
+            for row in rows:
+                _print_evidence_text(f"  {row['id']}  ({row['file'] or 'unresolved'})")
+        role = f" ({history['accessor']})" if history["accessor"] else ""
+        _print_evidence_text(f"\nGit changes{role}: {history['status']}")
+        if history.get("detail"):
+            _print_evidence_text(history["detail"])
+        if focus := packet.get("focus"):
+            _print_evidence_text(
+                f"Focus {focus['term']!r}: {focus['matching_changes_found']} match(es) "
+                f"across {focus['verified_changes_searched']} verified change(s)."
+            )
+            if focus["search_incomplete"]:
+                _print_evidence_text("Search may be incomplete. Inspect Git history for earlier or omitted evidence.")
+            if not focus["matching_changes_found"]:
+                _print_evidence_text("No literal match. Try another token or inspect unfiltered history.")
+        for row in packet["changes"]:
+            _print_evidence_text(
+                f"\n{row['commit_id']}  {row['date']}  {row['change']}  {row['path']}:{row['line']}"
+            )
+            if row.get("previous_path"):
+                _print_evidence_text(f"Moved from {row['previous_path']}")
+            _print_evidence_text(row["message"])
+            _print_evidence_text(row["patch"])
+            if row["message_truncated"] or row["patch_truncated"]:
+                _print_evidence_text(f"[Preview incomplete. Inspect git show {row['commit_id']}]")
+    if history["status"] == "unavailable":
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def evidence(
+    commit_id: str = typer.Argument(..., help="Commit SHA from a history trace"),
+    repo_path: str = typer.Option(".", "--repo", "-r", help="Path to the repository"),
+    github: bool = typer.Option(False, "--github", help="Fetch associated PR, issue, and cited comment evidence"),
+):
+    """Show a commit's original message and GitHub references."""
+    repo = _check_path(repo_path, require_git=True)
+    result = get_commit_evidence(repo, commit_id)
+    if "error" in result:
+        console.print(f"[red]{result['error']}[/red]")
+        raise typer.Exit(code=1)
+
+    typer.echo(f"Commit {result['commit_id']}")
+    if result["commit_url"]:
+        typer.echo(result["commit_url"])
+    typer.echo()
+    _print_evidence_text(result["message"])
+    if result["references"]:
+        typer.echo("\nGitHub references from the commit message")
+        for reference in result["references"]:
+            typer.echo(f"  {reference['url']} ({reference['source'].replace('_', ' ')})")
+
+    if github:
+        remote = get_github_evidence(repo, result["commit_id"])
+        if "error" in remote:
+            console.print(f"[red]{remote['error']}[/red]")
+            raise typer.Exit(code=1)
+        for kind, sources in [("Pull request", remote["pull_requests"]), ("Issue", remote["issues"])]:
+            for source in sources:
+                _print_evidence_text(f"\n{kind} {source['url']}\n{source['title']}")
+                _print_evidence_text(source["body"])
+        for source in remote["comments"]:
+            kind = source["kind"].replace("_", " ").capitalize()
+            author = source["author"] or "unknown author"
+            _print_evidence_text(f"\n{kind} by {author} · {source['url']}")
+            _print_evidence_text(source["body"])
+        if remote["status"] == "unknown":
+            typer.echo("\nNo associated PR or linked issue was found. Discussion evidence is unknown.")
+        for error in remote["errors"]:
+            status_code = f" (HTTP {error['status_code']})" if "status_code" in error else ""
+            typer.echo(f"\n{error['message']}{status_code} {error['url']}", err=True)
+        if remote["truncated"]:
+            typer.echo("\nShowing up to five PRs, five issues, and five linked discussion entries.")
+        if remote["status"] == "unavailable":
+            raise typer.Exit(code=1)
+
+
 @app.command()
 def why(
     question: str = typer.Argument(..., help="Question, e.g. 'why was the parser refactored?'"),
     repo_path: str = typer.Option(".", "--repo", "-r", help="Path to the repository"),
-    data_dir: str = typer.Option(DEFAULT_INDEX, "--data", "-d", help="Index directory"),
+    data_dir: Optional[Path] = typer.Option(None, "--data", "-d", help="Index directory (default: outputs/full in the repository)"),
 ):
     """Query the decision memory: find engineering decisions matching a question."""
     from rich.panel import Panel
@@ -564,13 +752,35 @@ def visualize(
 
 
 @app.command()
+def timeline(
+    node_id: str = typer.Argument(..., help="Qualified Python function ID"),
+    repo_path: str = typer.Option(".", "--repo", "-r", help="Path to the repository"),
+    data_dir: Optional[Path] = typer.Option(None, "--data", "-d", help="Index directory (default: outputs/full in the repository)"),
+    output: Optional[Path] = typer.Option(None, "--output", "-o", help="HTML file (default: timeline.html in the index)"),
+    accessor: str = typer.Option(None, "--accessor", help="Property getter, setter, or deleter"),
+):
+    """Export a standalone interactive timeline of verified Python function changes."""
+    engine = _load_query_engine(repo_path, data_dir)
+    result = engine.trace_decision_chain(node_id, accessor, include_patch=True)
+    if "error" in result or result.get("symbol_history") is None:
+        console.print(escape(result.get("error", "Timeline requires a Python function.")))
+        raise typer.Exit(code=1)
+
+    from repolens_brain.core.timeline import write_timeline
+
+    output = output if output is not None else engine.data_dir / "timeline.html"
+    write_timeline(engine.repo_path, result, output)
+    console.print(f"[green]Timeline written to[/green] {escape(str(output.resolve()))}")
+
+
+@app.command()
 def setup_mcp(
     repo_path: str = typer.Option(".", "--repo", "-r", help="Path to the repository"),
-    data_dir: str = typer.Option(DEFAULT_INDEX, "--data", "-d", help="Path to RepoLens output directory"),
+    data_dir: Optional[Path] = typer.Option(None, "--data", "-d", help="Index directory (default: outputs/full in the repository)"),
 ):
     """Register RepoLens in the project's Claude Code .mcp.json."""
     repo = _check_path(repo_path)
-    data = Path(data_dir)
+    data = data_dir if data_dir is not None else repo / DEFAULT_INDEX
     _setup_mcp(repo, data)
     console.print()
     console.print("[bold green]MCP configured.[/bold green]")

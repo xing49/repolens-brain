@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "projects": [
+    {
+      "name": "click",
+      "repo": "pallets/click",
+      "tag": "8.1.7",
+      "commit": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+      "cases": [
+        {
+          "id": "click-completion-regex",
+          "path": "src/click/shell_completion.py",
+          "symbol": "ShellComplete.func_name",
+          "commit": "af2da1ef9b9f7a5a19b6f77d432459afb699f408",
+          "kind": "recent",
+          "question": "Which change made re.ASCII a named flags argument in completion function names?",
+          "source_note": "The diff moves re.ASCII from the positional count slot to the flags keyword.",
+          "pull_request": "https://github.com/pallets/click/pull/2581"
+        },
+        {
+          "id": "click-bash-warning",
+          "path": "src/click/shell_completion.py",
+          "symbol": "BashComplete._check_version",
+          "commit": "d9db70cabdc9cb10cd5584464b8adb9a24545b92",
+          "kind": "recent",
+          "question": "Why did generating Bash completion start warning instead of aborting?",
+          "source_note": "The issue explains that the Bash available when completion scripts are generated can be older than the one the user runs.",
+          "discussion": "https://github.com/pallets/click/issues/2574",
+          "rationale_probe": {
+            "location": "discussion",
+            "phrase": "will not be present at build time"
+          }
+        },
+        {
+          "id": "click-pager-close",
+          "path": "src/click/_termui_impl.py",
+          "symbol": "_tempfilepager",
+          "commit": "e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a",
+          "kind": "recent",
+          "question": "Which commit made closing the temporary pager descriptor unconditional, and what reason did the author record?",
+          "source_note": "The commit describes the behavior and the diff confirms it. Its message gives no motivation for dropping the OS condition.",
+          "rationale_probe": {
+            "location": "not_stated_in_commit"
+          }
+        },
+        {
+          "id": "click-isolated-temp-dir",
+          "path": "src/click/testing.py",
+          "symbol": "CliRunner.isolated_filesystem",
+          "commit": "a9711c50be5ee37104068b309431c5ab02968b8f",
+          "kind": "outside_window",
+          "question": "Where did the optional temp_dir and its cleanup rule come from?",
+          "source_note": "The change passes the directory to mkdtemp and removes the new directory only when no base directory was supplied."
+        },
+        {
+          "id": "click-incomplete-argument",
+          "path": "src/click/shell_completion.py",
+          "symbol": "_is_incomplete_argument",
+          "commit": "e79c2b47aa5b456e6c70f980ecf0f883447eb340",
+          "kind": "outside_window",
+          "question": "Why did completion start looking at the source of the value when deciding if an argument was supplied?",
+          "source_note": "The commit body says completion needs to distinguish command-line arguments from other sources of parameter values.",
+          "rationale_probe": {
+            "location": "commit_body",
+            "phrase": "Use parameter source instead of value"
+          }
+        },
+        {
+          "id": "click-atomic-open",
+          "path": "src/click/_compat.py",
+          "symbol": "open_stream",
+          "commit": "469ba25d562418a5d88409db79b9a3e1c386f338",
+          "kind": "moved_and_outside_window",
+          "historical_path": "click/_compat.py",
+          "question": "Which change introduced atomic writes in open_stream?",
+          "source_note": "The historical patch adds an atomic argument and writes through a temporary file in the destination directory."
+        }
+      ]
+    },
+    {
+      "name": "packaging",
+      "repo": "pypa/packaging",
+      "tag": "24.2",
+      "commit": "d8e3b31b734926ebbcaff654279f6855a73e052f",
+      "cases": [
+        {
+          "id": "packaging-prerelease-bounds",
+          "path": "src/packaging/specifiers.py",
+          "symbol": "Specifier.prereleases",
+          "property_getter": true,
+          "commit": "cf2cbe2aec28f87c6228a6fb136c27931c9af407",
+          "kind": "property_accessor",
+          "question": "Why did prerelease detection add the > and < operators?",
+          "source_note": "The linked issue shows that an exclusive upper bound with an explicit prerelease failed to match an earlier prerelease.",
+          "discussion": "https://github.com/pypa/packaging/issues/788",
+          "pull_request": "https://github.com/pypa/packaging/pull/794",
+          "rationale_probe": {
+            "location": "discussion",
+            "phrase": "pre-releases that are earlier than, but not equal to"
+          }
+        },
+        {
+          "id": "packaging-epoch-padding",
+          "path": "src/packaging/specifiers.py",
+          "symbol": "_version_split",
+          "commit": "c52d2b30465ace6d11f54c01b6ea30419a94b5ef",
+          "kind": "recent",
+          "question": "Why did _version_split begin separating the epoch?",
+          "source_note": "The commit body explains that padding treated all nonnumeric parts as suffixes, including a combined epoch and release segment.",
+          "pull_request": "https://github.com/pypa/packaging/pull/712",
+          "rationale_probe": {
+            "location": "commit_body",
+            "phrase": "that assumption breaks when epoch numbers are present"
+          }
+        },
+        {
+          "id": "packaging-version-docstring",
+          "path": "src/packaging/version.py",
+          "symbol": "Version.__str__",
+          "commit": "bb61b7bcbc429b49e6659a8b6c2966b6ebd046b6",
+          "kind": "recent",
+          "question": "Which commit corrected the wording in the Version.__str__ docstring?",
+          "source_note": "The patch changes one word in the docstring. Its message states the edit and gives no further rationale.",
+          "pull_request": "https://github.com/pypa/packaging/pull/817",
+          "rationale_probe": {
+            "location": "not_stated_in_commit"
+          }
+        },
+        {
+          "id": "packaging-license-files",
+          "path": "src/packaging/metadata.py",
+          "symbol": "_Validator._process_license_files",
+          "commit": "029f41580098bcf52b69684843bdc7ea37959a7e",
+          "kind": "recent",
+          "question": "Which change introduced validation of License-File fields?",
+          "source_note": "The PEP 639 implementation adds this validator and checks for normalized relative paths.",
+          "pull_request": "https://github.com/pypa/packaging/pull/828"
+        },
+        {
+          "id": "packaging-zip-sdist",
+          "path": "src/packaging/utils.py",
+          "symbol": "parse_sdist_filename",
+          "commit": "8c78c35bc20fc7b4aacb7a71ad5f5db9817630c1",
+          "kind": "moved_within_window",
+          "historical_path": "packaging/utils.py",
+          "question": "Which commit added .zip support to parse_sdist_filename?",
+          "source_note": "The historical patch separates the suffix handling and accepts .zip in addition to .tar.gz."
+        },
+        {
+          "id": "packaging-wheel-exception",
+          "path": "src/packaging/utils.py",
+          "symbol": "parse_wheel_filename",
+          "commit": "524b701c6e30fc4da9355117367273f591c6de72",
+          "kind": "recent",
+          "question": "Why did wheel filename parsing wrap InvalidVersion in InvalidWheelFilename?",
+          "source_note": "The issue describes an undocumented exception after LegacyVersion was removed and proposes the filename-specific exception used by the fix.",
+          "discussion": "https://github.com/pypa/packaging/issues/660",
+          "pull_request": "https://github.com/pypa/packaging/pull/721",
+          "rationale_probe": {
+            "location": "discussion",
+            "phrase": "Since LegacyVersion is dropped"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,3 +1,3 @@
-"""repolens-brain — Engineering Memory Graph System."""
+"""RepoLens Brain: local evidence for reviewing Python changes."""
 
-__version__ = "0.2.0"
+__version__ = "0.3.0rc1"

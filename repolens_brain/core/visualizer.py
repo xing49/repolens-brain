@@ -52,7 +52,8 @@ svg{{width:100vw;height:100vh}}
 <svg id="graph"></svg>
 <div class="tooltip" id="tooltip"></div>
 
-<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://cdn.bootcdn.net/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>window.d3||document.write('<script src="https://lib.baomitu.com/d3/7.9.0/d3.min.js"><'+'/script>')</script>
 <script>
 // ══ embedded data ═══════════════════════════════════════════════════════════
 const DATA = {graph_data};

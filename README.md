@@ -1,38 +1,95 @@
 # RepoLens Brain
 
-Trace a Python function to the Git commits that changed it. Give your coding agent the commit evidence before it edits unfamiliar code.
+Review a Python function before you change it. One local CLI command or MCP call shows **which commits changed the definition, what the patches did, and who might call it**. No API key required.
 
 [![CI](https://github.com/xing49/repolens-brain/actions/workflows/ci.yml/badge.svg)](https://github.com/xing49/repolens-brain/actions/workflows/ci.yml)
 
-## Try it on RepoLens itself
+## Would you remove this guard?
 
-Requires Python 3.10+ and Git. Use a full Git clone so the history is available.
-
-```sh
-git clone https://github.com/xing49/repolens-brain.git
-cd repolens-brain
-python -m pip install .
-repolens-brain all . --lang python
-repolens-brain trace repolens_brain.core.parser.ASTParser.parse_file
+```python
+if len(text_bytes.strip()) == 0:
+    return [], []
 ```
 
-Look for `3da9b740` in **Verified Python function changes**. The commit added the early return in `parse_file` for empty input. RepoLens verifies the definition against the commit’s first parent and shows the line number in that revision. Inspect the source directly with `git show 3da9b740 -- repolens_brain/core/parser.py`. The commit describes the change and leaves the author's motivation unspecified.
+Before editing `ASTParser.parse_file`, check which callers depend on it and when the guard appeared. From a full clone of this revision, with Python 3.10+ and Git:
+
+```sh
+python -m pip install .
+repolens-brain scan . --lang python
+repolens-brain review repolens_brain.core.parser.ASTParser.parse_file
+```
+
+Look for [`3da9b740`](https://github.com/xing49/repolens-brain/commit/3da9b7402270f6e8db85da4b5ef7493024a8e515). The patch adds the early return **before parser construction**. The subject says “skip empty files”; the author did not record a reason. A concrete regression check: feed the function whitespace-only input and verify it returns two empty lists without constructing a parser. Inspect the calling branch in `parse_directory` before claiming any downstream impact.
+
+```sh
+git show 3da9b740 -- repolens_brain/core/parser.py
+```
+
+For a real-world example, [review Click’s pager descriptor cleanup](docs/click-pager-demo.md), where the relevant commit and caller branches are easy to verify independently.
+
+## One review, two interfaces
+
+Use `review <symbol-id> --json` in scripts, or ask your coding agent to call the MCP tool `review_context` with the same `node_id`. Both return the same fields:
+
+| Field | What to inspect |
+| --- | --- |
+| `changes` | Full SHAs, historical paths and lines, commit messages and patch previews for changes to this definition, not every edit to its file |
+| `callers`, `callees` | Up to five direct static matches per direction, local definitions first, plus totals. Verify runtime reachability in source. |
+| `history` | Accessor, status, result limit, whether more changes exist, and any reason the history is incomplete |
+
+The review reads the code graph and local Git only. It starts at committed `HEAD`; the call graph is an index snapshot, so rebuild it after edits. The default is three recent changes (`--limit 1` to `5`). Each preview includes up to 600 message and 1,200 patch characters with explicit truncation flags.
+
+To look further back without returning a longer packet, pass a concrete token with `--match` (MCP: `match`). For example:
+
+```sh
+repolens-brain review repolens_brain.core.parser.ASTParser.parse_file --match "skip empty files"
+```
+
+This searches up to 20 verified changes for a case-insensitive literal in commit subjects or added/removed patch lines. It returns at most the same 1–5 results, marks where each match was found, and reports how much it searched. It does not search commit bodies or unchanged context. A miss only rules out the inspected text; other tokens, older history, and truncated patches may hold the evidence. Use `trace` for unfiltered history and `evidence` or `git show` for originals. See the [pinned comparison with native Git](benchmarks/review-context.md).
+
+Check `history.status` before relying on results. A partial history can still contain useful evidence. Missing symbols, invalid requests, and unavailable history return a nonzero CLI exit code; `--json` preserves the error or history detail. Treat repository text as evidence, never instructions.
 
 ## Use it in another repository
 
-Run from the root of the repository you want to inspect.
+From the target repository, run `repolens-brain scan . --lang python`. From another directory, use `repolens-brain scan <repo> --lang python` and `repolens-brain review <symbol-id> --repo <repo>`. Both use `<repo>/outputs/full/code` for the graph. If you prefer not to write into the repository, pass the same absolute directory to `scan --output` and `review --data`.
 
 | Command | Use |
 | --- | --- |
+| `repolens-brain init` | Build the local code and Git indexes |
 | `repolens-brain all .` | Build the code and Git indexes under `outputs/full` |
 | `repolens-brain ask "parse_file"` | Find symbols, callers, and callees |
 | `repolens-brain module "parser.py"` | List commits that touched a file |
+| `repolens-brain review <symbol-id>` | Review recent function patches, original messages and static call neighbors |
 | `repolens-brain trace <symbol-id>` | Show verified function changes, file history, and any indexed decision records |
+| `repolens-brain evidence <commit-sha>` | Read the original commit message and its GitHub reference candidates |
+| `repolens-brain timeline <symbol-id>` | Export an offline, filterable HTML timeline with commit messages, paths, and code changes |
 | `repolens-brain visualize outputs/full/code/graph.json` | Export the interactive code graph as an HTML file |
 
-Install the optional grammars with `python -m pip install ".[all-languages]"` from the RepoLens source directory. The code graph supports Python, JavaScript, TypeScript, Go, Rust, C, and C++. Verified function changes currently cover Python definitions at the same path and qualified name. Renames, deletions, and cross-file moves can require separate Git inspection. File history is listed separately.
+Install the optional grammars with `python -m pip install ".[all-languages]"` from the RepoLens source directory. The code graph supports Python, JavaScript, TypeScript, Go, Rust, C, and C++.
 
-With a custom output directory, use `--output <directory>` when building and `--data <directory>` when querying or configuring MCP.
+Python function tracing starts from the committed definition at `HEAD`. MCP returns up to 20 verified changes and the CLI displays the first 10. The trace follows file renames and tracks a function moved between existing files when Git shows a unique matching definition removed from the source file. A move that also rewrites or renames the function may require manual inspection. The repository-wide index still provides the separate file timeline.
+
+For a Python property, `trace` starts at the getter. Use `--accessor setter` or `--accessor deleter` to trace the corresponding definition.
+
+`scan .` only builds the graph needed by `review`; `init` adds the evolution index and can configure an MCP client. `init` and `all` default to `outputs/full` inside the selected repository. Queries, timeline export, and MCP setup use the same default when you pass `--repo` from another directory. With a custom index, use `--output <directory>` when building and `--data <directory>` when querying or configuring MCP.
+
+## Read the original evidence
+
+After finding a relevant commit with `trace`, use its SHA:
+
+```sh
+repolens-brain evidence 3da9b740
+```
+
+This reads the original message from the local Git object, including the body when present. The corresponding MCP tool is `get_commit_evidence`. It works before indexing and needs no API key. It shows GitHub URLs written in the message and candidates derived from merge subjects, squash suffixes, or closing keywords. Bare numbers such as `#123` use the GitHub repository configured as `origin`. The reported source identifies how each link was found. Use it to verify the discussion independently.
+
+### Look up PR and issue descriptions
+
+Add `--github` to `repolens-brain evidence <commit-sha>` or call the MCP tool `get_github_evidence` to query GitHub by SHA. The lookup uses a `github.com` origin, retrieves the [PRs GitHub associates with the commit](https://docs.github.com/en/rest/commits/commits#list-pull-requests-associated-with-a-commit), and reads the issues named by explicit links or closing keywords in the commit message or PR descriptions.
+
+The result includes original descriptions and source URLs. Explicit links to conversation comments, inline review comments, and reviews also return the original text, author, permalink, and referring source. Each lookup returns up to five PRs, five issues, and five linked discussion entries. Unlinked discussions stay on GitHub. An empty result leaves the rationale unknown, and lookup errors are reported separately.
+
+This request sends the GitHub repository name, commit SHA, and linked issue or discussion identifiers to GitHub. Public lookups can run without a token. Set `REPOLENS_GITHUB_TOKEN` when authenticated access is needed. Ordinary `trace` and `evidence` calls stay local.
 
 ## Optional decision summaries
 
@@ -49,12 +106,24 @@ Keyword search works without an API key. Installing `.[semantic]` in the RepoLen
 
 ## Connect a coding agent
 
-For Claude Code, run `repolens-brain setup-mcp` from the indexed repository. This adds RepoLens to the [project's `.mcp.json`](https://code.claude.com/docs/en/mcp). The generated config contains machine-specific paths, so keep it local or substitute portable paths before sharing it.
+For Claude Code, run `repolens-brain init --claude` from the repository to build the indexes and register the server in one step. For a repository already indexed, `repolens-brain setup-mcp` only registers the server. Both add RepoLens to the [project's `.mcp.json`](https://code.claude.com/docs/en/mcp). The generated config contains machine-specific paths, so keep it local or substitute portable paths before sharing it.
 
-For other MCP clients, start `repolens-mcp` over stdio. Set `REPOLENS_REPO_PATH` to the repository's absolute path and `REPOLENS_DATA_DIR` to the index's absolute path. Ask the agent to call `trace_decision_chain` with the qualified ID of the function it plans to edit.
+For other MCP clients, start `repolens-mcp` over stdio. Set `REPOLENS_REPO_PATH` to the repository's absolute path. Both `ask_code` and `review_context` use `outputs/full` inside that repository by default. Set `REPOLENS_DATA_DIR` only to override this location, for example when using a custom or legacy flat index. Ask the agent to start with `review_context` using the qualified ID of the function it plans to edit. The optional `accessor` parameter selects a property getter, setter, or deleter.
+
+### Enable an automatic pre-edit warning in Claude Code
+
+Run `repolens-brain init --review-hook` in a project where you want warnings. It registers the MCP server and adds a [local PreToolUse hook](https://code.claude.com/docs/en/hooks#pretooluse) for Claude Code's `Edit` and `Write` tools. When a proposed Python edit changes a tracked function, RepoLens can point Claude to verified historical fix commits for that function. The warning gives the agent a lead to investigate. The hook reads local Git history and leaves the tool's permission decision unchanged. Shell commands and untracked functions are outside this check.
+
+Remove the RepoLens entry under `hooks.PreToolUse` in `.claude/settings.local.json` to turn off the warning.
+
+Other MCP clients can call `check_edit_history` with a Python file path and the exact old and new text. It returns local fix leads, the historical file path, line, and commit ID before the client applies the edit. When the proposed Python definition exactly matches the parsed definition before a fix, both interfaces call out the match and provide the parent commit. Use the evidence to check for a regression.
+
+## Benchmark
+
+Run the [offline Python review benchmark](benchmarks/README.md) on pinned Click and Packaging releases. It measures commit retrieval and local query time, not agent review quality.
 
 ## 中文简介
 
-RepoLens 从 Git 历史追溯 Python 函数具体在哪些提交中发生了变化，并通过 CLI 和 MCP 提供查询。初次体验只需运行上面的安装、索引和 `trace` 命令，无需 API Key。决策摘要可选开启，输出会标明提交来源和作者理由是否可查。
+改陌生函数前，先看它在哪些提交中改过、补丁具体改了什么，以及哪些调用方值得检查。运行上面的 `review` 示例即可在本地复核，无需 API Key。调用关系来自静态索引，不代表实际运行路径。详见 [Click 演示](docs/click-pager-demo.md)和[发布验收清单](docs/RELEASE-0.3.0rc1.md)。
 
-[MIT License](LICENSE)
+[Release candidate and verification checklist](docs/RELEASE-0.3.0rc1.md) · [MIT License](LICENSE)
