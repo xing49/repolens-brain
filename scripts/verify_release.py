@@ -88,13 +88,21 @@ async def check_mcp(repo, index, cwd, packet, focus):
                     check(payload == expected, "Installed CLI and stdio MCP returned different evidence")
 
 
+def require_venv_import(module_file, prefix, base_prefix):
+    environment = Path(prefix).resolve(strict=True)
+    check(not environment.samefile(base_prefix), "Expected a fresh virtual environment")
+    imported = Path(module_file).resolve(strict=True)
+    # Windows can give a temporary directory different spellings (e.g. an 8.3 alias).
+    # Compare physical ancestors, not just path strings, without accepting outside imports.
+    check(any(environment.samefile(parent) for parent in imported.parents),
+          f"RepoLens did not import from the verification environment: {imported} (expected under {environment})")
+
+
 def inner(args):
     import repolens_brain
 
     cwd = Path.cwd()
-    check(not sys.prefix == sys.base_prefix, "Expected a fresh virtual environment")
-    check(Path(repolens_brain.__file__).resolve().is_relative_to(Path(sys.prefix)),
-          "RepoLens did not import from the verification environment")
+    require_venv_import(repolens_brain.__file__, sys.prefix, sys.base_prefix)
     actual = version("repolens-brain")
     check(actual == repolens_brain.__version__ == args.version, "Distribution/runtime version mismatch")
     cli = tool("repolens-brain")

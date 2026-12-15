@@ -67,8 +67,8 @@ jobs:
           python-version: "3.12"
       - name: Install current package
         run: python -m pip install . pytest
-      - name: Test onboarding and Git history over MCP
-        run: python -m pytest tests/test_onboarding.py tests/test_history_evidence.py tests/test_timeline.py tests/test_review_context.py -q
+      - name: Test onboarding, Git history over MCP, and release path handling
+        run: python -m pytest tests/test_onboarding.py tests/test_history_evidence.py tests/test_timeline.py tests/test_review_context.py tests/test_verify_release.py -q
       - name: Export a timeline from the installed package
         run: |
           repolens-brain init --review-hook --lang python
