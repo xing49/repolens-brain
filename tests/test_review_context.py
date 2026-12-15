@@ -155,11 +155,19 @@ def test_cli_matches_real_stdio_mcp_and_prompt(project):
         server = StdioServerParameters(
             command=sys.executable, args=["-m", "repolens_brain.mcp_server"],
             cwd=str(Path(__file__).resolve().parents[1]),
-            env={"REPOLENS_REPO_PATH": str(root)},
+            env={
+                "REPOLENS_REPO_PATH": str(root),
+                "REPOLENS_SKIP_LOCAL_EMBEDDINGS": "1",
+                "REPOLENS_REMOTE_EMBEDDINGS": "0",
+            },
         )
         async with stdio_client(server) as (read, write):
             async with ClientSession(read, write, read_timeout_seconds=timedelta(seconds=30)) as client:
                 await client.initialize()
+                found = await client.call_tool("ask_code", {"query": "rate"})
+                assert not found.isError, found
+                symbols = getattr(found, "structuredContent", None) or json.loads(found.content[0].text)
+                assert "billing.rate" in [row["id"] for row in symbols["matches"]]
                 answer = await client.call_tool("review_context", {"node_id": "billing.rate"})
                 assert not answer.isError, answer
                 payload = getattr(answer, "structuredContent", None) or json.loads(answer.content[0].text)

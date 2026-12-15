@@ -30,18 +30,23 @@ mcp = FastMCP("repolens-brain")
 
 # Simple cache — one engine per data_dir
 _ENGINE: QueryEngine | None = None
-_ENGINE_KEY: tuple[str, str] | None = None
+_ENGINE_KEY: tuple[Path, Path] | None = None
+
+
+def _index_paths() -> tuple[Path, Path]:
+    """Resolve one repository/index pair for both discovery and review tools."""
+    repo = Path(os.getenv(_ENV_REPO) or Path.cwd()).resolve()
+    data = os.getenv(_ENV_DATA)
+    return repo, Path(data).resolve() if data else repo / "outputs" / "full"
 
 
 def _get_engine() -> QueryEngine:
     """Get or create the QueryEngine, cached by repo + data dir."""
     global _ENGINE, _ENGINE_KEY
-    rp = os.getenv(_ENV_REPO, str(Path.cwd()))
-    dp = os.getenv(_ENV_DATA, rp)
-    key = (rp, dp)
-    if _ENGINE is not None and _ENGINE_KEY == key:
+    key = _index_paths()
+    if _ENGINE is not None and _ENGINE_KEY == key and _ENGINE.graph is not None:
         return _ENGINE
-    _ENGINE = QueryEngine(Path(rp), Path(dp)).load_all()
+    _ENGINE = QueryEngine(*key).load_all()
     _ENGINE_KEY = key
     return _ENGINE
 
@@ -129,10 +134,9 @@ async def review_context(
     """
     from repolens_brain.core.review_context import build_review_context
 
-    repo = Path(os.getenv(_ENV_REPO, str(Path.cwd())))
-    index = os.getenv(_ENV_DATA)
+    repo, index = _index_paths()
     return await asyncio.to_thread(
-        build_review_context, repo, node_id, data_dir=Path(index) if index else None,
+        build_review_context, repo, node_id, data_dir=index,
         accessor=accessor, limit=limit, match=match,
     )
 

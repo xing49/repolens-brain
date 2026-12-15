@@ -51,7 +51,7 @@ Check `history.status` before relying on results. A partial history can still co
 
 ## Use it in another repository
 
-Run from the root of the repository you want to inspect.
+From the target repository, run `repolens-brain scan . --lang python`. From another directory, use `repolens-brain scan <repo> --lang python` and `repolens-brain review <symbol-id> --repo <repo>`. Both use `<repo>/outputs/full/code` for the graph. If you prefer not to write into the repository, pass the same absolute directory to `scan --output` and `review --data`.
 
 | Command | Use |
 | --- | --- |
@@ -108,7 +108,7 @@ Keyword search works without an API key. Installing `.[semantic]` in the RepoLen
 
 For Claude Code, run `repolens-brain init --claude` from the repository to build the indexes and register the server in one step. For a repository already indexed, `repolens-brain setup-mcp` only registers the server. Both add RepoLens to the [project's `.mcp.json`](https://code.claude.com/docs/en/mcp). The generated config contains machine-specific paths, so keep it local or substitute portable paths before sharing it.
 
-For other MCP clients, start `repolens-mcp` over stdio. Set `REPOLENS_REPO_PATH` to the repository's absolute path and `REPOLENS_DATA_DIR` to the index's absolute path. Ask the agent to start with `review_context` using the qualified ID of the function it plans to edit. The optional `accessor` parameter selects a property getter, setter, or deleter.
+For other MCP clients, start `repolens-mcp` over stdio. Set `REPOLENS_REPO_PATH` to the repository's absolute path. Both `ask_code` and `review_context` use `outputs/full` inside that repository by default. Set `REPOLENS_DATA_DIR` only to override this location, for example when using a custom or legacy flat index. Ask the agent to start with `review_context` using the qualified ID of the function it plans to edit. The optional `accessor` parameter selects a property getter, setter, or deleter.
 
 ### Enable an automatic pre-edit warning in Claude Code
 

@@ -41,6 +41,40 @@ def test_init_builds_an_index_without_writing_agent_settings_by_default(project)
     assert not (repo / ".claude").exists()
 
 
+def test_scan_then_review_from_outside_uses_target_index(project, monkeypatch):
+    repo, _, fix = project
+    caller = repo.parent / "scan-caller"
+    caller.mkdir()
+    monkeypatch.chdir(caller)
+    runner = CliRunner()
+
+    scan = runner.invoke(app, ["scan", str(repo), "--lang", "python"])
+    assert scan.exit_code == 0, scan.output
+    assert (repo / "outputs/full/code/graph.json").is_file()
+    assert not (caller / "outputs").exists()
+    result = runner.invoke(app, ["review", "service.handler", "--repo", str(repo), "--json"])
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.stdout)["changes"][0]["commit_id"] == fix
+
+
+def test_explicit_scan_output_stays_relative_to_caller(project, monkeypatch):
+    repo, _, fix = project
+    caller = repo.parent / "custom-caller"
+    caller.mkdir()
+    monkeypatch.chdir(caller)
+    runner = CliRunner()
+
+    scan = runner.invoke(app, ["scan", str(repo), "--lang", "python", "--output", "my-index"])
+    assert scan.exit_code == 0, scan.output
+    assert (caller / "my-index/graph.json").is_file()
+    assert not (repo / "outputs").exists()
+    result = runner.invoke(app, [
+        "review", "service.handler", "--repo", str(repo), "--data", "my-index", "--json",
+    ])
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.stdout)["changes"][0]["commit_id"] == fix
+
+
 def test_repo_flag_finds_the_target_index_from_another_directory(project, monkeypatch):
     repo, _, fix = project
     elsewhere = repo / "nested"

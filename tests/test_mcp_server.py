@@ -61,6 +61,18 @@ class TestAskCode:
         assert mcp.ask_why("Irrelevant")["matches"] == []
         assert QueryEngine(Path("."), tmp_path / "missing" / "index").load_all().graph is None
 
+    def test_index_created_after_empty_lookup(self, tmp_path, monkeypatch, indexed_memory_repo):
+        source, index, _ = indexed_memory_repo
+        data = tmp_path / "late-index"
+        monkeypatch.setenv("REPOLENS_REPO_PATH", str(source))
+        monkeypatch.setenv("REPOLENS_DATA_DIR", str(data))
+        monkeypatch.setenv("REPOLENS_SKIP_LOCAL_EMBEDDINGS", "1")
+        monkeypatch.setenv("REPOLENS_REMOTE_EMBEDDINGS", "0")
+        assert "error" in mcp.ask_code("parser")
+        data.mkdir()
+        (data / "graph.json").write_bytes((index / "code/graph.json").read_bytes())
+        assert mcp.ask_code("parser")["total_matches"] > 0
+
     def test_finds_by_name(self, code_env):
         result = mcp.ask_code("parser")
         assert "error" not in result

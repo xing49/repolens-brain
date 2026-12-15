@@ -46,7 +46,9 @@ def _check_path(repo_path: str, require_git: bool = False) -> Path:
 @app.command()
 def scan(
     repo_path: str = typer.Argument(..., help="Path to the repository to scan"),
-    output: str = typer.Option(f"{DEFAULT_INDEX}/code", "--output", "-o", help="Output directory"),
+    output: Optional[Path] = typer.Option(
+        None, "--output", "-o", help="Graph directory (default: outputs/full/code in the scanned repository)",
+    ),
     lang: str = typer.Option("auto", "--lang", "-l", help="Language to parse (auto, python, javascript, typescript, tsx, go, rust, c, cpp)"),
     incremental: bool = typer.Option(False, "--incremental", "-i", help="Only re-parse files changed since last scan"),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Show debug logs"),
@@ -70,7 +72,10 @@ def scan(
     mode = " [dim](incremental)[/dim]" if incremental else ""
     console.print(f"[bold]Scanning:[/bold] {repo}  [dim](lang: {lang})[/dim]{mode}")
 
-    pipeline = ScanPipeline(repo, Path(output), language=None if lang == "auto" else lang)
+    # An explicit --output remains relative to the invoking directory, like --data.
+    if output is None:
+        output = repo / DEFAULT_INDEX / "code"
+    pipeline = ScanPipeline(repo, output, language=None if lang == "auto" else lang)
     stats = pipeline.run(incremental=incremental)
 
     console.print()
