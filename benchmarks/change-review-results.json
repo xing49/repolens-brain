@@ -1,0 +1,66 @@
+{
+  "run_utc": "2026-12-14T15:43:28+00:00",
+  "scope": "Fixed evidence checks, with case-specific selectors and expected evidence sources.",
+  "results": [
+    {
+      "id": "click-bash-warning",
+      "repo": "pallets/click",
+      "revision": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+      "commit": "d9db70cabdc9cb10cd5584464b8adb9a24545b92",
+      "result": "github_issue",
+      "source_url": "https://github.com/pallets/click/issues/2574",
+      "native_query_ms": 1797.58,
+      "mcp_query_ms": 2698.51
+    },
+    {
+      "id": "click-pager-close",
+      "repo": "pallets/click",
+      "revision": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+      "commit": "e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a",
+      "result": "unknown_in_commit",
+      "source_url": null,
+      "native_query_ms": 85.98,
+      "mcp_query_ms": 642.97
+    },
+    {
+      "id": "click-incomplete-argument",
+      "repo": "pallets/click",
+      "revision": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+      "commit": "e79c2b47aa5b456e6c70f980ecf0f883447eb340",
+      "result": "commit_body",
+      "source_url": null,
+      "native_query_ms": 87.83,
+      "mcp_query_ms": 471.41
+    },
+    {
+      "id": "packaging-prerelease-bounds",
+      "repo": "pypa/packaging",
+      "revision": "d8e3b31b734926ebbcaff654279f6855a73e052f",
+      "commit": "cf2cbe2aec28f87c6228a6fb136c27931c9af407",
+      "result": "github_issue",
+      "source_url": "https://github.com/pypa/packaging/issues/788",
+      "native_query_ms": 1910.53,
+      "mcp_query_ms": 3382.7
+    },
+    {
+      "id": "packaging-epoch-padding",
+      "repo": "pypa/packaging",
+      "revision": "d8e3b31b734926ebbcaff654279f6855a73e052f",
+      "commit": "c52d2b30465ace6d11f54c01b6ea30419a94b5ef",
+      "result": "commit_body",
+      "source_url": null,
+      "native_query_ms": 68.37,
+      "mcp_query_ms": 528.36
+    },
+    {
+      "id": "packaging-version-docstring",
+      "repo": "pypa/packaging",
+      "revision": "d8e3b31b734926ebbcaff654279f6855a73e052f",
+      "commit": "bb61b7bcbc429b49e6659a8b6c2966b6ebd046b6",
+      "result": "unknown_in_commit",
+      "source_url": null,
+      "native_query_ms": 62.39,
+      "mcp_query_ms": 430.78
+    }
+  ]
+}

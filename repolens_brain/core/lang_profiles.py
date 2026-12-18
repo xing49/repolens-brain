@@ -173,41 +173,18 @@ def _py_extract_imports(node) -> List[Tuple[str, str]]:
     """Extract imports from Python import_statement / import_from_statement."""
     entries: List[Tuple[str, str]] = []
 
-    def _named_children(n):
-        return [c for c in n.children if c.is_named]
-
-    if node.type == "import_statement":
-        for child in _named_children(node):
-            if child.type == "dotted_name":
-                mod = child.text.decode("utf-8")
-                entries.append((mod, mod))
-            elif child.type == "aliased_import":
-                parts = _named_children(child)
-                if parts:
-                    mod = parts[0].text.decode("utf-8")
-                    alias = parts[-1].text.decode("utf-8") if len(parts) >= 2 else mod
-                    entries.append((alias, mod))
-
-    elif node.type == "import_from_statement":
-        module_name = ""
-        for child in _named_children(node):
-            if child.type == "dotted_name" and not module_name:
-                module_name = child.text.decode("utf-8")
-                break
-
-        for child in _named_children(node):
-            if child.type == "dotted_name":
-                name = child.text.decode("utf-8")
-                # Skip the module name (first dotted_name)
-                if name == module_name:
-                    continue
-                entries.append((name, f"{module_name}.{name}"))
-            elif child.type == "aliased_import":
-                parts = _named_children(child)
-                if parts:
-                    name = parts[0].text.decode("utf-8")
-                    alias = parts[-1].text.decode("utf-8") if len(parts) >= 2 else name
-                    entries.append((alias, f"{module_name}.{name}"))
+    module = node.child_by_field_name("module_name")
+    prefix = module.text.decode("utf-8") if module else ""
+    if prefix and not prefix.endswith("."):
+        prefix += "."
+    # The grammar separates the module from the imported names, even in
+    # "from .helper import helper" and "from .. import helper".
+    for item in node.children_by_field_name("name"):
+        alias = item.child_by_field_name("alias")
+        name_node = item.child_by_field_name("name") or item
+        name = name_node.text.decode("utf-8")
+        local = alias.text.decode("utf-8") if alias else name
+        entries.append((local, prefix + name))
 
     return entries
 

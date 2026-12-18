@@ -15,6 +15,8 @@ repolens-brain scan . --lang python --output ../click-pager-index
 repolens-brain review src.click._termui_impl._tempfilepager --data ../click-pager-index
 ```
 
+With the newer local build, add `--paths` to show both calls at lines 374 and 379 and their guard conditions. Add `--check-line 462` to highlight the actual close. The [isolated line traces](../benchmarks/review-paths.md) include one test that bypasses that line and one that reaches it.
+
 ### Read what the packet establishes
 
 - **The function changed.** Look for [`e892389f`](https://github.com/pallets/click/commit/e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a) in the packet. The diff removes `if WIN` and leaves `os.close(fd)` in the `finally` block. Re-adding that guard would skip this close on the non-Windows helper path. The commit subject describes the change; the author did not record why. Verify the original independently:

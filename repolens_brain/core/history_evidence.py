@@ -42,9 +42,8 @@ def _functions(commit, path: str) -> dict[tuple[str, str | None], Definition]:
     return python_definitions(blob.data_stream.read())
 
 
-def python_definitions(source: bytes | str) -> dict[tuple[str, str | None], Definition]:
+def python_function_nodes(tree: ast.Module) -> dict[tuple[str, str | None], ast.FunctionDef | ast.AsyncFunctionDef]:
     """Find unambiguous Python definitions keyed by name and accessor."""
-    tree = ast.parse(source)
     definitions = {}
     ambiguous = set()
 
@@ -55,17 +54,25 @@ def python_definitions(source: bytes | str) -> dict[tuple[str, str | None], Defi
                 key = (scope, _accessor(node))
                 if key in definitions:
                     ambiguous.add(key)
-                definitions[key] = Definition(
-                    ast.dump(node),
-                    min([node.lineno, *(decorator.lineno for decorator in node.decorator_list)]),
-                    node.lineno,
-                    node.end_lineno,
-                )
+                definitions[key] = node
         for child in ast.iter_child_nodes(node):
             visit(child, scope)
 
     visit(tree, "")
     return {key: definition for key, definition in definitions.items() if key not in ambiguous}
+
+
+def python_definitions(source: bytes | str) -> dict[tuple[str, str | None], Definition]:
+    """Use the same scope and property rules for Git history and source previews."""
+    return {
+        key: Definition(
+            ast.dump(node),
+            min([node.lineno, *(decorator.lineno for decorator in node.decorator_list)]),
+            node.lineno,
+            node.end_lineno,
+        )
+        for key, node in python_function_nodes(ast.parse(source)).items()
+    }
 
 
 def changed_python_functions(repo: Repo, sha: str, path: str) -> dict[tuple[str, str | None], dict]:
@@ -151,7 +158,7 @@ def _moved_from(commit, parent, path: str, key: tuple[str, str | None], definiti
 def trace_python_function(
     repo_path, path: str, node_id: str, accessor: str | None, limit: int = 20,
     *, include_patch: bool = False, include_commit_message: bool = False,
-    proposed_syntax: str | None = None,
+    proposed_syntax: str | None = None, include_revision: bool = False,
 ):
     """Trace a committed function on demand, independent of the repository index."""
     result = {"status": "complete", "accessor": accessor, "limit": limit, "has_more": False}
@@ -159,6 +166,8 @@ def trace_python_function(
     try:
         with Repo(repo_path) as repo:
             head = repo.head.commit
+            if include_revision:
+                result["revision"] = head.hexsha
             module = ".".join(PurePosixPath(path).with_suffix("").parts) + "."
             name = node_id.removeprefix(module)
             definitions = _functions(head, path)

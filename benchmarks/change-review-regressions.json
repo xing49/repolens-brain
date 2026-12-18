@@ -1,0 +1,68 @@
+{
+  "cases": [
+    {
+      "id": "click-bash-warning",
+      "commit": "d9db70cabdc9cb10cd5584464b8adb9a24545b92",
+      "before": {
+        "generated": false,
+        "warned": false
+      },
+      "after": {
+        "generated": true,
+        "warned": true
+      }
+    },
+    {
+      "id": "click-pager-close",
+      "commit": "e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a",
+      "before": {
+        "closed_on_non_windows": false
+      },
+      "after": {
+        "closed_on_non_windows": true
+      }
+    },
+    {
+      "id": "click-incomplete-argument",
+      "commit": "e79c2b47aa5b456e6c70f980ecf0f883447eb340",
+      "before": {
+        "still_incomplete_with_default": false
+      },
+      "after": {
+        "still_incomplete_with_default": true
+      }
+    },
+    {
+      "id": "packaging-prerelease-bounds",
+      "commit": "cf2cbe2aec28f87c6228a6fb136c27931c9af407",
+      "before": {
+        "includes_earlier_prerelease": false
+      },
+      "after": {
+        "includes_earlier_prerelease": true
+      }
+    },
+    {
+      "id": "packaging-epoch-padding",
+      "commit": "c52d2b30465ace6d11f54c01b6ea30419a94b5ef",
+      "before": {
+        "matches_epoch_prefix": false
+      },
+      "after": {
+        "matches_epoch_prefix": true
+      }
+    },
+    {
+      "id": "packaging-version-docstring",
+      "commit": "bb61b7bcbc429b49e6659a8b6c2966b6ebd046b6",
+      "before": {
+        "string": "1.0a5",
+        "uses_correct_spelling": false
+      },
+      "after": {
+        "string": "1.0a5",
+        "uses_correct_spelling": true
+      }
+    }
+  ]
+}

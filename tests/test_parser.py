@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from repolens_brain.core.parser import ASTParser
+from repolens_brain.core.symbol_resolver import SymbolResolver
 from tests.conftest import require_js, require_ts, require_go, require_c, require_cpp, require_rust
 
 
@@ -81,9 +82,73 @@ class TestParseImportModule:
         _, edges = parser.parse_directory(import_module)
         calls = {(e.from_node.rsplit(".", 1)[-1], e.to_node)
                  for e in edges if e.type == "CALLS"}
-        # process should call helper (resolved to utils.helper)
-        sources = {src for src, _ in calls}
-        assert "process" in sources
+        assert ("process", "utils.helper") in calls
+        assert ("process", "utils.format_result") in calls
+
+
+def resolved_calls(root):
+    nodes, edges = ASTParser().parse_directory(root)
+    resolved = SymbolResolver().build_index(nodes).resolve_edges(edges)
+    return {(edge.from_node, edge.to_node) for edge in resolved if edge.type == "CALLS"}
+
+
+def test_forward_reference_and_nested_bindings(tmp_path):
+    (tmp_path / "other.py").write_text("def helper(): pass\n")
+    (tmp_path / "main.py").write_text(
+        "def run(): return helper()\n"
+        "def outer():\n"
+        "    def nested(): return helper()\n"
+        "    def helper(): pass\n"
+        "def helper(): pass\n"
+        "def local():\n"
+        "    from other import helper\n"
+        "    return helper()\n"
+        "def later(): return helper()\n"
+    )
+    assert resolved_calls(tmp_path) == {
+        ("main.run", "main.helper"), ("main.outer.nested", "main.outer.helper"),
+        ("main.local", "other.helper"), ("main.later", "main.helper"),
+    }
+
+
+def test_conditional_import_and_fallback_are_both_candidates(tmp_path):
+    (tmp_path / "platform_impl.py").write_text("def stream(): pass\n")
+    (tmp_path / "compat.py").write_text(
+        "def read(): return stream()\n"
+        "if WINDOWS:\n"
+        "    from platform_impl import stream\n"
+        "else:\n"
+        "    def stream(): pass\n"
+    )
+    assert resolved_calls(tmp_path) == {
+        ("compat.read", "compat.stream"), ("compat.read", "platform_impl.stream"),
+    }
+
+
+def test_relative_imports_follow_the_package(tmp_path):
+    expected = set()
+    for name in ("alpha", "beta"):
+        package = tmp_path / name
+        (package / "sub").mkdir(parents=True)
+        (package / "helper.py").write_text("def helper(): pass\n")
+        (package / "main.py").write_text("from .helper import helper\ndef run(): helper()\n")
+        (package / "sub" / "inner.py").write_text(
+            "from ..helper import helper as alias\nfrom .. import helper as mod\n"
+            "def first(): alias()\ndef second(): mod.helper()\n"
+        )
+        for caller in ("main.run", "sub.inner.first", "sub.inner.second"):
+            expected.add((f"{name}.{caller}", f"{name}.helper.helper"))
+    assert resolved_calls(tmp_path) == expected
+
+
+def test_same_name_import_and_ambiguous_bare_call(tmp_path):
+    (tmp_path / "helper.py").write_text("def helper(): pass\n")
+    (tmp_path / "other.py").write_text("def helper(): pass\n")
+    (tmp_path / "main.py").write_text("from helper import helper\ndef run(): helper()\n")
+    (tmp_path / "unknown.py").write_text("def run(): helper()\n")
+    assert resolved_calls(tmp_path) == {
+        ("main.run", "helper.helper"), ("unknown.run", "external:helper"),
+    }
 
 
 class TestParseEdgeCases:

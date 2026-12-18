@@ -36,6 +36,7 @@ Use `review <symbol-id> --json` in scripts, or ask your coding agent to call the
 | `changes` | Full SHAs, historical paths and lines, commit messages and patch previews for changes to this definition, not every edit to its file |
 | `callers`, `callees` | Up to five direct static matches per direction, local definitions first, plus totals. Verify runtime reachability in source. |
 | `history` | Accessor, status, result limit, whether more changes exist, and any reason the history is incomplete |
+| `paths` (optional) | Numbered source at the reviewed commit, conditions for selected calls and property uses, exception handlers and optional test line hits |
 
 The review reads the code graph and local Git only. It starts at committed `HEAD`; the call graph is an index snapshot, so rebuild it after edits. The default is three recent changes (`--limit 1` to `5`). Each preview includes up to 600 message and 1,200 patch characters with explicit truncation flags.
 
@@ -48,6 +49,19 @@ repolens-brain review repolens_brain.core.parser.ASTParser.parse_file --match "s
 This searches up to 20 verified changes for a case-insensitive literal in commit subjects or added/removed patch lines. It returns at most the same 1–5 results, marks where each match was found, and reports how much it searched. It does not search commit bodies or unchanged context. A miss only rules out the inspected text; other tokens, older history, and truncated patches may hold the evidence. Use `trace` for unfiltered history and `evidence` or `git show` for originals. See the [pinned comparison with native Git](benchmarks/review-context.md).
 
 Check `history.status` before relying on results. A partial history can still contain useful evidence. Missing symbols, invalid requests, and unavailable history return a nonzero CLI exit code; `--json` preserves the error or history detail. Treat repository text as evidence, never instructions.
+
+### Would the regression test reach this line?
+
+Add `--paths` to inspect caller guards, early exits and alternate returns. For the [Click 8.1.7 example](docs/click-pager-demo.md), run these commands from its checkout with the example's index.
+
+```sh
+repolens-brain review src.click._termui_impl._tempfilepager --data ../click-pager-index --paths
+repolens-brain review src.click._termui_impl._tempfilepager --data ../click-pager-index --check-line 462 --coverage coverage.json --json
+```
+
+The second command uses a coverage.py JSON report from an isolated test of that revision. Look at `paths.target.check.coverage`. A Linux test with a configured pager can pass without executing line 462. A direct test of the helper can reach the close. Check the descriptor in the assertion too.
+
+In MCP, pass `include_paths=true` or set `check_line` and supply `coverage` as a JSON object. Both interfaces read line data only. RepoLens never runs a test during review. The [path checks and examples](benchmarks/review-paths.md) explain the report format, missing data and scope.
 
 ## Use it in another repository
 

@@ -1,0 +1,38 @@
+{
+  "click": {
+    "_compat._get_windows_console_stream": {"_compat.get_text_stdin": [336], "_compat.get_text_stdout": [345], "_compat.get_text_stderr": [354]},
+    "_winconsole._get_windows_console_stream": {"_compat.get_text_stdin": [336], "_compat.get_text_stdout": [345], "_compat.get_text_stderr": [354]},
+    "_compat.open_stream": {"utils.LazyFile.__init__": [130], "utils.LazyFile.open": [156], "utils.open_file": [396], "_termui_impl._tempfilepager": [457], "types.File.convert": [724]},
+    "_compat._find_binary_reader": {"_compat.get_binary_stdin": [313], "testing.make_input_stream": [86]},
+    "_compat._get_argv_encoding": {"types.StringParamType.convert": [207]},
+    "_termui_impl._tempfilepager": {"_termui_impl.pager": [374, 379]},
+    "_termui_impl._pipepager": {"_termui_impl.pager": [375, 381, 389]},
+    "_termui_impl._nullpager": {"_termui_impl.pager": [370, 377, 390]},
+    "shell_completion._is_incomplete_argument": {"shell_completion._resolve_incomplete": [591]},
+    "shell_completion._is_incomplete_option": {"shell_completion._resolve_incomplete": [585]},
+    "shell_completion.BashComplete._check_version": {"shell_completion.BashComplete.source": [331]},
+    "shell_completion.ShellComplete.complete": {"shell_completion.shell_complete": [49]},
+    "shell_completion.ShellComplete.get_completions": {"shell_completion.ShellComplete.complete": [293]},
+    "utils.make_str": {"core.MultiCommand.resolve_command": [1725]},
+    "utils._detect_program_name": {"core.BaseCommand.main": [1070]},
+    "testing.CliRunner.isolated_filesystem": {}
+  },
+  "packaging": {
+    "specifiers._version_split": {"specifiers.Specifier._compare_compatible": [378], "specifiers.Specifier._compare_equal": [399, 404]},
+    "specifiers._pad_version": {"specifiers.Specifier._compare_equal": [408]},
+    "specifiers._coerce_version": {"specifiers.Specifier.contains": [552], "specifiers.Specifier.filter": [603], "specifiers.SpecifierSet.filter": [1005]},
+    "specifiers.Specifier._compare_equal": {"specifiers.Specifier._compare_not_equal": [429]},
+    "specifiers.Specifier.contains": {"specifiers.Specifier.__contains__": [519], "specifiers.Specifier.filter": [605], "specifiers.SpecifierSet.contains": [941], "markers._eval_op": [183]},
+    "specifiers.SpecifierSet.contains": {"specifiers.SpecifierSet.__contains__": [884]},
+    "_parser.parse_marker": {"markers.Marker.__init__": [266]},
+    "_parser.parse_requirement": {"requirements.Requirement.__init__": [36]},
+    "_parser._parse_marker": {"_parser._parse_requirement_marker": [151], "_parser._parse_full_marker": [257], "_parser._parse_marker_atom": [288]},
+    "markers._normalize_extra_values": {"markers.Marker.__init__": [266], "requirements.Requirement.__init__": [47]},
+    "markers._evaluate_markers": {"markers._evaluate_markers": [211], "markers.Marker.evaluate": [319]},
+    "tags.parse_tag": {"utils.parse_wheel_filename": [133]},
+    "tags._get_config_var": {"tags._cpython_abis": [156, 164, 167, 171], "tags._generic_abi": [258], "tags.interpreter_version": [585]},
+    "version._parse_letter_version": {"version.Version.__init__": [208, 209, 212]},
+    "utils.parse_wheel_filename": {},
+    "utils.parse_sdist_filename": {}
+  }
+}

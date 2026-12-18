@@ -4,6 +4,7 @@ from pathlib import Path
 
 from repolens_brain.core.history_evidence import ACCESSORS, trace_python_function
 from repolens_brain.core.query_engine import QueryEngine
+from repolens_brain.core.review_paths import review_paths
 
 
 MAX_NEIGHBORS = 5
@@ -69,12 +70,16 @@ def _matching_fields(change: dict, needle: str) -> list[str]:
 def build_review_context(
     repo: Path, node_id: str, *, data_dir: Path | None = None,
     accessor: str | None = None, limit: int = 3, match: str | None = None,
+    include_paths: bool = False, coverage: dict | None = None, check_line: int | None = None,
 ) -> dict:
     """Return verified function changes, original evidence and indexed call neighbors."""
     if not 1 <= limit <= 5:
         return {"error": "Choose a limit from 1 to 5."}
     if accessor is not None and accessor not in ACCESSORS:
         return {"error": "Use getter, setter, or deleter with a Python property."}
+    if check_line is not None and (type(check_line) is not int or check_line < 1):
+        return {"error": "Use a positive line number at Git HEAD."}
+    include_paths = include_paths or coverage is not None or check_line is not None
 
     if match is not None:
         match = match.strip()
@@ -99,7 +104,7 @@ def build_review_context(
 
     changes, history = trace_python_function(
         repo, path, node_id, accessor, limit=FOCUS_SCAN_LIMIT if match else limit,
-        include_patch=True, include_commit_message=True,
+        include_patch=True, include_commit_message=True, include_revision=include_paths,
     )
     focus = None
     if match:
@@ -125,7 +130,7 @@ def build_review_context(
         ]
     else:
         rows = [_candidate(change) for change in changes]
-    return {
+    packet = {
         "node": {"id": node_id, "file": path},
         "scope": SCOPE,
         "history": history,
@@ -134,3 +139,11 @@ def build_review_context(
         "changes": rows,
         **({"focus": focus} if focus else {}),
     }
+    if include_paths:
+        try:
+            packet["paths"] = review_paths(
+                repo, path, node_id, history, packet["callers"], coverage, check_line,
+            )
+        except ValueError as error:
+            return {"error": str(error)}
+    return packet

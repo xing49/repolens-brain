@@ -512,6 +512,48 @@ def _print_evidence_text(text: str) -> None:
     typer.echo(safe_text, nl=not safe_text.endswith("\n"))
 
 
+def _print_review_paths(paths: dict):
+    _print_evidence_text(f"\nSource paths ({paths['status']})")
+    if paths["status"] == "unavailable":
+        _print_evidence_text(paths["detail"])
+        return
+    _print_evidence_text(f"Git {paths['revision']}\n{paths['scope']}")
+    if paths.get("coverage_scope"):
+        _print_evidence_text(paths["coverage_scope"])
+    for row in [paths["target"], *paths["uses"]]:
+        kind = paths["kind"] if "sites" in row else "target"
+        _print_evidence_text(f"\n{kind} {row['id']}  ({row['file']}:{row['line']})")
+        for op in row.get("operations", []):
+            handlers = ", ".join(map(str, op["handlers"])) or "none"
+            cleanup = ", ".join(map(str, op["cleanup"])) or "none"
+            _print_evidence_text(
+                f"  L{op['line']} {op['operation']}  (except: {handlers}, finally body: {cleanup})"
+            )
+        if row.get("operations_truncated"):
+            _print_evidence_text("  [Operation preview truncated]")
+        for site in ([row["check"]] if "check" in row else row.get("sites", [])):
+            label = "Check" if "check" in row else "Site"
+            _print_evidence_text(f"  {label} L{site['line']}")
+            for guard in site.get("guards", []):
+                suffix = "..." if guard.get("truncated") else ""
+                _print_evidence_text(f"    L{guard['line']} {guard['condition']}{suffix} -> {guard['when']}")
+            if site.get("guards_truncated"):
+                _print_evidence_text("    [Earlier guards omitted]")
+        if row.get("total_sites", 0) > len(row.get("sites", [])):
+            _print_evidence_text("  [More sites omitted]")
+        for line in row["lines"]:
+            marker = ">" if line["line"] == row.get("check", {}).get("line") else " "
+            status = f" [{line['coverage']}]" if "coverage" in line else ""
+            suffix = "..." if line.get("truncated") else ""
+            _print_evidence_text(f"{marker}{line['line']:5}{status}  {line['text']}{suffix}")
+        if row["truncated"]:
+            _print_evidence_text("  [Source preview truncated]")
+    for name in paths["unresolved"]:
+        _print_evidence_text(f"  Unresolved site: {name}")
+    if paths["omitted_uses"]:
+        _print_evidence_text(f"  Additional uses omitted: {paths['omitted_uses']}")
+
+
 @app.command()
 def review(
     node_id: str = typer.Argument(..., help="Fully qualified Python function or method ID"),
@@ -521,12 +563,26 @@ def review(
     limit: int = typer.Option(3, "--limit", "-n", help="Recent function changes (1-5)"),
     as_json: bool = typer.Option(False, "--json", help="Emit one machine-readable JSON object"),
     match: Optional[str] = typer.Option(None, "--match", help="Find a literal in Git subjects or changed lines"),
+    include_paths: bool = typer.Option(False, "--paths", help="Inspect HEAD guards, exits and fallbacks"),
+    coverage_file: Optional[Path] = typer.Option(None, "--coverage", help="Coverage JSON from an isolated test"),
+    check_line: Optional[int] = typer.Option(None, "--check-line", help="Highlight a target body line at HEAD"),
 ):
     """Review a Python function's Git evidence and static callers, entirely locally."""
     from repolens_brain.core.review_context import build_review_context
 
+    coverage = None
+    if coverage_file is not None:
+        try:
+            coverage = json.loads(coverage_file.read_text(encoding="utf-8-sig"))
+            if not isinstance(coverage, dict):
+                raise ValueError
+        except (OSError, ValueError, RecursionError):
+            message = "Cannot read coverage JSON. Supply a valid coverage report."
+            typer.echo(json.dumps({"error": message}) if as_json else message)
+            raise typer.Exit(code=1)
     packet = build_review_context(
         repo_path, node_id, data_dir=data_dir, accessor=accessor, limit=limit, match=match,
+        include_paths=include_paths, coverage=coverage, check_line=check_line,
     )
     if as_json:
         typer.echo(json.dumps(packet))
@@ -544,6 +600,8 @@ def review(
             _print_evidence_text(f"\nStatic {label} ({len(rows)}/{group['total']})")
             for row in rows:
                 _print_evidence_text(f"  {row['id']}  ({row['file'] or 'unresolved'})")
+        if paths := packet.get("paths"):
+            _print_review_paths(paths)
         role = f" ({history['accessor']})" if history["accessor"] else ""
         _print_evidence_text(f"\nGit changes{role}: {history['status']}")
         if history.get("detail"):
