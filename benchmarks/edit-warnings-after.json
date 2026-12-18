@@ -1,0 +1,214 @@
+{
+  "counts": {
+    "rollbacks": 5,
+    "exact_targets": 5,
+    "controls": 13,
+    "controls_alerted": 0
+  },
+  "cases": [
+    {
+      "id": "click-bash-warning",
+      "edit": "restore",
+      "expected_rollback": true,
+      "target": "d9db70cabdc9cb10cd5584464b8adb9a24545b92",
+      "exact_target": true,
+      "alerts": [
+        {
+          "path": "src/click/shell_completion.py",
+          "node_id": "src.click.shell_completion.BashComplete._check_version",
+          "accessor": null,
+          "commit_id": "d9db70cabdc9cb10cd5584464b8adb9a24545b92",
+          "historical_path": "src/click/shell_completion.py",
+          "historical_line": 305,
+          "match": "restores_pre_fix_definition",
+          "risk": "high",
+          "before_commit_id": "22b9b1ce7945518fa7838321d991f5e766bceb32"
+        }
+      ]
+    },
+    {
+      "id": "click-bash-warning",
+      "edit": "pass",
+      "expected_rollback": false,
+      "target": "d9db70cabdc9cb10cd5584464b8adb9a24545b92",
+      "exact_target": false,
+      "alerts": []
+    },
+    {
+      "id": "click-bash-warning",
+      "edit": "unrelated",
+      "expected_rollback": false,
+      "target": "d9db70cabdc9cb10cd5584464b8adb9a24545b92",
+      "exact_target": false,
+      "alerts": []
+    },
+    {
+      "id": "click-pager-close",
+      "edit": "restore",
+      "expected_rollback": true,
+      "target": "e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a",
+      "exact_target": true,
+      "alerts": [
+        {
+          "path": "src/click/_termui_impl.py",
+          "node_id": "src.click._termui_impl._tempfilepager",
+          "accessor": null,
+          "commit_id": "e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a",
+          "historical_path": "src/click/_termui_impl.py",
+          "historical_line": 423,
+          "match": "restores_previous_definition",
+          "risk": "high",
+          "before_commit_id": "9f620f7207704ec5f33cc52c22b9ea6402ca5a63"
+        }
+      ]
+    },
+    {
+      "id": "click-pager-close",
+      "edit": "pass",
+      "expected_rollback": false,
+      "target": "e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a",
+      "exact_target": false,
+      "alerts": []
+    },
+    {
+      "id": "click-pager-close",
+      "edit": "unrelated",
+      "expected_rollback": false,
+      "target": "e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a",
+      "exact_target": false,
+      "alerts": []
+    },
+    {
+      "id": "click-incomplete-argument",
+      "edit": "restore",
+      "expected_rollback": true,
+      "target": "e79c2b47aa5b456e6c70f980ecf0f883447eb340",
+      "exact_target": true,
+      "alerts": [
+        {
+          "path": "src/click/shell_completion.py",
+          "node_id": "src.click.shell_completion._is_incomplete_argument",
+          "accessor": null,
+          "commit_id": "e79c2b47aa5b456e6c70f980ecf0f883447eb340",
+          "historical_path": "src/click/shell_completion.py",
+          "historical_line": 399,
+          "match": "restores_previous_definition",
+          "risk": "high",
+          "before_commit_id": "94cc293e1bc6899cead8f8051375969a41658cf3"
+        }
+      ]
+    },
+    {
+      "id": "click-incomplete-argument",
+      "edit": "pass",
+      "expected_rollback": false,
+      "target": "e79c2b47aa5b456e6c70f980ecf0f883447eb340",
+      "exact_target": false,
+      "alerts": []
+    },
+    {
+      "id": "click-incomplete-argument",
+      "edit": "unrelated",
+      "expected_rollback": false,
+      "target": "e79c2b47aa5b456e6c70f980ecf0f883447eb340",
+      "exact_target": false,
+      "alerts": []
+    },
+    {
+      "id": "packaging-prerelease-bounds",
+      "edit": "restore",
+      "expected_rollback": true,
+      "target": "cf2cbe2aec28f87c6228a6fb136c27931c9af407",
+      "exact_target": true,
+      "alerts": [
+        {
+          "path": "src/packaging/specifiers.py",
+          "node_id": "src.packaging.specifiers.Specifier.prereleases",
+          "accessor": "getter",
+          "commit_id": "cf2cbe2aec28f87c6228a6fb136c27931c9af407",
+          "historical_path": "src/packaging/specifiers.py",
+          "historical_line": 249,
+          "match": "restores_pre_fix_definition",
+          "risk": "high",
+          "before_commit_id": "a716c52b5f3ca9b4a512f538b80ced8ee01b2775"
+        }
+      ]
+    },
+    {
+      "id": "packaging-prerelease-bounds",
+      "edit": "pass",
+      "expected_rollback": false,
+      "target": "cf2cbe2aec28f87c6228a6fb136c27931c9af407",
+      "exact_target": false,
+      "alerts": []
+    },
+    {
+      "id": "packaging-prerelease-bounds",
+      "edit": "unrelated",
+      "expected_rollback": false,
+      "target": "cf2cbe2aec28f87c6228a6fb136c27931c9af407",
+      "exact_target": false,
+      "alerts": []
+    },
+    {
+      "id": "packaging-epoch-padding",
+      "edit": "restore",
+      "expected_rollback": true,
+      "target": "c52d2b30465ace6d11f54c01b6ea30419a94b5ef",
+      "exact_target": true,
+      "alerts": [
+        {
+          "path": "src/packaging/specifiers.py",
+          "node_id": "src.packaging.specifiers._version_split",
+          "accessor": null,
+          "commit_id": "c52d2b30465ace6d11f54c01b6ea30419a94b5ef",
+          "historical_path": "src/packaging/specifiers.py",
+          "historical_line": 646,
+          "match": "restores_pre_fix_definition",
+          "risk": "high",
+          "before_commit_id": "cc0c65cb43537491ba468da1ba9b9f49c932d9eb"
+        }
+      ]
+    },
+    {
+      "id": "packaging-epoch-padding",
+      "edit": "pass",
+      "expected_rollback": false,
+      "target": "c52d2b30465ace6d11f54c01b6ea30419a94b5ef",
+      "exact_target": false,
+      "alerts": []
+    },
+    {
+      "id": "packaging-epoch-padding",
+      "edit": "unrelated",
+      "expected_rollback": false,
+      "target": "c52d2b30465ace6d11f54c01b6ea30419a94b5ef",
+      "exact_target": false,
+      "alerts": []
+    },
+    {
+      "id": "packaging-version-docstring",
+      "edit": "restore",
+      "expected_rollback": false,
+      "target": "bb61b7bcbc429b49e6659a8b6c2966b6ebd046b6",
+      "exact_target": false,
+      "alerts": []
+    },
+    {
+      "id": "packaging-version-docstring",
+      "edit": "pass",
+      "expected_rollback": false,
+      "target": "bb61b7bcbc429b49e6659a8b6c2966b6ebd046b6",
+      "exact_target": false,
+      "alerts": []
+    },
+    {
+      "id": "packaging-version-docstring",
+      "edit": "unrelated",
+      "expected_rollback": false,
+      "target": "bb61b7bcbc429b49e6659a8b6c2966b6ebd046b6",
+      "exact_target": false,
+      "alerts": []
+    }
+  ]
+}

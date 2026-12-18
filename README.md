@@ -126,11 +126,19 @@ For other MCP clients, start `repolens-mcp` over stdio. Set `REPOLENS_REPO_PATH`
 
 ### Enable an automatic pre-edit warning in Claude Code
 
-Run `repolens-brain init --review-hook` in a project where you want warnings. It registers the MCP server and adds a [local PreToolUse hook](https://code.claude.com/docs/en/hooks#pretooluse) for Claude Code's `Edit` and `Write` tools. When a proposed Python edit changes a tracked function, RepoLens can point Claude to verified historical fix commits for that function. The warning gives the agent a lead to investigate. The hook reads local Git history and leaves the tool's permission decision unchanged. Shell commands and untracked functions are outside this check.
+Run `repolens-brain init --review-hook` in a project where you want warnings. It registers the MCP server and adds a [local PreToolUse hook](https://code.claude.com/docs/en/hooks#pretooluse) for Claude Code's `Edit` and `Write` tools. The hook reads local Git and leaves the tool's permission decision unchanged.
+
+| Risk | Evidence | Default behavior |
+| --- | --- | --- |
+| High | The proposed Python definition restores a commit's parent after ignoring docstrings, formatting and `pass`. Includes both SHAs even when the title never mentions a bug. | Warn |
+| Medium | The edit removes a statement introduced by a likely fix or brings back one that it removed. Fix labels come from commit titles. | Warn |
+| Low | Only the function and a likely fix are linked. | Silent, available via MCP |
+
+For example, restoring the old platform check around Click's pager cleanup points to [`e892389f`](https://github.com/pallets/click/commit/e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a). Check descriptor cleanup on non-Windows platforms before accepting the edit. See the [18 local previews and limits](benchmarks/edit-warnings.md).
 
 Remove the RepoLens entry under `hooks.PreToolUse` in `.claude/settings.local.json` to turn off the warning.
 
-Other MCP clients can call `check_edit_history` with a Python file path and the exact old and new text. It returns local fix leads, the historical file path, line, and commit ID before the client applies the edit. When the proposed Python definition exactly matches the parsed definition before a fix, both interfaces call out the match and provide the parent commit. Use the evidence to check for a regression.
+Other MCP clients can call `check_edit_history` with `file_path`, `old_text` and `new_text`. Each entry in `historical_fixes` includes risk, historical path, line and commit ID. Pass `include_related=true` for low-risk leads. The hook and MCP inspect up to three changed definitions and 12 changes per definition. Shell commands, untracked functions and unparsable edits are outside this check. Evidence strength cannot establish whether a change is safe or a regression.
 
 ## Benchmark
 

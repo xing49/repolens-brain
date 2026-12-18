@@ -1,7 +1,8 @@
 """Verify Python function history against committed Git revisions."""
 
 import ast
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 import logging
 from pathlib import PurePosixPath
 import subprocess
@@ -21,6 +22,7 @@ class Definition:
     first_line: int
     line: int
     last_line: int
+    node: ast.FunctionDef | ast.AsyncFunctionDef = field(compare=False, repr=False)
 
 
 def _accessor(node: ast.FunctionDef | ast.AsyncFunctionDef) -> str | None:
@@ -70,6 +72,7 @@ def python_definitions(source: bytes | str) -> dict[tuple[str, str | None], Defi
             min([node.lineno, *(decorator.lineno for decorator in node.decorator_list)]),
             node.lineno,
             node.end_lineno,
+            node,
         )
         for key, node in python_function_nodes(ast.parse(source)).items()
     }
@@ -158,7 +161,8 @@ def _moved_from(commit, parent, path: str, key: tuple[str, str | None], definiti
 def trace_python_function(
     repo_path, path: str, node_id: str, accessor: str | None, limit: int = 20,
     *, include_patch: bool = False, include_commit_message: bool = False,
-    proposed_syntax: str | None = None, include_revision: bool = False,
+    compare_edit: Callable[[Definition, Definition], str | None] | None = None,
+    include_revision: bool = False,
 ):
     """Trace a committed function on demand, independent of the repository index."""
     result = {"status": "complete", "accessor": accessor, "limit": limit, "has_more": False}
@@ -217,8 +221,12 @@ def trace_python_function(
                         previous = (parent.hexsha, *moved_from)
                     if key[1] is not None:
                         entry["accessor"] = key[1]
-                    if before is not None and proposed_syntax == before.syntax:
-                        entry["matches_parent_definition"] = parent.hexsha
+                    if before is not None and compare_edit is not None:
+                        match = compare_edit(before, after)
+                        if match:
+                            entry["edit_match"] = match
+                            if match == "rollback":
+                                entry["matches_parent_definition"] = parent.hexsha
                     if include_commit_message:
                         entry["commit_message"] = commit.message
                     if include_patch:

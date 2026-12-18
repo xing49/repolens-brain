@@ -22,4 +22,4 @@ These benchmarks use public, pinned source histories. They do not collect user d
 [Case definitions](cases.json) record each public source and the evidence expected to be found. The known answer is used only to score the query. [Before](review-context-before.json) and [after](review-context-results.json) contain per-case sources and timings for the recorded comparison. The runner writes fresh reports under `outputs/` so the recorded public examples are not overwritten.
 
 
-See [direct caller accuracy](caller-accuracy.md) for the 32 selected targets and [review paths](review-paths.md) for ten isolated line-trace scenarios. The original model sessions are outside this offline suite.
+See [direct caller accuracy](caller-accuracy.md) for the 32 selected targets, [review paths](review-paths.md) for ten isolated line-trace scenarios and [edit warnings](edit-warnings.md) for 18 pre-edit previews. The original model sessions are outside this offline suite.

@@ -184,12 +184,14 @@ async def get_github_evidence(commit_id: str) -> dict:
 @mcp.tool()
 async def check_edit_history(
     file_path: str, old_text: str, new_text: str, replace_all: bool = False,
+    include_related: bool = False,
 ) -> dict:
-    """Preview verified local fix commits touching an exact proposed Python edit.
+    """Check an exact proposed Python edit against local Git history.
 
     Paths are relative to the configured repository. This inspection leaves
-    files untouched. Each result identifies a historical fix. An exact
-    match to the definition before a fix includes that parent commit SHA.
+    files untouched. High indicates restored logic with the parent SHA.
+    Medium indicates statement overlap with a likely fix. Set include_related
+    for low-risk same-function leads. No match does not establish safety.
     """
     root = os.getenv(_ENV_REPO, str(Path.cwd()))
     event = {
@@ -199,7 +201,9 @@ async def check_edit_history(
             "replace_all": replace_all,
         },
     }
-    return {"historical_fixes": await asyncio.to_thread(historical_fixes, event)}
+    return {"historical_fixes": await asyncio.to_thread(
+        historical_fixes, event, include_related=include_related,
+    )}
 
 
 @mcp.prompt(name="review_change")

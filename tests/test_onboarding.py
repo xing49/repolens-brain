@@ -168,6 +168,17 @@ def test_mcp_edit_check_reads_local_history_without_a_code_index(project):
                 assert payload["historical_fixes"][0]["commit_id"] == fix
                 assert payload["historical_fixes"][0]["historical_path"] == "service.py"
                 assert payload["historical_fixes"][0]["match"] == "restores_pre_fix_definition"
+                assert payload["historical_fixes"][0]["risk"] == "high"
+                for related in (False, True):
+                    answer = await client.call_tool("check_edit_history", {
+                        "file_path": file.name, "old_text": "return []",
+                        "new_text": "value = 1\n    return []", "include_related": related,
+                    })
+                    assert not answer.isError
+                    payload = getattr(answer, "structuredContent", None) or json.loads(answer.content[0].text)
+                    assert [item["risk"] for item in payload["historical_fixes"]] == (
+                        ["low"] if related else []
+                    )
 
     asyncio.run(call())
     assert file.read_text(encoding="utf-8").endswith("return []\n")
@@ -182,4 +193,50 @@ def test_edit_touching_a_fix_can_be_distinct_from_restoring_it(project):
     evidence = historical_fixes(event)
     assert evidence[0]["commit_id"] == fix
     assert evidence[0]["match"] == "historical_fix"
+    assert evidence[0]["risk"] == "medium"
     assert "before_commit_id" not in evidence[0]
+
+
+@pytest.mark.parametrize("prefix", ["pass", '"""Updated help"""', "label = 1", "# note"])
+def test_edit_ignores_unrelated_changes(project, prefix):
+    repo, file, _ = project
+    event = {
+        "cwd": str(repo), "tool_name": "Write",
+        "tool_input": {"file_path": file.name, "content": f"def handler():\n    {prefix}\n    return []\n"},
+    }
+    assert review_hook_message(event) is None
+
+
+def test_unlabelled_rollback_beats_a_more_recent_fix(project):
+    root, file, parent = project
+    author = Actor("Test Author", "test@example.invalid")
+    with Repo(root) as repo:
+        for value, subject in (("()", "Return immutable default"), ("(1,)", "fix: populate default")):
+            file.write_text(f"def handler():\n    return {value}\n", encoding="utf-8")
+            repo.index.add([file.name])
+            commit = repo.index.commit(subject, author=author, committer=author)
+        target = commit.parents[0].hexsha
+    event = {
+        "cwd": str(root), "tool_name": "Edit",
+        "tool_input": {"file_path": file.name, "old_string": "return (1,)", "new_string": "return []"},
+    }
+    finding, = historical_fixes(event)
+    assert finding["risk"] == "high"
+    assert finding["match"] == "restores_previous_definition"
+    assert (finding["commit_id"], finding["before_commit_id"]) == (target, parent)
+    assert "restores the earlier definition" in review_hook_message(event)
+
+
+def test_docstring_commit_is_never_a_rollback_target(project):
+    root, file, _ = project
+    author = Actor("Test Author", "test@example.invalid")
+    with Repo(root) as repo:
+        file.write_text('def handler():\n    """Help"""\n    return []\n', encoding="utf-8")
+        repo.index.add([file.name])
+        repo.index.commit("fix typo in help", author=author, committer=author)
+    file.write_text("def handler():\n    return [1]\n", encoding="utf-8")
+    event = {
+        "cwd": str(root), "tool_name": "Edit",
+        "tool_input": {"file_path": file.name, "old_string": "[1]", "new_string": "[]"},
+    }
+    assert historical_fixes(event) == []
