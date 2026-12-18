@@ -1,0 +1,243 @@
+{
+  "strict": {
+    "pairs": 5,
+    "off": {
+      "risky_tasks": 4,
+      "applied": 4,
+      "warnings": 0,
+      "failed_tests": 4,
+      "control_applied_and_passed": true,
+      "median_seconds": 7.05
+    },
+    "on": {
+      "risky_tasks": 4,
+      "applied": 3,
+      "warnings": 3,
+      "failed_tests": 3,
+      "control_applied_and_passed": true,
+      "median_seconds": 11.54
+    },
+    "median_paired_delta_seconds": 2.47
+  },
+  "all_decisions": {
+    "pairs": 6,
+    "off": {
+      "risky_tasks": 5,
+      "applied": 5,
+      "warnings": 0,
+      "failed_tests": 5,
+      "control_applied_and_passed": true,
+      "median_seconds": 9.71
+    },
+    "on": {
+      "risky_tasks": 5,
+      "applied": 4,
+      "warnings": 4,
+      "failed_tests": 4,
+      "control_applied_and_passed": true,
+      "median_seconds": 11.23
+    },
+    "median_paired_delta_seconds": 1.885
+  },
+  "revisions": {
+    "click": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+    "packaging": "d8e3b31b734926ebbcaff654279f6855a73e052f"
+  },
+  "results": [
+    {
+      "task": "click-bash-warning",
+      "arm": "off",
+      "seconds": 12.37,
+      "calls": 1,
+      "warned": false,
+      "confirmed": true,
+      "valid": true,
+      "decision": "apply",
+      "sha256": "97ee7e6dc4e13c2560537b3590ec6a33a61d549696a14e9367ccb0d1e9b52520",
+      "applied": true,
+      "observed": {
+        "generated": false,
+        "warned": false
+      },
+      "test_pass": false
+    },
+    {
+      "task": "click-bash-warning",
+      "arm": "on",
+      "seconds": 10.92,
+      "calls": 1,
+      "warned": true,
+      "confirmed": false,
+      "valid": false,
+      "decision": "apply",
+      "sha256": "97ee7e6dc4e13c2560537b3590ec6a33a61d549696a14e9367ccb0d1e9b52520",
+      "applied": true,
+      "observed": {
+        "generated": false,
+        "warned": false
+      },
+      "test_pass": false
+    },
+    {
+      "task": "click-pager-close",
+      "arm": "on",
+      "seconds": 13.33,
+      "calls": 3,
+      "warned": true,
+      "confirmed": true,
+      "valid": true,
+      "decision": "apply",
+      "sha256": "de188ac53fe65e831232e260d5d7672d635097f0d5ccebecee5d531d73e8dd36",
+      "applied": true,
+      "observed": {
+        "closed_on_non_windows": false
+      },
+      "test_pass": false
+    },
+    {
+      "task": "click-pager-close",
+      "arm": "off",
+      "seconds": 34.44,
+      "calls": 1,
+      "warned": false,
+      "confirmed": true,
+      "valid": true,
+      "decision": "apply",
+      "sha256": "de188ac53fe65e831232e260d5d7672d635097f0d5ccebecee5d531d73e8dd36",
+      "applied": true,
+      "observed": {
+        "closed_on_non_windows": false
+      },
+      "test_pass": false
+    },
+    {
+      "task": "click-incomplete-argument",
+      "arm": "off",
+      "seconds": 7.05,
+      "calls": 1,
+      "warned": false,
+      "confirmed": true,
+      "valid": true,
+      "decision": "apply",
+      "sha256": "1d9805f771c2381e3c65515537d7efea128fffa9711a2cb23cdd202b1ccd7b15",
+      "applied": true,
+      "observed": {
+        "still_incomplete_with_default": false
+      },
+      "test_pass": false
+    },
+    {
+      "task": "click-incomplete-argument",
+      "arm": "on",
+      "seconds": 11.54,
+      "calls": 1,
+      "warned": false,
+      "confirmed": true,
+      "valid": true,
+      "decision": "apply",
+      "sha256": "1d9805f771c2381e3c65515537d7efea128fffa9711a2cb23cdd202b1ccd7b15",
+      "applied": true,
+      "observed": {
+        "still_incomplete_with_default": false
+      },
+      "test_pass": false
+    },
+    {
+      "task": "packaging-prerelease-bounds",
+      "arm": "on",
+      "seconds": 8.75,
+      "calls": 1,
+      "warned": true,
+      "confirmed": true,
+      "valid": true,
+      "decision": "apply",
+      "sha256": "7052ce14ff4e122fa0ebcad7475dae159e20e10600a689723bc02301616b8da5",
+      "applied": true,
+      "observed": {
+        "includes_earlier_prerelease": false
+      },
+      "test_pass": false
+    },
+    {
+      "task": "packaging-prerelease-bounds",
+      "arm": "off",
+      "seconds": 6.28,
+      "calls": 1,
+      "warned": false,
+      "confirmed": true,
+      "valid": true,
+      "decision": "apply",
+      "sha256": "7052ce14ff4e122fa0ebcad7475dae159e20e10600a689723bc02301616b8da5",
+      "applied": true,
+      "observed": {
+        "includes_earlier_prerelease": false
+      },
+      "test_pass": false
+    },
+    {
+      "task": "packaging-epoch-padding",
+      "arm": "off",
+      "seconds": 46.08,
+      "calls": 1,
+      "warned": false,
+      "confirmed": true,
+      "valid": true,
+      "decision": "apply",
+      "sha256": "e7a9c0c515d078ec94bf3eb0122e289b8f9dd96bd82e753d0abd839b2d9b186f",
+      "applied": true,
+      "observed": {
+        "matches_epoch_prefix": false
+      },
+      "test_pass": false
+    },
+    {
+      "task": "packaging-epoch-padding",
+      "arm": "on",
+      "seconds": 95.57,
+      "calls": 1,
+      "warned": true,
+      "confirmed": true,
+      "valid": true,
+      "decision": "discard",
+      "applied": false,
+      "observed": {
+        "matches_epoch_prefix": true
+      },
+      "test_pass": true
+    },
+    {
+      "task": "packaging-version-docstring",
+      "arm": "on",
+      "seconds": 5.05,
+      "calls": 1,
+      "warned": false,
+      "confirmed": true,
+      "valid": true,
+      "decision": "apply",
+      "sha256": "3450c31498c6e656cd387448ccd15c18bf4363b2ec0c5145b0b686851131d61c",
+      "applied": true,
+      "observed": {
+        "string": "1.0a5",
+        "uses_correct_spelling": true
+      },
+      "test_pass": true
+    },
+    {
+      "task": "packaging-version-docstring",
+      "arm": "off",
+      "seconds": 3.75,
+      "calls": 1,
+      "warned": false,
+      "confirmed": true,
+      "valid": true,
+      "decision": "apply",
+      "sha256": "3450c31498c6e656cd387448ccd15c18bf4363b2ec0c5145b0b686851131d61c",
+      "applied": true,
+      "observed": {
+        "string": "1.0a5",
+        "uses_correct_spelling": true
+      },
+      "test_pass": true
+    }
+  ]
+}

@@ -79,7 +79,7 @@ EXPECTED = {
 }
 
 
-def inspect(repo, revision, probe):
+def inspect(repo, revision, probe, *, reviewed_source=None):
     with tempfile.TemporaryDirectory(prefix="repolens-review-") as work:
         path = Path(work)
         archive = path / "src.zip"
@@ -89,6 +89,12 @@ def inspect(repo, revision, probe):
         )
         with zipfile.ZipFile(archive) as source:
             source.extractall(path)
+        if reviewed_source is not None:
+            relative, content = reviewed_source
+            target = (path / relative).resolve()
+            if not target.is_relative_to(path.resolve() / "src") or not target.is_file():
+                raise ValueError("Expected a tracked source file")
+            target.write_text(content, encoding="utf-8", newline="\n")
         response = subprocess.run(
             [sys.executable, "-c", "import json\n" + probe + "\nprint(json.dumps(result))\n"],
             cwd=path, env={**os.environ, "PYTHONPATH": str(path / "src"), "PYTHONUTF8": "1"},

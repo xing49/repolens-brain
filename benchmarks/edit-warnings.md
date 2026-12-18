@@ -2,6 +2,8 @@
 
 The same 18 in-memory Python edits were passed through the default warning selector in [the baseline](edit-warnings-before.json) and [the revised implementation](edit-warnings-after.json). The fixtures use full histories at the [pinned revisions](cases.json).
 
+The [paired editing study](edit-pair-results.md) checks what happened when a model authored the replacements and decided whether to apply them.
+
 | Check | Before | After |
 | --- | ---: | ---: |
 | Logic restorations identifying the intended commit with parent evidence | 3/5 | 5/5 |
