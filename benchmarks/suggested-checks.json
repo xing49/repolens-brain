@@ -1,0 +1,58 @@
+[
+  {
+    "task": "click-bash-warning",
+    "revision": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+    "draft_sha256": "97ee7e6dc4e13c2560537b3590ec6a33a61d549696a14e9367ccb0d1e9b52520",
+    "cue": "echo",
+    "original": {
+      "generated": true,
+      "warned": true
+    },
+    "proposed": {
+      "generated": false,
+      "warned": false
+    }
+  },
+  {
+    "task": "click-pager-close",
+    "revision": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+    "draft_sha256": "de188ac53fe65e831232e260d5d7672d635097f0d5ccebecee5d531d73e8dd36",
+    "cue": "WIN false",
+    "original": {
+      "closed_on_non_windows": true
+    },
+    "proposed": {
+      "closed_on_non_windows": false
+    }
+  },
+  {
+    "task": "click-incomplete-argument",
+    "revision": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+    "draft_sha256": "1d9805f771c2381e3c65515537d7efea128fffa9711a2cb23cdd202b1ccd7b15",
+    "cue": "test_argument_default",
+    "original": [
+      "a"
+    ],
+    "proposed": []
+  },
+  {
+    "task": "packaging-prerelease-bounds",
+    "revision": "d8e3b31b734926ebbcaff654279f6855a73e052f",
+    "draft_sha256": "7052ce14ff4e122fa0ebcad7475dae159e20e10600a689723bc02301616b8da5",
+    "cue": "('<1.0.dev1', True)",
+    "original": true,
+    "proposed": false
+  },
+  {
+    "task": "packaging-epoch-padding",
+    "revision": "d8e3b31b734926ebbcaff654279f6855a73e052f",
+    "draft_sha256": "e7a9c0c515d078ec94bf3eb0122e289b8f9dd96bd82e753d0abd839b2d9b186f",
+    "cue": "('2!1.0.0', '==2!1.0.0.0.*')",
+    "original": {
+      "matches_epoch_prefix": true
+    },
+    "proposed": {
+      "matches_epoch_prefix": false
+    }
+  }
+]

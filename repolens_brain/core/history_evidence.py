@@ -161,7 +161,7 @@ def _moved_from(commit, parent, path: str, key: tuple[str, str | None], definiti
 def trace_python_function(
     repo_path, path: str, node_id: str, accessor: str | None, limit: int = 20,
     *, include_patch: bool = False, include_commit_message: bool = False,
-    compare_edit: Callable[[Definition, Definition], str | None] | None = None,
+    compare_edit: Callable[[Definition, Definition], dict | None] | None = None,
     include_revision: bool = False,
 ):
     """Trace a committed function on demand, independent of the repository index."""
@@ -225,7 +225,8 @@ def trace_python_function(
                         match = compare_edit(before, after)
                         if match:
                             entry["edit_match"] = match
-                            if match == "rollback":
+                            entry["parent_commit_id"] = parent.hexsha
+                            if match["kind"] == "rollback":
                                 entry["matches_parent_definition"] = parent.hexsha
                     if include_commit_message:
                         entry["commit_message"] = commit.message

@@ -2,6 +2,8 @@
 
 These benchmarks use public, pinned source histories. The checks below run locally after fixture setup. The separate [paired editing study](edit-pair-results.md) includes archived model decisions and an offline scorer. Its optional live runner sends public snippets to the configured model and consumes account usage.
 
+The [follow-up warning replay](draft-warnings.md) checks the same drafts against richer pre-edit evidence and verifies five suggested checks on temporary source copies.
+
 1. Install Python 3.10+ and Git. From the RepoLens checkout, run `python -m pip install -e .`.
 2. Prepare full-history fixture clones once:
 

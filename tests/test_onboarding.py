@@ -169,6 +169,11 @@ def test_mcp_edit_check_reads_local_history_without_a_code_index(project):
                 assert payload["historical_fixes"][0]["historical_path"] == "service.py"
                 assert payload["historical_fixes"][0]["match"] == "restores_pre_fix_definition"
                 assert payload["historical_fixes"][0]["risk"] == "high"
+                evidence = payload["historical_fixes"][0]["evidence"]
+                assert evidence["parent_commit_id"] == payload["historical_fixes"][0]["before_commit_id"]
+                assert evidence["diff"]["before"] == ["return None"]
+                assert evidence["diff"]["after"] == ["return []"]
+                assert "[]" in evidence["suggested_check"]
                 for related in (False, True):
                     answer = await client.call_tool("check_edit_history", {
                         "file_path": file.name, "old_text": "return []",

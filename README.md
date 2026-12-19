@@ -131,14 +131,16 @@ Run `repolens-brain init --review-hook` in a project where you want warnings. It
 | Risk | Evidence | Default behavior |
 | --- | --- | --- |
 | High | The proposed Python definition restores a commit's parent after ignoring docstrings, formatting and `pass`. Includes both SHAs even when the title never mentions a bug. | Warn |
-| Medium | The edit removes a statement introduced by a likely fix or brings back one that it removed. Fix labels come from commit titles. | Warn |
+| Medium | An edit swaps a distinctive fragment back to its earlier form, restores a guard on a call, or overlaps a likely fix. Only the overlap rule depends on the commit title. | Warn |
 | Low | Only the function and a likely fix are linked. | Silent, available via MCP |
 
-For example, restoring the old platform check around Click's pager cleanup points to [`e892389f`](https://github.com/pallets/click/commit/e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a). Check descriptor cleanup on non-Windows platforms before accepting the edit. See the [18 local previews and limits](benchmarks/edit-warnings.md).
+For example, restoring the old platform check around Click's pager cleanup points to [`e892389f`](https://github.com/pallets/click/commit/e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a). RepoLens shows the removed guard and suggests checking whether `os.close(fd)` still runs with `WIN=False`.
+
+The hook and MCP show a bounded historical diff and a suggested check. Where available, they include a new assertion or parameter row from a related test module in the same commit. Verify that the test exercises the edited path. These are leads from repository text. The hook never runs test code. See the [draft replay and five behavior checks](benchmarks/draft-warnings.md).
 
 Remove the RepoLens entry under `hooks.PreToolUse` in `.claude/settings.local.json` to turn off the warning.
 
-Other MCP clients can call `check_edit_history` with `file_path`, `old_text` and `new_text`. Each entry in `historical_fixes` includes risk, historical path, line and commit ID. Pass `include_related=true` for low-risk leads. The hook and MCP inspect up to three changed definitions and 12 changes per definition. Shell commands, untracked functions and unparsable edits are outside this check. Evidence strength cannot establish whether a change is safe or a regression.
+Other MCP clients can call `check_edit_history` with `file_path`, `old_text` and `new_text`. Each entry in `historical_fixes` includes risk, historical path, line and commit ID. High and medium findings include `evidence.diff`, `evidence.test_example` (nullable) and `evidence.suggested_check`. Pass `include_related=true` for low-risk leads. The hook and MCP inspect up to three changed definitions and 12 changes per definition. Shell commands, untracked functions and unparsable edits are outside this check. Evidence strength cannot establish whether a change is safe or a regression.
 
 ## Benchmark
 
