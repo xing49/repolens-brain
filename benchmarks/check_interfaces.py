@@ -47,7 +47,7 @@ async def compare(client, directory, env, key, path, before, after, target):
     reply = await client.call_tool("check_edit_history", args)
     if reply.isError:
         raise RuntimeError(f"{key}: MCP error {reply.content}")
-    data = reply.structuredContent or json.loads(reply.content[0].text)
+    data = getattr(reply, "structuredContent", None) or json.loads(reply.content[0].text)
     cli = command(
         directory, env, "-c", "from repolens_brain.cli.main import app; app()",
         "check-edit", path, "--repo", env["REPOLENS_REPO_PATH"],
@@ -68,7 +68,24 @@ async def compare(client, directory, env, key, path, before, after, target):
     expected = {"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": message}}
     if (json.loads(output) if output.strip() else None) != (expected if message else None):
         raise ValueError(f"{key}: unexpected advisory hook response")
-    return dict(task=key, status=data["status"], checked=data["checked"], commits=commits)
+    result = dict(task=key, status=data["status"], checked=data["checked"], commits=commits)
+    if data.get("can_expand"):
+        deeper = await client.call_tool("check_edit_history", {**args, "deep": True})
+        if deeper.isError:
+            raise RuntimeError(f"{key}: MCP deep inspection failed")
+        payload = getattr(deeper, "structuredContent", None) or json.loads(deeper.content[0].text)
+        cli_deep = command(
+            directory, env, "-c", "from repolens_brain.cli.main import app; app()",
+            "check-edit", path, "--repo", env["REPOLENS_REPO_PATH"],
+            "--old", before, "--new", after, "--json", "--deep",
+        )
+        if (json.loads(cli_deep) != payload or payload["can_expand"]
+                or payload["status"] not in ("complete", "partial")):
+            raise ValueError(f"{key}: inconsistent expanded lookup")
+        if [item["commit_id"] for item in payload["historical_fixes"]] != commits:
+            raise ValueError(f"{key}: unexpected expanded findings")
+        result["deep_status"] = payload["status"]
+    return result
 
 
 async def run(directory):

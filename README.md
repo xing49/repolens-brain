@@ -138,7 +138,9 @@ The preview replaces one exact match in the current file in memory. Use `--repla
 
 When an undecorated function only switches between simple return type hints, a reversal with no matching fix is a low-risk lead (`scope: return_annotation`). Use `--include-related` to inspect these changes, especially for code that reads annotations at runtime. Calls in annotations, changed function bodies and matches to likely fixes keep their normal ranking.
 
-Read `status`, `details` and the number of functions `checked` alongside `historical_fixes`. CLI and MCP inspect up to three changed definitions and 12 historical changes per definition. A `partial` result can still contain useful findings. A `skipped` result means there was no comparable function to check. Warnings are advisory. Exit code 0 covers complete, partial and skipped checks, 1 means inspection was unavailable, and 2 indicates invalid options.
+Read `status`, `details` and the number of functions `checked` alongside `historical_fixes`. A `partial` result can still contain useful findings. A `skipped` result means there was no comparable function to check. Warnings are advisory. Exit code 0 covers complete, partial and skipped checks, 1 means inspection was unavailable, and 2 indicates invalid options.
+
+If `can_expand` is true, repeat the command with `--deep` or call MCP with `deep=true`. This raises the search limits from three functions and 12 changes each to 12 functions and 50 changes each. It may take longer. Missing definitions, unparseable revisions and shallow history can still leave gaps. The automatic Claude Code hook always uses the smaller limits.
 
 ## Connect a coding agent
 
@@ -172,7 +174,7 @@ Run the [offline Python benchmarks](benchmarks/README.md) on pinned source histo
 
 ## 中文简介
 
-在 Python 仓库根目录执行 `repolens-brain check-edit 文件路径.py`，即可检查当前文件相对 Git HEAD 的变化是否可能撤销历史修复。无需建索引，也不调用模型。输出中的 `partial` 表示只查了部分历史或函数，`skipped` 表示没有可比较的函数。两种情况都需要结合测试判断。
+在 Python 仓库根目录执行 `repolens-brain check-edit 文件路径.py`，即可检查当前文件相对 Git HEAD 的变化是否可能撤销历史修复。无需建索引，也不调用模型。输出中的 `partial` 表示只查了部分历史或函数，`skipped` 表示没有可比较的函数。看到 `can_expand` 为真时，可加 `--deep` 扩大查询范围。自动钩子仍使用默认范围。
 
 改陌生函数前，先看它在哪些提交中改过、补丁具体改了什么，以及哪些调用方值得检查。运行上面的 `review` 示例即可在本地复核，无需 API Key。调用关系来自静态索引，不代表实际运行路径。详见 [Click 演示](docs/click-pager-demo.md)和[发布验收清单](docs/RELEASE-0.3.0rc1.md)。
 

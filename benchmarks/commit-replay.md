@@ -43,6 +43,23 @@ For an undecorated function, replacing a simple return hint alone now produces a
 
 The same examples motivated and tested this change. The sample cannot establish a false-positive rate or recall. Fifteen inspections had incomplete coverage and one was skipped. The weaker iOS cast lead is still visible. A cast is a function call, so the simple return annotation rule leaves it alone.
 
+## Expanding the search in dev5
+
+We ran all 40 changes twice on the same pins and first parents. The [default run](commit-replay-dev5.json) retained dev4's findings, coverage and function counts. The [expanded run](commit-replay-dev5-deep.json) raised the per-file inspection limit from three to 12 functions and the per-function history limit from 12 to 50 changes.
+
+| Inspection | Default | Expanded |
+| --- | ---: | ---: |
+| Complete file checks | 24 | 33 |
+| Partial file checks | 15 | 6 |
+| Skipped file checks | 1 | 1 |
+| Functions checked | 48 | 52 |
+| File edits with at least one alert | 3 | 3 |
+| Individual alerts | 3 | 4 |
+
+Of ten default checks with `can_expand=true`, nine became complete. The tenth still had a missing definition. All 30 remaining checks gave identical results. The extra alert was on Click's `option` function. The default inspection had already reported the same [historical change](https://github.com/pallets/click/commit/a17b544788256d59baae0352a90bdb9af2b8ed34) inside its nested `decorator` function. Count this as one affected edit.
+
+Of the six remaining partial checks, four involve added or renamed definitions, one has a missing counterpart, and one involves Python 2 syntax in a historical module. The skipped edit had no comparable change in function logic. A complete check means the configured history walk finished for the selected definitions. It gives no guarantee about runtime behavior.
+
 ## Reproduce
 
 Prepare all four full clones as described in the [benchmark guide](README.md). Run the commands from the repository root at `f27b353` for the baseline or on the dev4 checkout for the updated ranking. The [runner](replay_commits.py) writes `outputs/benchmark/commit-replay.json`. Python may emit syntax warnings while parsing old revisions.
@@ -51,3 +68,5 @@ Prepare all four full clones as described in the [benchmark guide](README.md). R
 python benchmarks/test_replay_commits.py
 python benchmarks/replay_commits.py
 ```
+
+On dev5, also run `python benchmarks/replay_commits.py --deep`. This writes `outputs/benchmark/commit-replay-deep.json` without replacing the default report. Both modes read only local clones. Use `repolens-brain check-edit path/to/file.py --deep` for an individual working file.

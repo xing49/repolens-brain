@@ -171,6 +171,14 @@ def test_mcp_edit_check_reads_local_history_without_a_code_index(project):
                 ])
                 assert cli.exit_code == 0, cli.output
                 assert json.loads(cli.output) == payload
+                assert payload["can_expand"] is False
+                expanded = await client.call_tool("check_edit_history", {
+                    "file_path": file.name, "old_text": "return []", "new_text": "return None",
+                    "deep": True,
+                })
+                assert not expanded.isError
+                assert (getattr(expanded, "structuredContent", None)
+                        or json.loads(expanded.content[0].text)) == payload
                 assert payload["historical_fixes"][0]["commit_id"] == fix
                 assert payload["historical_fixes"][0]["historical_path"] == "service.py"
                 assert payload["historical_fixes"][0]["match"] == "restores_pre_fix_definition"
@@ -250,6 +258,7 @@ def test_check_edit_distinguishes_unchanged_from_untracked_and_outside(project, 
         assert result.exit_code == int(status == "unavailable"), result.output
         payload = json.loads(result.output)
         assert payload["status"] == status and payload["checked"] == 0
+        assert payload["can_expand"] is False
         assert payload["details"] and payload["historical_fixes"] == []
 
 
@@ -317,7 +326,50 @@ def test_check_edit_reports_skipped_history_after_limit(project):
     result = CliRunner().invoke(app, ["check-edit", path.name, "--repo", str(repo), "--json"])
     payload = json.loads(result.output)
     assert payload["status"] == "partial" and payload["checked"] == 3
+    assert payload["can_expand"] is True
     assert any("three changed functions" in detail for detail in payload["details"])
+    result = CliRunner().invoke(app, ["check-edit", path.name, "--repo", str(repo), "--json", "--deep"])
+    expanded = json.loads(result.output)
+    assert expanded["status"] == "complete" and expanded["checked"] == 4
+    assert expanded["can_expand"] is False
+
+
+def test_deep_preview_can_recover_a_fix_beyond_the_hook_window(project):
+    repo, path, fix = project
+    actor = Actor("Test", "test@example.invalid")
+    with Repo(repo) as checkout:
+        for index in range(12):
+            path.write_text(f"def handler():\n    return [{index}]\n", encoding="utf-8")
+            checkout.index.add([path.name])
+            checkout.index.commit(f"adjust value {index}", author=actor, committer=actor)
+    args = ["check-edit", path.name, "--repo", str(repo), "--old", "return [11]", "--new", "return None"]
+    normal = CliRunner().invoke(app, args)
+    assert normal.exit_code == 0 and "--deep" in normal.output and fix not in normal.output
+    expanded = CliRunner().invoke(app, [*args, "--deep", "--json"])
+    report = json.loads(expanded.output)
+    assert report["status"] == "complete" and not report["can_expand"]
+    assert report["historical_fixes"][0]["commit_id"] == fix
+    assert report["historical_fixes"][0]["risk"] == "high"
+    event = {"cwd": str(repo), "tool_name": "Edit", "deep": True, "tool_input": {
+        "file_path": path.name, "old_string": "return [11]", "new_string": "return None", "deep": True,
+    }}
+    assert review_hook_message(event) is None
+
+
+def test_deep_preview_still_caps_functions(project):
+    repo, path, _ = project
+    actor = Actor("Test", "test@example.invalid")
+    text = "".join(f"def fn{i}():\n    return 1\n" for i in range(13))
+    path.write_text(text, encoding="utf-8")
+    with Repo(repo) as checkout:
+        checkout.index.add([path.name])
+        checkout.index.commit("add functions", author=actor, committer=actor)
+    path.write_text(text.replace("return 1", "return 2"), encoding="utf-8")
+    result = CliRunner().invoke(app, ["check-edit", path.name, "--repo", str(repo), "--json", "--deep"])
+    report = json.loads(result.output)
+    assert report["status"] == "partial" and report["checked"] == 12
+    assert report["can_expand"] is False
+    assert "twelve changed functions" in report["details"][0]
 
 
 @pytest.mark.parametrize("prefix", ["pass", '"""Updated help"""', "label = 1", "# note"])

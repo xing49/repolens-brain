@@ -31,10 +31,15 @@ def _proposed_text(tool: str, data: dict, original: str) -> str | None:
     return original.replace(before, after, -1 if replace_all else 1)
 
 
-def inspect_edit(event: dict, *, include_related: bool = False, from_head: bool = False) -> dict:
+def inspect_edit(
+    event: dict, *, include_related: bool = False, from_head: bool = False, deep: bool = False,
+) -> dict:
     """Preview an exact edit, or compare the working file with HEAD on explicit request."""
+    function_limit, history_limit = (12, 50) if deep else (3, 12)
+
     def unavailable(detail):
-        return {"status": "unavailable", "details": [detail], "checked": 0, "historical_fixes": []}
+        return {"status": "unavailable", "details": [detail], "checked": 0,
+                "can_expand": False, "historical_fixes": []}
 
     tool = event.get("tool_name")
     data = event.get("tool_input")
@@ -91,10 +96,8 @@ def inspect_edit(event: dict, *, include_related: bool = False, from_head: bool 
     checked = 0
     details = []
     readable = 0
+    capped = False
     for name, role in changed:
-        if checked == 3:
-            details.append("Only three changed functions can be checked per request.")
-            break
         definition = after.get((name, role))
         if definition is None:
             details.append(f"{name} has no unique proposed definition to compare.")
@@ -107,11 +110,17 @@ def inspect_edit(event: dict, *, include_related: bool = False, from_head: bool 
             continue
         if comparison and not comparison.changed:
             continue
+        if checked == function_limit:
+            capped = True
+            count = "twelve" if deep else "three"
+            details.insert(0, f"Only {count} changed functions can be checked per request.")
+            break
         checked += 1
         changes, history = trace_python_function(
-            root, relative, f"{module}.{name}", role, limit=12, include_patch=True,
+            root, relative, f"{module}.{name}", role, limit=history_limit, include_patch=True,
             compare_edit=comparison.compare if comparison else None,
         )
+        capped |= history["has_more"]
         if history["status"] != "complete":
             details.append(f"{name} — {history.get('detail', 'History is incomplete.')}")
         if history["status"] != "unavailable":
@@ -155,7 +164,8 @@ def inspect_edit(event: dict, *, include_related: bool = False, from_head: bool 
             details.append("No comparable Python function logic changed.")
     if checked and not readable:
         status = "unavailable"
-    return {"status": status, "checked": checked, "details": details[:5], "historical_fixes": findings}
+    return {"status": status, "checked": checked, "details": details[:15 if deep else 5],
+            "can_expand": capped and not deep, "historical_fixes": findings}
 
 
 def historical_fixes(event: dict, *, include_related: bool = False) -> list[dict]:

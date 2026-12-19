@@ -520,6 +520,7 @@ def check_edit(
     new: Optional[str] = typer.Option(None, "--new", help="Proposed replacement, including indentation"),
     replace_all: bool = typer.Option(False, "--replace-all", help="Replace every exact occurrence"),
     include_related: bool = typer.Option(False, "--include-related", help="Also list low-risk history leads"),
+    deep: bool = typer.Option(False, "--deep", help="Inspect up to 12 functions and 50 changes each"),
     as_json: bool = typer.Option(False, "--json", help="Print the structured inspection result"),
 ):
     """Check a working file against HEAD, or preview --old and --new without editing it."""
@@ -534,7 +535,7 @@ def check_edit(
         "tool_input": {"file_path": file_path, "old_string": old, "new_string": new,
                        "replace_all": replace_all},
     }
-    report = inspect_edit(event, include_related=include_related, from_head=old is None)
+    report = inspect_edit(event, include_related=include_related, from_head=old is None, deep=deep)
     if as_json:
         typer.echo(json.dumps(report))
     else:
@@ -542,6 +543,8 @@ def check_edit(
         _print_evidence_text(f"{mode} [{report['status']}] · {report['checked']} function(s) checked")
         for detail in report["details"]:
             _print_evidence_text(detail)
+        if report["can_expand"]:
+            _print_evidence_text("Run again with --deep to check more functions or older changes.")
         findings = report["historical_fixes"]
         message = format_warnings(findings)
         if message:

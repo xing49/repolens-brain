@@ -1,5 +1,6 @@
 """Replay consecutive eligible source changes against only their parent history."""
 
+import argparse
 from collections import Counter
 import json
 from pathlib import Path
@@ -52,7 +53,7 @@ def sample(repo, head, package):
     raise ValueError(f"Not enough eligible commits in {repo}")
 
 
-def replay(repo, rows):
+def replay(repo, rows, *, deep=False):
     with tempfile.TemporaryDirectory(prefix="repolens-parent-") as tmp:
         # All ref and source writes happen in a disposable, checkout-free local clone.
         run(["git", "clone", "--shared", "--no-checkout", "--quiet", str(repo), tmp])
@@ -67,7 +68,7 @@ def replay(repo, rows):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(blob.data_stream.read())
                 report = inspect_edit({"cwd": tmp, "tool_name": "Edit", "tool_input": {"file_path": path}},
-                                      from_head=True)
+                                      from_head=True, deep=deep)
                 findings = report.pop("historical_fixes")
                 for item in findings:
                     sandbox.git.merge_base("--is-ancestor", item["commit_id"], parent)
@@ -77,6 +78,9 @@ def replay(repo, rows):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--deep", action="store_true", help="Use the expanded Git inspection limits")
+    args = parser.parse_args()
     projects = json.loads(CASES_PATH.read_bytes())["projects"] + list(PROJECTS.values())
     samples = {}
     for project in projects:
@@ -88,15 +92,16 @@ def main():
         samples[name] = sample(repo, project["commit"], package)
     for project in projects:
         name = project["name"]
-        replay(CACHE / name, samples[name])
+        replay(CACHE / name, samples[name], deep=args.deep)
         checkout(project, CACHE)
     rows = [r for group in samples.values() for r in group]
-    report = dict(version=__version__, per_project=PER_PROJECT,
+    report = dict(version=__version__, per_project=PER_PROJECT, deep=args.deep,
                   status=Counter(row["status"] for row in rows),
                   alerted=sum(bool(row["alerts"]) for row in rows),
                   reasons=Counter(a["match"] for row in rows for a in row["alerts"]),
                   samples=samples)
-    output = ROOT / "outputs/benchmark/commit-replay.json"
+    filename = "commit-replay-deep.json" if args.deep else "commit-replay.json"
+    output = ROOT / "outputs/benchmark" / filename
     output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(output)
     print(report["status"], report["alerted"], report["reasons"])

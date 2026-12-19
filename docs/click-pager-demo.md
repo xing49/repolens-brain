@@ -20,6 +20,8 @@ repolens-brain check-edit src/click/_termui_impl.py --old "        os.close(fd)"
 
 Look for a high-risk warning citing `e892389f`. History is marked `partial` because the search stops at 12 changes to the function. The preview leaves the file unchanged. Add `--json` to inspect the evidence and coverage details.
 
+On dev5 or later, add `--deep` to follow up when `can_expand` is true. This searches up to 50 changes per function. The automatic hook keeps its original limits.
+
 ### Inspect the callers
 
 Write the graph outside Click’s checkout to keep the source tree clean.
