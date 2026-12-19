@@ -43,6 +43,62 @@ def engine_for(repo_path: Path, node_id: str, filename: str) -> QueryEngine:
     return engine
 
 
+def test_legacy_lambda_outside_function_preserves_original_lines(history_repo):
+    root, commit = history_repo
+    legacy = "def other():\n    return lambda (a, b): a\n\n"
+    old = "def count():\n    return 0\n"
+    new = old.replace("0", "1")
+    initial = commit("initial", **{"mod.py": legacy + old})
+    fix = commit("fix: count", **{"mod.py": legacy + new})
+    commit("modernize other", **{"mod.py": "def other(): pass\n" + new})
+    changes, status = trace_python_function(root, "mod.py", "mod.count", None)
+    assert [row["commit_id"] for row in changes] == [fix, initial]
+    assert [row["line"] for row in changes] == [4, 4]
+    assert status["status"] == "complete" and status["isolated_revisions"] == 2
+    preview = CliRunner().invoke(app, ["check-edit", "mod.py", "--repo", str(root),
+                                      "--old", "return 1", "--new", "return 0", "--json"])
+    assert preview.exit_code == 0, preview.output
+    payload = json.loads(preview.output)
+    assert payload["isolated_revisions"] == {"mod.count": 2}
+    assert payload["historical_fixes"][0]["commit_id"] == fix
+    assert payload["historical_fixes"][0]["risk"] == "high"
+    assert (root / "mod.py").read_text(encoding="utf-8") == "def other(): pass\n" + new
+
+
+@pytest.mark.parametrize("broken", [
+    "def count():\n    return lambda (x, y): x\n",
+    "def other():\n    return lambda (x, y): x\n\ndef count():\n    return lambda (x, y): y\n",
+    "def other():\n    return lambda (x, y): x\n\nthis is invalid !\ndef count(): pass\n",
+    "def other():\n    return lambda (x, y): x\n\ndef count(:\n    return 2\n",
+    "def other():\n    return lambda (x, y): x\n\ndef count(): pass\ndef count(): pass\n",
+])
+def test_legacy_lambda_never_fabricates_a_parent(history_repo, broken):
+    root, commit = history_repo
+    commit("old code", **{"mod.py": broken})
+    commit("modernize", **{"mod.py": "def count():\n    return 1\n"})
+    rows, status = trace_python_function(root, "mod.py", "mod.count", None)
+    assert not rows
+    assert status["status"] == "partial"
+
+
+def test_history_does_not_dump_unrelated_ast(history_repo, monkeypatch):
+    import ast
+    root, commit = history_repo
+    commit("add", **{"mod.py": "def other(): pass\nclass A:\n    def count(self): return 1\n"})
+    original = ast.dump
+    calls = []
+
+    def track(node, *args, **kwargs):
+        if isinstance(node, ast.FunctionDef):
+            calls.append(node.name)
+        return original(node, *args, **kwargs)
+
+    monkeypatch.setattr(ast, "dump", track)
+    rows, status = trace_python_function(root, "mod.py", "mod.A.count", None)
+    assert len(rows) == 1 and status["status"] == "complete"
+    assert "other" not in calls
+
+
 def test_function_history_crosses_file_rename_and_move_between_existing_files(history_repo):
     path, commit = history_repo
     with Repo(path) as repo:

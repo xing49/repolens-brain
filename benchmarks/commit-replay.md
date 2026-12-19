@@ -60,6 +60,22 @@ Of ten default checks with `can_expand=true`, nine became complete. The tenth st
 
 Of the six remaining partial checks, four involve added or renamed definitions, one has a missing counterpart, and one involves Python 2 syntax in a historical module. The skipped edit had no comparable change in function logic. A complete check means the configured history walk finished for the selected definitions. It gives no guarantee about runtime behavior.
 
+## Isolating unrelated syntax and grouping alerts in dev6
+
+The [default](commit-replay-dev6.json) and [deep](commit-replay-dev6-deep.json) runs kept every sampled path, commit, parent and checked count. Only two file edits changed results.
+
+| Mode | Complete | Partial | Skipped | Alerted edits | Individual alerts |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| dev5 default | 24 | 15 | 1 | 3 | 3 |
+| dev6 default | 25 | 14 | 1 | 3 | 3 |
+| dev5 deep | 33 | 6 | 1 | 3 | 4 |
+| dev6 deep | 34 | 5 | 1 | 3 | 3 |
+
+- More Itertools changed `ilen` at `8256ce36`. An unrelated Python 2 tuple lambda in `collate` blocked parsing in four historical revisions. Tree-sitter identified the unrelated top-level function. Python parsed the remaining source, preserving the target's line numbers. The preview records the count in `isolated_revisions`. Unresolved syntax inside the target and ambiguous targets remain incomplete.
+- Click changed `option` at `d3530d7f`. In deep mode, `option.decorator` and its enclosing function cited the same fix. The two alerts shared the same changed lines and test evidence. The nested alert now includes the enclosing function and its historical line 156. Independent edits, other scopes and truncated patches remain separate.
+
+The five remaining partial deep checks involve new, renamed or missing counterparts. Coverage measures how much history could be checked. Correctness of an integrated change still requires behavioral evidence. See [query timings](edit-timings.md) for the cost of these inspections.
+
 ## Reproduce
 
 Prepare all four full clones as described in the [benchmark guide](README.md). Run the commands from the repository root at `f27b353` for the baseline or on the dev4 checkout for the updated ranking. The [runner](replay_commits.py) writes `outputs/benchmark/commit-replay.json`. Python may emit syntax warnings while parsing old revisions.

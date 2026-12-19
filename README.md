@@ -142,6 +142,10 @@ Read `status`, `details` and the number of functions `checked` alongside `histor
 
 If `can_expand` is true, repeat the command with `--deep` or call MCP with `deep=true`. This raises the search limits from three functions and 12 changes each to 12 functions and 50 changes each. It may take longer. Missing definitions, unparseable revisions and shallow history can still leave gaps. The automatic Claude Code hook always uses the smaller limits.
 
+On older histories, a Python 2 tuple parameter in a lambda can prevent Python 3 from parsing a whole module. RepoLens can isolate a separate top-level function containing that syntax when tracing a historical revision. Python must still parse the original target. The optional `isolated_revisions` field records how many revisions required this step for each function. Working files still require valid Python 3 syntax.
+
+If the same historical fix touches both a nested function and its enclosing scope, the warning can list the outer function under `enclosing_functions`. RepoLens only combines matching statement-overlap alerts with the same changed lines and test example. Check the [historical replay](benchmarks/commit-replay.md) for examples and limitations.
+
 ## Connect a coding agent
 
 For Claude Code, run `repolens-brain init --claude` from the repository to build the indexes and register the server in one step. For a repository already indexed, `repolens-brain setup-mcp` only registers the server. Both add RepoLens to the [project's `.mcp.json`](https://code.claude.com/docs/en/mcp). The generated config contains machine-specific paths, so keep it local or substitute portable paths before sharing it.

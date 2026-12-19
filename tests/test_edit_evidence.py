@@ -32,6 +32,35 @@ OLD = "def route(v):\n    if v is None:\n        return True\n    return False\n
 NEW = "def route(v):\n    return v.special or v.source != 'user'\n"
 
 
+@pytest.mark.parametrize("outer_change", [False, True])
+def test_nested_overlap_retains_distinct_edits(tmp_path, outer_change):
+    previous = "def outer():\n    def inner():\n        return 1\n    return inner()\n"
+    current = previous.replace("return 1", "return 2")
+    if outer_change:
+        current = current.replace("return inner()", "return inner() + 1")
+    change, _ = history(tmp_path, previous, current, subject="fix: adjust calculation")
+    event = edit(tmp_path, "return 2", "return 3")
+    rows = historical_fixes(event)
+    assert rows[0]["node_id"] == "service.outer.inner"
+    if outer_change:
+        assert [r["node_id"] for r in rows] == ["service.outer.inner", "service.outer"]
+    else:
+        assert len(rows) == 1
+        assert rows[0]["enclosing_functions"] == [{"node_id": "service.outer", "historical_line": 1}]
+        message = review_hook_message(event)
+        assert message.count(change) == 1 and "service.outer" in message
+
+
+def test_same_patch_in_sibling_functions_keeps_both_historical_lines(tmp_path):
+    before = "def a():\n    return 1\n\ndef b():\n    return 1\n"
+    current = before.replace("return 1", "return 2")
+    history(tmp_path, before, current, subject="fix: adjust calculation")
+    event = edit(tmp_path, current, current.replace("return 2", "return 3"))
+    rows = historical_fixes(event)
+    assert [(r["node_id"], r["historical_line"]) for r in rows] == [("service.a", 1), ("service.b", 4)]
+    assert all("enclosing_functions" not in row for row in rows)
+
+
 def test_partial_reversal_recovers_predicate_and_added_assertion(tmp_path):
     previous = "def test_route():\n    assert route(primary)\n"
     added = previous + "    assert route(fallback)\n"

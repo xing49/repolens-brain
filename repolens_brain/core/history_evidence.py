@@ -44,7 +44,9 @@ def _functions(commit, path: str) -> dict[tuple[str, str | None], Definition]:
     return python_definitions(blob.data_stream.read())
 
 
-def python_function_nodes(tree: ast.Module) -> dict[tuple[str, str | None], ast.FunctionDef | ast.AsyncFunctionDef]:
+def python_function_nodes(
+    tree: ast.Module, *, only_name: str | None = None, strict: bool = False,
+) -> dict[tuple[str, str | None], ast.FunctionDef | ast.AsyncFunctionDef]:
     """Find unambiguous Python definitions keyed by name and accessor."""
     definitions = {}
     ambiguous = set()
@@ -52,13 +54,20 @@ def python_function_nodes(tree: ast.Module) -> dict[tuple[str, str | None], ast.
     def visit(node: ast.AST, scope: str) -> None:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             scope = f"{scope}.{node.name}" if scope else node.name
-            if not isinstance(node, ast.ClassDef):
+            if only_name and scope != only_name and not only_name.startswith(scope + "."):
+                return
+            if not isinstance(node, ast.ClassDef) and (not only_name or scope == only_name):
                 key = (scope, _accessor(node))
                 if key in definitions:
+                    if strict:
+                        raise ValueError("Ambiguous historical definition")
                     ambiguous.add(key)
                 definitions[key] = node
+            if only_name and scope == only_name:
+                return
         for child in ast.iter_child_nodes(node):
-            visit(child, scope)
+            if not isinstance(child, ast.expr):
+                visit(child, scope)
 
     visit(tree, "")
     return {key: definition for key, definition in definitions.items() if key not in ambiguous}
@@ -66,6 +75,10 @@ def python_function_nodes(tree: ast.Module) -> dict[tuple[str, str | None], ast.
 
 def python_definitions(source: bytes | str) -> dict[tuple[str, str | None], Definition]:
     """Use the same scope and property rules for Git history and source previews."""
+    return _definitions(ast.parse(source))
+
+
+def _definitions(tree: ast.Module, name: str | None = None, *, strict: bool = False):
     return {
         key: Definition(
             ast.dump(node),
@@ -74,8 +87,59 @@ def python_definitions(source: bytes | str) -> dict[tuple[str, str | None], Defi
             node.end_lineno,
             node,
         )
-        for key, node in python_function_nodes(ast.parse(source)).items()
+        for key, node in python_function_nodes(tree, only_name=name, strict=strict).items()
     }
+
+
+def _without_legacy_sibling(source: bytes, name: str, error: SyntaxError) -> ast.Module:
+    """Exclude one unrelated top-level function containing a Python 2 tuple lambda."""
+    if error.msg != "Lambda expression parameters cannot be parenthesized" or not error.lineno:
+        raise error
+    # Tree-sitter locates the scope only. Python must parse all remaining code,
+    # including the original target, without relaxing any grammar rules.
+    from unicodedata import normalize
+    try:
+        from tree_sitter import Parser
+        from repolens_brain.core.lang_profiles import PYTHON
+
+        source.decode("utf-8")
+        root = Parser(language=PYTHON.load_language()).parse(source).root_node
+    except (ImportError, TypeError, ValueError, RuntimeError):
+        raise error
+    if root.has_error:
+        raise error
+    row = error.lineno - 1
+    for sibling in root.named_children:
+        if sibling.type != "function_definition" or not sibling.start_point[0] <= row <= sibling.end_point[0]:
+            continue
+        identifier = sibling.child_by_field_name("name")
+        if identifier is None or normalize("NFKC", identifier.text.decode()) == name.split(".", 1)[0]:
+            raise error
+        segment = source[sibling.start_byte:sibling.end_byte]
+        masked = source[:sibling.start_byte] + b"\n" * segment.count(b"\n") + source[sibling.end_byte:]
+        return ast.parse(masked)
+    raise error
+
+
+def _target_functions(commit, path, name, isolated=None):
+    """Only materialize syntax dumps for the requested qualified name."""
+    if commit is None:
+        return {}
+    try:
+        blob = commit.tree / path
+    except KeyError:
+        return {}
+    source = blob.data_stream.read()
+    try:
+        tree = ast.parse(source)
+    except SyntaxError as error:
+        if isolated is None:
+            raise
+        tree = _without_legacy_sibling(source, name, error)
+        result = _definitions(tree, name, strict=True)
+        isolated.add(commit.hexsha)
+        return result
+    return _definitions(tree, name)
 
 
 def changed_python_functions(repo: Repo, sha: str, path: str) -> dict[tuple[str, str | None], dict]:
@@ -174,7 +238,8 @@ def trace_python_function(
                 result["revision"] = head.hexsha
             module = ".".join(PurePosixPath(path).with_suffix("").parts) + "."
             name = node_id.removeprefix(module)
-            definitions = _functions(head, path)
+            definitions = _target_functions(head, path, name)
+            isolated = set()
             role = accessor or ("getter" if (name, "getter") in definitions else None)
             key = (name, role)
             result["accessor"] = role
@@ -197,8 +262,10 @@ def trace_python_function(
                     commit = repo.commit(sha)
                     parent = commit.parents[0] if commit.parents else None
                     try:
-                        after = _functions(commit, new_path).get(key)
-                        before = _functions(parent, old_path or new_path).get(key)
+                        after = _target_functions(commit, new_path, key[0], isolated).get(key)
+                        before = _target_functions(parent, old_path or new_path, key[0], isolated).get(key)
+                        if isolated:
+                            result["isolated_revisions"] = len(isolated)
                     except (SyntaxError, UnicodeError, ValueError):
                         result.update(status="partial", detail="Some historical Python revisions could not be parsed.")
                         continue

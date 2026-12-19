@@ -197,6 +197,8 @@ async def check_edit_history(
     Inspect status, checked and details for skipped or incomplete history.
     If can_expand is true, retry with deep=true to inspect up to 12 functions
     and 50 historical changes per function. This can take longer.
+    isolated_revisions counts historical files parsed after excluding an unrelated
+    Python 2 function. enclosing_functions lists outer scopes sharing one warning.
     """
     root = os.getenv(_ENV_REPO, str(Path.cwd()))
     event = {

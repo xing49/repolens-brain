@@ -33,7 +33,7 @@ See [direct caller accuracy](caller-accuracy.md) for the 32 selected targets, [r
 Use the Click and Packaging clones above and the two extra [transfer study clones](transfer.md#replay-the-recorded-study). Install the project dependencies and build a wheel from the same checkout with `python -m build`. Run the following from the repository root, substituting the wheel filename for other versions.
 
 ```sh
-python benchmarks/check_interfaces.py --wheel dist/repolens_brain-0.3.0rc2.dev5-py3-none-any.whl
+python benchmarks/check_interfaces.py --wheel dist/repolens_brain-0.3.0rc2.dev6-py3-none-any.whl
 ```
 
 The runner installs the wheel in a temporary directory without downloading dependencies. It uses the current interpreter's dependencies and runs the CLI, stdio MCP server and advisory hook in separate processes. The first six edits are the last drafts from the warning arm in [the paired trials](edit-pair-answers.json). The other six are [fixed reference edits](transfer_cases.py). The runner never executes drafts or contacts a model.
@@ -44,6 +44,10 @@ The [Windows dev3 replay](interfaces-dev3.json) and [dev4 rerun](interfaces-dev4
 
 The [dev5 run](interfaces-dev5.json) repeats the CLI and MCP checks with expanded limits whenever the default response has `can_expand=true`. The Click pager and Humanize conversion previews became complete and kept the expected commits. The other two partial previews involve More Itertools' `iterate`. A Python 2 tuple parameter in a lambda elsewhere in an old module prevents Python 3 from parsing the file. Neither preview suggests that searching further would fix that gap.
 
+In the [dev6 run](interfaces-dev6.json), both `iterate` previews completed after isolating the unrelated function in three historical revisions. The 12 default inspections now include nine complete, two partial and one skipped. The two expandable inspections completed on retry. Commit IDs, inspection counts and the silence of the three controls were unchanged.
+
 ## Measure alerts on historical changes
 
 The [first-parent replay](commit-replay.md) samples 40 actual changes from the same four projects, including merged PRs. Each inspection uses the source change as input and queries Git at its first parent. It requires the four local fixture clones and uses no model.
+
+See the [paired timing runs](edit-timings.md) for end-to-end local inspections on those 40 changes and the separate controlled lookup in a file with 1,000 unrelated functions.

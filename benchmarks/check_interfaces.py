@@ -69,6 +69,8 @@ async def compare(client, directory, env, key, path, before, after, target):
     if (json.loads(output) if output.strip() else None) != (expected if message else None):
         raise ValueError(f"{key}: unexpected advisory hook response")
     result = dict(task=key, status=data["status"], checked=data["checked"], commits=commits)
+    if data.get("isolated_revisions"):
+        result["isolated_revisions"] = data["isolated_revisions"]
     if data.get("can_expand"):
         deeper = await client.call_tool("check_edit_history", {**args, "deep": True})
         if deeper.isError:

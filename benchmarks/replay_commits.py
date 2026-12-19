@@ -53,7 +53,7 @@ def sample(repo, head, package):
     raise ValueError(f"Not enough eligible commits in {repo}")
 
 
-def replay(repo, rows, *, deep=False):
+def replay(repo, rows, *, deep=False, inspect=inspect_edit):
     with tempfile.TemporaryDirectory(prefix="repolens-parent-") as tmp:
         # All ref and source writes happen in a disposable, checkout-free local clone.
         run(["git", "clone", "--shared", "--no-checkout", "--quiet", str(repo), tmp])
@@ -67,13 +67,14 @@ def replay(repo, rows, *, deep=False):
                 target = Path(tmp) / path
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(blob.data_stream.read())
-                report = inspect_edit({"cwd": tmp, "tool_name": "Edit", "tool_input": {"file_path": path}},
-                                      from_head=True, deep=deep)
+                report = inspect({"cwd": tmp, "tool_name": "Edit", "tool_input": {"file_path": path}},
+                                 from_head=True, deep=deep)
                 findings = report.pop("historical_fixes")
                 for item in findings:
                     sandbox.git.merge_base("--is-ancestor", item["commit_id"], parent)
                 row.update(report, alerts=[
-                    {k: item[k] for k in ("node_id", "commit_id", "match", "risk")} for item in findings
+                    {k: item[k] for k in ("node_id", "commit_id", "match", "risk", "enclosing_functions")
+                     if k in item} for item in findings
                 ])
 
 

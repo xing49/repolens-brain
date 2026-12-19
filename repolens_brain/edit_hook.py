@@ -31,6 +31,17 @@ def _proposed_text(tool: str, data: dict, original: str) -> str | None:
     return original.replace(before, after, -1 if replace_all else 1)
 
 
+def _overlap_key(row, finding):
+    """Compare complete historical changes, never the clipped warning excerpt."""
+    if (finding["risk"] != "medium" or finding["match"] != "historical_fix"
+            or row["patch_truncated"] or finding["accessor"]):
+        return None
+    delta = tuple(line for line in row["patch"].splitlines() if line.startswith(("+", "-")))
+    if not delta:
+        return None
+    return (row["commit_id"], row["path"], delta, finding["evidence"]["test_example"])
+
+
 def inspect_edit(
     event: dict, *, include_related: bool = False, from_head: bool = False, deep: bool = False,
 ) -> dict:
@@ -93,6 +104,8 @@ def inspect_edit(
     changed.sort(key=lambda key: before[key].last_line - before[key].first_line)
     module = ".".join(PurePosixPath(relative).with_suffix("").parts)
     findings = []
+    overlaps = []
+    isolated = {}
     checked = 0
     details = []
     readable = 0
@@ -121,6 +134,8 @@ def inspect_edit(
             compare_edit=comparison.compare if comparison else None,
         )
         capped |= history["has_more"]
+        if history.get("isolated_revisions"):
+            isolated[f"{module}.{name}"] = history["isolated_revisions"]
         if history["status"] != "complete":
             details.append(f"{name} — {history.get('detail', 'History is incomplete.')}")
         if history["status"] != "unavailable":
@@ -154,6 +169,18 @@ def inspect_edit(
             finding.update(risk="low", scope="return_annotation")
         if finding["risk"] != "low":
             finding["evidence"] = edit_evidence(root, selected, name)
+        # Inner definitions are inspected first. Keep independently changed
+        # siblings and different historical edits separate, even in one commit.
+        overlap_key = _overlap_key(selected, finding)
+        if overlap_key:
+            nested = [item for key, item in overlaps if key == overlap_key
+                      and item["node_id"].startswith(finding["node_id"] + ".")]
+            if len(nested) == 1:
+                nested[0].setdefault("enclosing_functions", []).append({
+                    "node_id": finding["node_id"], "historical_line": finding["historical_line"],
+                })
+                continue
+            overlaps.append((overlap_key, finding))
         findings.append(finding)
     if after.keys() - before.keys():
         details.append("New or renamed definitions have no matching original in this file.")
@@ -164,8 +191,11 @@ def inspect_edit(
             details.append("No comparable Python function logic changed.")
     if checked and not readable:
         status = "unavailable"
-    return {"status": status, "checked": checked, "details": details[:15 if deep else 5],
-            "can_expand": capped and not deep, "historical_fixes": findings}
+    report = {"status": status, "checked": checked, "details": details[:15 if deep else 5],
+              "can_expand": capped and not deep, "historical_fixes": findings}
+    if isolated:
+        report["isolated_revisions"] = isolated
+    return report
 
 
 def historical_fixes(event: dict, *, include_related: bool = False) -> list[dict]:
@@ -198,8 +228,11 @@ def format_warnings(findings: list[dict]) -> str | None:
                 line += " · This edit touches a statement changed by a likely fix."
             evidence = item["evidence"]
             delta = evidence["diff"]
-            details = [line, f"  Commit {evidence['subject']!r}",
-                       f"  Historical change ({delta['format']}, excerpts)"]
+            details = [line]
+            for outer in item.get("enclosing_functions", []):
+                details.append(f"  Same change in {outer['node_id']} at line {outer['historical_line']}")
+            details.extend([f"  Commit {evidence['subject']!r}",
+                            f"  Historical change ({delta['format']}, excerpts)"])
             for sign, side in (("-", "before"), ("+", "after")):
                 details.extend(f"  {sign} {code}" for code in delta[side])
             if delta["truncated"]:

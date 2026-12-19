@@ -543,6 +543,8 @@ def check_edit(
         _print_evidence_text(f"{mode} [{report['status']}] · {report['checked']} function(s) checked")
         for detail in report["details"]:
             _print_evidence_text(detail)
+        for node_id, count in report.get("isolated_revisions", {}).items():
+            _print_evidence_text(f"{node_id} · excluded unrelated Python 2 syntax in {count} revision(s).")
         if report["can_expand"]:
             _print_evidence_text("Run again with --deep to check more functions or older changes.")
         findings = report["historical_fixes"]
