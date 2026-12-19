@@ -42,8 +42,8 @@ def replace(original, old, new):
     return original.replace(old, new, 1)
 
 
-def preview(key, enabled, old, new):
-    repo, case, prefix, original, suffix = fixture(key)
+def preview(key, enabled, old, new, *, load=fixture):
+    repo, case, prefix, original, suffix = load(key)
     draft = replace(original, old, new)
     content = prefix + draft + suffix
     ast.parse(content)
@@ -56,7 +56,7 @@ def preview(key, enabled, old, new):
     return draft, warning
 
 
-def serve(key, enabled, log):
+def serve(key, enabled, log, *, load=fixture):
     server = FastMCP("editor")
 
     @server.tool()
@@ -65,7 +65,7 @@ def serve(key, enabled, log):
         Replaces any earlier draft. Include unchanged intervening lines for a multi-line edit.
         """
         try:
-            draft, warning = preview(key, enabled, old, new)
+            draft, warning = preview(key, enabled, old, new, load=load)
         except (ValueError, SyntaxError) as exc:
             return f"Draft rejected. Correct the replacement and retry. {exc}"
         with log.open("a", encoding="utf-8") as stream:

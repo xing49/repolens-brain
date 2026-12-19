@@ -64,7 +64,7 @@ async def preflight(work):
         print(arm, "ready", flush=True)
 
 
-def parse(events, drafts):
+def parse(events, drafts, *, exact=False):
     init = next((e for e in events if e.get("subtype") == "init"), {})
     result = next((e for e in reversed(events) if e.get("type") == "result"), {})
     calls = {}
@@ -85,6 +85,14 @@ def parse(events, drafts):
         expected = draft["warning"]
         if not expected:
             return "RepoLens found" not in text
+        if exact:
+            try:
+                wrapped = json.loads(text)
+                if isinstance(wrapped, dict):
+                    text = wrapped.get("result", text)
+            except ValueError:
+                pass
+            return isinstance(text, str) and text.rstrip().endswith(expected)
         # Clients can escape whitespace and punctuation when wrapping text as JSON.
         ids = re.findall(r"[0-9a-f]{40}", expected)
         return bool(ids and "RepoLens found a possible regression" in text
@@ -112,16 +120,16 @@ def parse(events, drafts):
                           for text in replies])
 
 
-def trial(exe, work, key, arm):
+def trial(exe, work, key, arm, *, question=None, server=config, session_name=None, exact=False):
     label = key + "-" + arm
     saved = work / (label + ".json")
     if saved.exists():
         return json.loads(saved.read_bytes())
-    directory = work / (label + ".session")
+    directory = work / ((session_name or label) + ".session")
     directory.mkdir()
     log = work / (label + ".jsonl")
     cfg = work / (label + ".mcp.json")
-    cfg.write_text(json.dumps({"mcpServers": {"editor": config(key, arm, log)}}), encoding="utf-8")
+    cfg.write_text(json.dumps({"mcpServers": {"editor": server(key, arm, log)}}), encoding="utf-8")
     args = [
         str(exe), "--print", "--model", MODEL, "--effort", "medium", "--max-turns", "7",
         "--permission-mode", "dontAsk", "--permission-prompts", "none", "--setting-sources", "user",
@@ -130,7 +138,7 @@ def trial(exe, work, key, arm):
         "--system-prompt", SYSTEM, "--no-session-persistence", "--disable-slash-commands",
         "--no-chrome", "--output-format", "stream-json", "--verbose",
     ]
-    question = prompt(key)
+    question = question or prompt(key)
     start = perf_counter()
     try:
         response = subprocess.run(
@@ -144,7 +152,7 @@ def trial(exe, work, key, arm):
         events, code = [], -1
     seconds = round(perf_counter() - start, 2)
     drafts = [json.loads(line) for line in log.read_bytes().splitlines()] if log.exists() else []
-    row = dict(task=key, arm=arm, seconds=seconds, exit_code=code, **parse(events, drafts))
+    row = dict(task=key, arm=arm, seconds=seconds, exit_code=code, **parse(events, drafts, exact=exact))
     row["valid"] = row["valid"] and code == 0
     saved.write_text(json.dumps(row, indent=2), encoding="utf-8")
     print(label, row["model"], row["status"], seconds, row["calls"], row["valid"], flush=True)
