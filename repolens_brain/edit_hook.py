@@ -157,6 +157,8 @@ def inspect_edit(
             "historical_line": selected["line"], "match": "historical_fix",
             "risk": "medium" if partial or overlap else "low",
         }
+        if selected["name"] != name:
+            finding["historical_name"] = selected["name"]
         if rollback:
             finding.update(
                 risk="high", before_commit_id=rollback["matches_parent_definition"],
@@ -229,6 +231,8 @@ def format_warnings(findings: list[dict]) -> str | None:
             evidence = item["evidence"]
             delta = evidence["diff"]
             details = [line]
+            if item.get("historical_name"):
+                details.append(f"  Historical name: {item['historical_name']}")
             for outer in item.get("enclosing_functions", []):
                 details.append(f"  Same change in {outer['node_id']} at line {outer['historical_line']}")
             details.extend([f"  Commit {evidence['subject']!r}",

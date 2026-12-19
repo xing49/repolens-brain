@@ -48,7 +48,7 @@
 <main class="wrap">
   <div class="controls">
     <label>Search<input id="query" type="search" placeholder="Commit, message, or path"></label>
-    <label>Change type<select id="kind"><option value="all">All changes</option><option value="added">Added</option><option value="modified">Modified</option><option value="moved">Moved</option></select></label>
+    <label>Change type<select id="kind"><option value="all">All changes</option><option value="added">Added</option><option value="modified">Modified</option><option value="moved">Moved</option><option value="renamed">Renamed</option></select></label>
     <label>Order<select id="order"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
   </div>
   <p id="status" aria-live="polite"></p>
@@ -90,6 +90,8 @@ function show(entry) {
   byId("detail-title").textContent = entry ? entry.message : "Commit details";
   byId("meta").textContent = entry
     ? entry.date + " · " + entry.change + " · " +
+      (entry.previous_name && entry.previous_name !== entry.name ? entry.previous_name + " → " : "") +
+      (entry.name ? entry.name + " · " : "") +
       (entry.previous_path ? entry.previous_path + " → " : "") +
       entry.path + ":" + entry.line + " · " + entry.commit_id
     : "Select a verified change to see its Git evidence.";
@@ -116,7 +118,8 @@ function update() {
   const search = controls[0].value.trim().toLowerCase();
   const kind = controls[1].value;
   const matches = trace.changes.filter(entry => {
-    const text = [entry.commit_id, entry.date, entry.commit_message, entry.path, entry.previous_path].join(" ");
+    const text = [entry.commit_id, entry.date, entry.commit_message, entry.path, entry.previous_path,
+                  entry.name, entry.previous_name].join(" ");
     return (kind === "all" || entry.change === kind) && text.toLowerCase().includes(search);
   });
   matches.sort((a, b) => controls[2].value === "oldest"

@@ -455,6 +455,8 @@ def trace(
             location = f"{c['path']}:{c['line']}"
             if c.get("previous_path"):
                 location = f"{c['previous_path']} → {location}"
+            if c.get("previous_name") and c["previous_name"] != c["name"]:
+                location += f" ({c['previous_name']} → {c['name']})"
             console.print(
                 f"  {c['commit_id'][:12]}  {c['change']} at {escape(location)}  {escape(c['message'])}"
             )
@@ -669,6 +671,8 @@ def review(
             )
             if row.get("previous_path"):
                 _print_evidence_text(f"Moved from {row['previous_path']}")
+            if row.get("previous_name") and row["previous_name"] != row["name"]:
+                _print_evidence_text(f"Name: {row['previous_name']} → {row['name']}")
             _print_evidence_text(row["message"])
             _print_evidence_text(row["patch"])
             if row["message_truncated"] or row["patch_truncated"]:

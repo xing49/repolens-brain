@@ -12,6 +12,7 @@ from git import Repo
 from git.exc import BadName, BadObject, GitCommandError, InvalidGitRepositoryError, NoSuchPathError
 
 from repolens_brain.core.git_log import _detect_type
+from repolens_brain.core.function_lineage import Candidate, predecessor, with_name
 
 logger = logging.getLogger(__name__)
 ACCESSORS = ("getter", "setter", "deleter")
@@ -47,10 +48,11 @@ def _functions(commit, path: str) -> dict[tuple[str, str | None], Definition]:
 
 def python_function_nodes(
     tree: ast.Module, *, only_name: str | None = None, strict: bool = False,
+    conflicts: set | None = None,
 ) -> dict[tuple[str, str | None], ast.FunctionDef | ast.AsyncFunctionDef]:
     """Find unambiguous Python definitions keyed by name and accessor."""
     definitions = {}
-    ambiguous = set()
+    ambiguous = conflicts if conflicts is not None else set()
 
     def visit(node: ast.AST, scope: str) -> None:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
@@ -79,7 +81,7 @@ def python_definitions(source: bytes | str) -> dict[tuple[str, str | None], Defi
     return _definitions(ast.parse(source))
 
 
-def _definitions(tree: ast.Module, name: str | None = None, *, strict: bool = False):
+def _definitions(tree: ast.Module, name: str | None = None, *, strict: bool = False, conflicts=None):
     return {
         key: Definition(
             ast.dump(node),
@@ -88,7 +90,7 @@ def _definitions(tree: ast.Module, name: str | None = None, *, strict: bool = Fa
             node.end_lineno,
             node,
         )
-        for key, node in python_function_nodes(tree, only_name=name, strict=strict).items()
+        for key, node in python_function_nodes(tree, only_name=name, strict=strict, conflicts=conflicts).items()
     }
 
 
@@ -206,30 +208,42 @@ def _inserted_range(patch: str, definition: Definition) -> bool:
     return False
 
 
-def _moved_from(commit, parent, path: str, key: tuple[str, str | None], definition: Definition):
-    """Locate a unique identical definition removed from another file in this commit."""
+def _predecessor(commit, parent, path, key):
+    """Collect both sides so a copy or split cannot silently inherit history."""
     if parent is None:
-        return None
-    matches = []
-    for diff in parent.diff(commit):
-        old_path = diff.a_path
-        if not old_path or old_path == path or not old_path.endswith(".py"):
+        return None, None
+    removed, added = [], []
+    budget = 4_000_000
+    for diff in parent.diff(commit, no_renames=True):
+        filename = diff.a_path or diff.b_path
+        if not filename or not filename.endswith(".py"):
             continue
-        retained_path = diff.b_path or old_path
-        try:
-            before = _functions(parent, old_path)
-            after = _functions(commit, retained_path)
-        except (SyntaxError, UnicodeError, ValueError):
-            continue
-        for old_key, previous in before.items():
-            if (
-                old_key[0].rsplit(".", 1)[-1] == key[0].rsplit(".", 1)[-1]
-                and old_key[1] == key[1]
-                and previous.syntax == definition.syntax
-                and old_key not in after
-            ):
-                matches.append((old_path, old_key, previous))
-    return matches[0] if len(matches) == 1 else None
+        versions = []
+        for blob in (diff.a_blob, diff.b_blob):
+            conflicts = set()
+            if blob is None:
+                versions.append(({}, conflicts))
+                continue
+            budget -= blob.size
+            if budget < 0 or blob.mode == 0o120000:
+                return None, "Changed Python sources exceed the lineage scan limits."
+            try:
+                contents = blob.data_stream.read()
+                try:
+                    tree = ast.parse(contents)
+                except SyntaxError as error:
+                    tree = _without_legacy_sibling(contents, key[0], error)
+                definitions = _definitions(tree, conflicts=conflicts)
+            except (SyntaxError, UnicodeError, ValueError, RecursionError):
+                return None, "Could not check every changed Python source for a predecessor."
+            versions.append((definitions, conflicts))
+        (old, old_conflicts), (new, new_conflicts) = versions
+        removed.extend(Candidate(filename, k, old[k]) for k in old.keys() - new.keys() - new_conflicts)
+        added.extend(Candidate(filename, k, new[k]) for k in new.keys() - old.keys() - old_conflicts)
+    target = next((c for c in added if c.path == path and c.key == key), None)
+    if target is None:
+        return None, "No unique new definition at the history boundary."
+    return predecessor(removed, added, target)
 
 
 def trace_python_function(
@@ -290,9 +304,6 @@ def trace_python_function(
                             break
                         continue
 
-                    moved_from = None
-                    if before is None and not shallow:
-                        moved_from = _moved_from(commit, parent, new_path, key, after)
                     if len(changes) == limit:
                         result.update(status="partial", has_more=True, detail="Result limit reached.")
                         return changes, result
@@ -301,13 +312,24 @@ def trace_python_function(
                         "message": subject, "path": new_path, "line": after.line,
                         "change": "modified" if before is not None else "added",
                     }
-                    if moved_from:
-                        entry.update(change="moved", previous_path=moved_from[0])
-                        previous = (parent.hexsha, *moved_from)
+                    entry["name"] = key[0]
+                    if before is None and not shallow:
+                        source, detail = _predecessor(commit, parent, new_path, key)
+                        if detail:
+                            result.update(status="partial", detail=detail)
+                        if source:
+                            renamed = source.definition.node.name != after.node.name
+                            entry.update(change="renamed" if renamed else "moved",
+                                         previous_name=source.key[0], previous_line=source.definition.line,
+                                         lineage="exact_rename" if renamed else "exact_move")
+                            if source.path != new_path:
+                                entry["previous_path"] = source.path
+                            previous = (parent.hexsha, source.path, source.key, source.definition)
                     if key[1] is not None:
                         entry["accessor"] = key[1]
                     if before is not None and compare_edit is not None:
-                        match = compare_edit(before, after)
+                        current_name = name.rsplit(".", 1)[-1]
+                        match = compare_edit(with_name(before, current_name), with_name(after, current_name))
                         if match:
                             entry["edit_match"] = match
                             entry["parent_commit_id"] = parent.hexsha
