@@ -41,3 +41,7 @@ The runner installs the wheel in a temporary directory without downloading depen
 For every edit the CLI and MCP must return identical JSON, including coverage information. The hook must emit only the expected advisory text or stay silent. The expected commit IDs come from the task definitions. The source checkout supplies the reference formatter for the hook. The runner checks each pinned clone before and after the comparison.
 
 The [Windows dev3 replay](interfaces-dev3.json) passed all 12 comparisons. All nine risky edits pointed to the expected historical change. Neither refactor nor the docstring edit generated an alert. Seven inspections were complete, four were partial and the docstring edit was skipped. These selected examples check consistency across interfaces. They do not measure accuracy on new repositories.
+
+## Measure alerts on historical changes
+
+The [first-parent replay](commit-replay.md) samples 40 actual changes from the same four projects, including merged PRs. Each inspection uses the source change as input and queries Git at its first parent. It requires the four local fixture clones and uses no model.

@@ -1,0 +1,38 @@
+# Advisory alerts on 40 integrated Python edits
+
+Using the same four pinned projects, how often did a real source edit prompt a warning? These changes were chosen by history order and syntax before running the selector. They have no independent regression labels. An integrated change can contain a regression, and a useful historical warning can occur on a correct change.
+
+## Sample and replay
+
+Walk back from each pinned revision on the first-parent chain. Include merged PRs and compare each integration with its first parent. An initial attempt excluding merges stopped during sampling because Humanize had just eight non-merge entries under its source directory. No alerts had been inspected. The revised rule applies to every project.
+
+Take the first ten eligible commits for each project. Look under `src/<project>/` or `more_itertools/`. Consider modified regular Python files at the same path, with word characters in package and module names. Choose the first path in alphabetical order with a changed AST for an existing unambiguous function or accessor. This includes docstring edits. Added or deleted functions alone do not qualify. A multi-file commit contributes one file, and a file can contain several changed functions.
+
+For each sample, set HEAD in a disposable local clone to the first parent, write only the new file there and invoke the same HEAD comparison as `check-edit`. Verify each cited commit is an ancestor of that parent. No project code runs. Original repositories are checked for clean state and pinned revisions before and after the run.
+
+## Baseline
+
+The [dev3 run](commit-replay-dev3.json) on Windows with Python 3.12.4 examined 48 functions. It raised six alerts across four file edits. Three of the six came from Click's [typing update](https://github.com/pallets/click/commit/449d38f517845f39b0ffd4df64f90403933b0e0e). Two high-risk alerts and one partial reversal pointed to an earlier decorator typing change. All three functions replaced a return type alias with an explicit callable annotation while leaving their bodies intact.
+
+| Project | Merges | Complete | Partial | Skipped | Alerted edits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Click | 9 | 6 | 4 | 0 | 2 |
+| Packaging | 0 | 7 | 3 | 0 | 2 |
+| Humanize | 10 | 3 | 6 | 1 | 0 |
+| More Itertools | 7 | 8 | 2 | 0 | 0 |
+| Total | 26 | 24 | 15 | 1 | 4 |
+
+The other three alerts all pointed to a statement touched by a likely fix.
+
+- Click [changed how the option class is passed](https://github.com/pallets/click/commit/d3530d7fe6141fccb532d1ac211f1c13af6d063b). An earlier fix addressed repeated use of a custom option class. The new code no longer pops the class from the shared attributes.
+- Packaging [added iOS tags](https://github.com/pypa/packaging/commit/eefade3de224a64117e14ddd91e5ab05289c6975). The macOS function changed an annotation and a cast's type argument. This appears to be a weak lead about macOS SDK handling.
+- Packaging [refactored version normalization](https://github.com/pypa/packaging/commit/680c31aa25d24f71f897717f84e3dac434a8c063). The history suggests checking that the option to keep trailing zeros still works through the new dispatch.
+
+## Reproduce
+
+Prepare all four full clones as described in the [benchmark guide](README.md). Use the dev3 source at `e92b1bd` for the baseline selector and the adjacent [runner](replay_commits.py). The runner writes `outputs/benchmark/commit-replay.json`. Python may emit syntax warnings while parsing old revisions.
+
+```sh
+python benchmarks/test_replay_commits.py
+python benchmarks/replay_commits.py
+```

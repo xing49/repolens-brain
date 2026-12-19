@@ -37,6 +37,7 @@ jobs:
           python -m pytest tests/ -v --tb=short -q
           python benchmarks/test_edit_pairs.py
           python benchmarks/test_transfer.py
+          python benchmarks/test_replay_commits.py
 
       - name: Smoke-test CLI and verify the README example
         run: |
