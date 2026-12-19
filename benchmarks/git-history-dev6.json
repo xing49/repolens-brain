@@ -1,0 +1,557 @@
+{
+  "schema_version": 1,
+  "run_utc": "2026-12-19T18:23:48+00:00",
+  "environment": {
+    "git": "git version 2.53.0.windows.2",
+    "python": "3.12.4",
+    "platform": "Windows AMD64",
+    "mcp": "1.27.1",
+    "repolens_commit": "a88f7f973da20d1da652f6d09061e6349c4cdf95",
+    "repolens_version": "0.3.0rc2.dev6",
+    "repolens_source_sha256": "9a5eef55a68884e128614106631a25255c6f451115f804b4b0ac0576cf610303",
+    "repolens_source_dirty": true
+  },
+  "repeats": 1,
+  "result_limit": 20,
+  "summary": {
+    "cases": 12,
+    "git_hits": 12,
+    "mcp_hits": 12,
+    "git_median_of_case_medians_ms": 41.34,
+    "mcp_median_of_case_medians_ms": 354.4
+  },
+  "projects": [
+    {
+      "repo": "pallets/click",
+      "tag": "8.1.7",
+      "commit": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+      "reachable_commits": 2291,
+      "indexed_commits": 500,
+      "index_ms": 42792.7,
+      "first_mcp_trace_ms": 422.54,
+      "cases": [
+        {
+          "id": "click-completion-regex",
+          "line_range": [
+            228,
+            234
+          ],
+          "target_rev_list_position": 9,
+          "target_in_repolens_index": true,
+          "git_target_rank": 1,
+          "git_returned_commits": 3,
+          "git_first_five_commits": [
+            "af2da1ef9b9f7a5a19b6f77d432459afb699f408",
+            "0103c9570650daa59560baf42ad0a27e57b3157f",
+            "3c4cacb1bba9f2b6f62628cf1783ce64aed62436"
+          ],
+          "git_median_ms": 43.63,
+          "git_follow_file_contains_target": null,
+          "mcp_target_rank": 1,
+          "mcp_target_line_in_commit": 229,
+          "mcp_target_path_in_commit": "src/click/shell_completion.py",
+          "mcp_target_accessor": "getter",
+          "mcp_symbol_history": {
+            "status": "complete",
+            "accessor": "getter",
+            "limit": 20,
+            "has_more": false
+          },
+          "mcp_returned_symbol_changes": 3,
+          "mcp_first_five_commits": [
+            "af2da1ef9b9f7a5a19b6f77d432459afb699f408",
+            "0103c9570650daa59560baf42ad0a27e57b3157f",
+            "3c4cacb1bba9f2b6f62628cf1783ce64aed62436"
+          ],
+          "mcp_target_in_file_results": false,
+          "mcp_median_ms": 421.85,
+          "mcp_why_matches": 0,
+          "rationale_probe": null
+        },
+        {
+          "id": "click-bash-warning",
+          "line_range": [
+            304,
+            328
+          ],
+          "target_rev_list_position": 6,
+          "target_in_repolens_index": true,
+          "git_target_rank": 1,
+          "git_returned_commits": 7,
+          "git_first_five_commits": [
+            "d9db70cabdc9cb10cd5584464b8adb9a24545b92",
+            "ab7b6c3001763e487aedc048ea4df3a37e74b15d",
+            "908994a4c71982016f183b8e2f5151904e952cec",
+            "0103c9570650daa59560baf42ad0a27e57b3157f",
+            "8d49e146ab8c2312e7917bb7c3f8abf01b8b55bf"
+          ],
+          "git_median_ms": 43.63,
+          "git_follow_file_contains_target": null,
+          "mcp_target_rank": 1,
+          "mcp_target_line_in_commit": 305,
+          "mcp_target_path_in_commit": "src/click/shell_completion.py",
+          "mcp_target_accessor": null,
+          "mcp_symbol_history": {
+            "status": "complete",
+            "accessor": null,
+            "limit": 20,
+            "has_more": false
+          },
+          "mcp_returned_symbol_changes": 6,
+          "mcp_first_five_commits": [
+            "d9db70cabdc9cb10cd5584464b8adb9a24545b92",
+            "ab7b6c3001763e487aedc048ea4df3a37e74b15d",
+            "908994a4c71982016f183b8e2f5151904e952cec",
+            "0103c9570650daa59560baf42ad0a27e57b3157f",
+            "8d49e146ab8c2312e7917bb7c3f8abf01b8b55bf"
+          ],
+          "mcp_target_in_file_results": false,
+          "mcp_median_ms": 334.55,
+          "mcp_why_matches": 0,
+          "rationale_probe": {
+            "location": "discussion",
+            "git_full_message_contains_clue": false,
+            "mcp_trace_contains_clue": false
+          }
+        },
+        {
+          "id": "click-pager-close",
+          "line_range": [
+            445,
+            463
+          ],
+          "target_rev_list_position": 311,
+          "target_in_repolens_index": true,
+          "git_target_rank": 1,
+          "git_returned_commits": 16,
+          "git_first_five_commits": [
+            "e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a",
+            "9f620f7207704ec5f33cc52c22b9ea6402ca5a63",
+            "0103c9570650daa59560baf42ad0a27e57b3157f",
+            "2fc486c880eda9fdb746ed8baa49416acab9ea6d",
+            "bce4ea4ba54e15959cb412d6793634e0c9b24491"
+          ],
+          "git_median_ms": 48.74,
+          "git_follow_file_contains_target": null,
+          "mcp_target_rank": 1,
+          "mcp_target_line_in_commit": 423,
+          "mcp_target_path_in_commit": "src/click/_termui_impl.py",
+          "mcp_target_accessor": null,
+          "mcp_symbol_history": {
+            "status": "complete",
+            "accessor": null,
+            "limit": 20,
+            "has_more": false
+          },
+          "mcp_returned_symbol_changes": 14,
+          "mcp_first_five_commits": [
+            "e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a",
+            "9f620f7207704ec5f33cc52c22b9ea6402ca5a63",
+            "0103c9570650daa59560baf42ad0a27e57b3157f",
+            "2fc486c880eda9fdb746ed8baa49416acab9ea6d",
+            "0d1b8eab4d44047b52746639d7836cc849626e59"
+          ],
+          "mcp_target_in_file_results": true,
+          "mcp_median_ms": 434.71,
+          "mcp_why_matches": 0,
+          "rationale_probe": {
+            "location": "not_stated_in_commit",
+            "mcp_returned_reason": false
+          }
+        },
+        {
+          "id": "click-isolated-temp-dir",
+          "line_range": [
+            450,
+            479
+          ],
+          "target_rev_list_position": 550,
+          "target_in_repolens_index": false,
+          "git_target_rank": 5,
+          "git_returned_commits": 9,
+          "git_first_five_commits": [
+            "a1093bbe0dae00eea8342247a0c2739b07a6acd8",
+            "06a2c0f2ec24ef0a3e5ee97ce9ccbcc51ab49d3a",
+            "2814073e04e7811ce0f4cf70d7b23073e876fc72",
+            "0103c9570650daa59560baf42ad0a27e57b3157f",
+            "a9711c50be5ee37104068b309431c5ab02968b8f"
+          ],
+          "git_median_ms": 49.4,
+          "git_follow_file_contains_target": null,
+          "mcp_target_rank": 5,
+          "mcp_target_line_in_commit": 383,
+          "mcp_target_path_in_commit": "src/click/testing.py",
+          "mcp_target_accessor": null,
+          "mcp_symbol_history": {
+            "status": "complete",
+            "accessor": null,
+            "limit": 20,
+            "has_more": false
+          },
+          "mcp_returned_symbol_changes": 8,
+          "mcp_first_five_commits": [
+            "a1093bbe0dae00eea8342247a0c2739b07a6acd8",
+            "06a2c0f2ec24ef0a3e5ee97ce9ccbcc51ab49d3a",
+            "2814073e04e7811ce0f4cf70d7b23073e876fc72",
+            "0103c9570650daa59560baf42ad0a27e57b3157f",
+            "a9711c50be5ee37104068b309431c5ab02968b8f"
+          ],
+          "mcp_target_in_file_results": false,
+          "mcp_median_ms": 374.25,
+          "mcp_why_matches": 0,
+          "rationale_probe": null
+        },
+        {
+          "id": "click-incomplete-argument",
+          "line_range": [
+            437,
+            459
+          ],
+          "target_rev_list_position": 631,
+          "target_in_repolens_index": false,
+          "git_target_rank": 3,
+          "git_returned_commits": 4,
+          "git_first_five_commits": [
+            "4cf7c6cdb10e441da775b4a3a7ee55caec83249e",
+            "0103c9570650daa59560baf42ad0a27e57b3157f",
+            "e79c2b47aa5b456e6c70f980ecf0f883447eb340",
+            "3c4cacb1bba9f2b6f62628cf1783ce64aed62436"
+          ],
+          "git_median_ms": 43.86,
+          "git_follow_file_contains_target": null,
+          "mcp_target_rank": 3,
+          "mcp_target_line_in_commit": 399,
+          "mcp_target_path_in_commit": "src/click/shell_completion.py",
+          "mcp_target_accessor": null,
+          "mcp_symbol_history": {
+            "status": "complete",
+            "accessor": null,
+            "limit": 20,
+            "has_more": false
+          },
+          "mcp_returned_symbol_changes": 4,
+          "mcp_first_five_commits": [
+            "4cf7c6cdb10e441da775b4a3a7ee55caec83249e",
+            "0103c9570650daa59560baf42ad0a27e57b3157f",
+            "e79c2b47aa5b456e6c70f980ecf0f883447eb340",
+            "3c4cacb1bba9f2b6f62628cf1783ce64aed62436"
+          ],
+          "mcp_target_in_file_results": false,
+          "mcp_median_ms": 380.91,
+          "mcp_why_matches": 0,
+          "rationale_probe": {
+            "location": "commit_body",
+            "git_full_message_contains_clue": true,
+            "mcp_trace_contains_clue": false
+          }
+        },
+        {
+          "id": "click-atomic-open",
+          "line_range": [
+            373,
+            451
+          ],
+          "target_rev_list_position": 2055,
+          "target_in_repolens_index": false,
+          "git_target_rank": 17,
+          "git_returned_commits": 18,
+          "git_first_five_commits": [
+            "43c2e7f331e78684d2549439c3338335f0ddb854",
+            "a1093bbe0dae00eea8342247a0c2739b07a6acd8",
+            "df114b1eb791dfa1175d138f3a2108bba9bca080",
+            "0103c9570650daa59560baf42ad0a27e57b3157f",
+            "9897d81d0830f2048360cbd45993de1b37ce7371"
+          ],
+          "git_median_ms": 48.06,
+          "git_follow_file_contains_target": true,
+          "mcp_target_rank": 14,
+          "mcp_target_line_in_commit": 343,
+          "mcp_target_path_in_commit": "click/_compat.py",
+          "mcp_target_accessor": null,
+          "mcp_symbol_history": {
+            "status": "complete",
+            "accessor": null,
+            "limit": 20,
+            "has_more": false
+          },
+          "mcp_returned_symbol_changes": 15,
+          "mcp_first_five_commits": [
+            "43c2e7f331e78684d2549439c3338335f0ddb854",
+            "a1093bbe0dae00eea8342247a0c2739b07a6acd8",
+            "df114b1eb791dfa1175d138f3a2108bba9bca080",
+            "0103c9570650daa59560baf42ad0a27e57b3157f",
+            "9897d81d0830f2048360cbd45993de1b37ce7371"
+          ],
+          "mcp_target_in_file_results": false,
+          "mcp_median_ms": 420.98,
+          "mcp_why_matches": 0,
+          "rationale_probe": null
+        }
+      ]
+    },
+    {
+      "repo": "pypa/packaging",
+      "tag": "24.2",
+      "commit": "d8e3b31b734926ebbcaff654279f6855a73e052f",
+      "reachable_commits": 726,
+      "indexed_commits": 500,
+      "index_ms": 40370.98,
+      "first_mcp_trace_ms": 263.31,
+      "cases": [
+        {
+          "id": "packaging-prerelease-bounds",
+          "line_range": [
+            248,
+            270
+          ],
+          "target_rev_list_position": 13,
+          "target_in_repolens_index": true,
+          "git_target_rank": 1,
+          "git_returned_commits": 3,
+          "git_first_five_commits": [
+            "cf2cbe2aec28f87c6228a6fb136c27931c9af407",
+            "1b9da4420e9e23046dc095a3779f2607ae6e4d62",
+            "4e393c9e270b0639515e244558d9ab4a0643e258"
+          ],
+          "git_median_ms": 34.27,
+          "git_follow_file_contains_target": null,
+          "mcp_target_rank": 1,
+          "mcp_target_line_in_commit": 249,
+          "mcp_target_path_in_commit": "src/packaging/specifiers.py",
+          "mcp_target_accessor": "getter",
+          "mcp_symbol_history": {
+            "status": "complete",
+            "accessor": "getter",
+            "limit": 20,
+            "has_more": false
+          },
+          "mcp_returned_symbol_changes": 1,
+          "mcp_first_five_commits": [
+            "cf2cbe2aec28f87c6228a6fb136c27931c9af407"
+          ],
+          "mcp_target_in_file_results": true,
+          "mcp_median_ms": 252.96,
+          "mcp_why_matches": 0,
+          "rationale_probe": {
+            "location": "discussion",
+            "git_full_message_contains_clue": false,
+            "mcp_trace_contains_clue": false
+          }
+        },
+        {
+          "id": "packaging-epoch-padding",
+          "line_range": [
+            630,
+            649
+          ],
+          "target_rev_list_position": 59,
+          "target_in_repolens_index": true,
+          "git_target_rank": 3,
+          "git_returned_commits": 6,
+          "git_first_five_commits": [
+            "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+            "f13c298f0a623f3f7e01cc8395956b718d21503a",
+            "c52d2b30465ace6d11f54c01b6ea30419a94b5ef",
+            "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313",
+            "7c23e49f58562a6a047d6efd494e9d13684e88cc"
+          ],
+          "git_median_ms": 39.05,
+          "git_follow_file_contains_target": null,
+          "mcp_target_rank": 3,
+          "mcp_target_line_in_commit": 646,
+          "mcp_target_path_in_commit": "src/packaging/specifiers.py",
+          "mcp_target_accessor": null,
+          "mcp_symbol_history": {
+            "status": "complete",
+            "accessor": null,
+            "limit": 20,
+            "has_more": false
+          },
+          "mcp_returned_symbol_changes": 6,
+          "mcp_first_five_commits": [
+            "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+            "f13c298f0a623f3f7e01cc8395956b718d21503a",
+            "c52d2b30465ace6d11f54c01b6ea30419a94b5ef",
+            "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313",
+            "9270fb4ce5f4e050205573871ca13331e2d9599a"
+          ],
+          "mcp_target_in_file_results": true,
+          "mcp_median_ms": 425.49,
+          "mcp_why_matches": 0,
+          "rationale_probe": {
+            "location": "commit_body",
+            "git_full_message_contains_clue": true,
+            "mcp_trace_contains_clue": false
+          }
+        },
+        {
+          "id": "packaging-version-docstring",
+          "line_range": [
+            234,
+            265
+          ],
+          "target_rev_list_position": 25,
+          "target_in_repolens_index": true,
+          "git_target_rank": 1,
+          "git_returned_commits": 10,
+          "git_first_five_commits": [
+            "bb61b7bcbc429b49e6659a8b6c2966b6ebd046b6",
+            "e404434105723a184967b080fc31c05ba69406c6",
+            "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313",
+            "4d60352aaf95137e15dc1c8c6f8a0b720d387a30",
+            "7c23e49f58562a6a047d6efd494e9d13684e88cc"
+          ],
+          "git_median_ms": 33.31,
+          "git_follow_file_contains_target": null,
+          "mcp_target_rank": 1,
+          "mcp_target_line_in_commit": 234,
+          "mcp_target_path_in_commit": "src/packaging/version.py",
+          "mcp_target_accessor": null,
+          "mcp_symbol_history": {
+            "status": "complete",
+            "accessor": null,
+            "limit": 20,
+            "has_more": false
+          },
+          "mcp_returned_symbol_changes": 9,
+          "mcp_first_five_commits": [
+            "bb61b7bcbc429b49e6659a8b6c2966b6ebd046b6",
+            "e404434105723a184967b080fc31c05ba69406c6",
+            "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313",
+            "4d60352aaf95137e15dc1c8c6f8a0b720d387a30",
+            "0cd72c3b20f7b716caba0d221f74405b2531c7d4"
+          ],
+          "mcp_target_in_file_results": true,
+          "mcp_median_ms": 278.66,
+          "mcp_why_matches": 0,
+          "rationale_probe": {
+            "location": "not_stated_in_commit",
+            "mcp_returned_reason": false
+          }
+        },
+        {
+          "id": "packaging-license-files",
+          "line_range": [
+            660,
+            685
+          ],
+          "target_rev_list_position": 6,
+          "target_in_repolens_index": true,
+          "git_target_rank": 1,
+          "git_returned_commits": 1,
+          "git_first_five_commits": [
+            "029f41580098bcf52b69684843bdc7ea37959a7e"
+          ],
+          "git_median_ms": 30.16,
+          "git_follow_file_contains_target": null,
+          "mcp_target_rank": 1,
+          "mcp_target_line_in_commit": 658,
+          "mcp_target_path_in_commit": "src/packaging/metadata.py",
+          "mcp_target_accessor": null,
+          "mcp_symbol_history": {
+            "status": "complete",
+            "accessor": null,
+            "limit": 20,
+            "has_more": false
+          },
+          "mcp_returned_symbol_changes": 1,
+          "mcp_first_five_commits": [
+            "029f41580098bcf52b69684843bdc7ea37959a7e"
+          ],
+          "mcp_target_in_file_results": true,
+          "mcp_median_ms": 309.85,
+          "mcp_why_matches": 0,
+          "rationale_probe": null
+        },
+        {
+          "id": "packaging-zip-sdist",
+          "line_range": [
+            137,
+            163
+          ],
+          "target_rev_list_position": 227,
+          "target_in_repolens_index": true,
+          "git_target_rank": 4,
+          "git_returned_commits": 7,
+          "git_first_five_commits": [
+            "6c338a8425803476769151953cc5de5548e2befa",
+            "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+            "524b701c6e30fc4da9355117367273f591c6de72",
+            "8c78c35bc20fc7b4aacb7a71ad5f5db9817630c1",
+            "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313"
+          ],
+          "git_median_ms": 34.82,
+          "git_follow_file_contains_target": true,
+          "mcp_target_rank": 4,
+          "mcp_target_line_in_commit": 117,
+          "mcp_target_path_in_commit": "packaging/utils.py",
+          "mcp_target_accessor": null,
+          "mcp_symbol_history": {
+            "status": "complete",
+            "accessor": null,
+            "limit": 20,
+            "has_more": false
+          },
+          "mcp_returned_symbol_changes": 7,
+          "mcp_first_five_commits": [
+            "6c338a8425803476769151953cc5de5548e2befa",
+            "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+            "524b701c6e30fc4da9355117367273f591c6de72",
+            "8c78c35bc20fc7b4aacb7a71ad5f5db9817630c1",
+            "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313"
+          ],
+          "mcp_target_in_file_results": false,
+          "mcp_median_ms": 312.2,
+          "mcp_why_matches": 0,
+          "rationale_probe": null
+        },
+        {
+          "id": "packaging-wheel-exception",
+          "line_range": [
+            94,
+            134
+          ],
+          "target_rev_list_position": 63,
+          "target_in_repolens_index": true,
+          "git_target_rank": 4,
+          "git_returned_commits": 10,
+          "git_first_five_commits": [
+            "9c66f5c844bf3262f560c1521a0e6837079b16ff",
+            "6c338a8425803476769151953cc5de5548e2befa",
+            "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+            "524b701c6e30fc4da9355117367273f591c6de72",
+            "61e6efb6b6ee99e445f575bc522b716daeaa37cf"
+          ],
+          "git_median_ms": 33.62,
+          "git_follow_file_contains_target": null,
+          "mcp_target_rank": 4,
+          "mcp_target_line_in_commit": 103,
+          "mcp_target_path_in_commit": "src/packaging/utils.py",
+          "mcp_target_accessor": null,
+          "mcp_symbol_history": {
+            "status": "complete",
+            "accessor": null,
+            "limit": 20,
+            "has_more": false
+          },
+          "mcp_returned_symbol_changes": 8,
+          "mcp_first_five_commits": [
+            "9c66f5c844bf3262f560c1521a0e6837079b16ff",
+            "6c338a8425803476769151953cc5de5548e2befa",
+            "cc938f984bbbe43c5734b9656c9837ab3a28191f",
+            "524b701c6e30fc4da9355117367273f591c6de72",
+            "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313"
+          ],
+          "mcp_target_in_file_results": true,
+          "mcp_median_ms": 296.0,
+          "mcp_why_matches": 0,
+          "rationale_probe": {
+            "location": "discussion",
+            "git_full_message_contains_clue": false,
+            "mcp_trace_contains_clue": false
+          }
+        }
+      ]
+    }
+  ]
+}

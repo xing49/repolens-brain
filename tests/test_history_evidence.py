@@ -202,6 +202,27 @@ def test_getter_and_setter_history_are_independent(history_repo):
     assert "Property accessor: setter" in result.output
 
 
+@pytest.mark.parametrize("role", ["getter", "setter"])
+def test_reordered_property_resumes_at_parent_lines(history_repo, role):
+    root, commit = history_repo
+    head = "class Item:\n"
+    block = ("    @property\n    def price(self):\n        return self._price\n\n"
+             "    @price.setter\n    def price(self, n):\n        self._price = n\n\n")
+    padding = "".join(f"    flag{i} = {i}\n" for i in range(50))
+    initial = commit("initial", **{"item.py": head + padding + block})
+    block = block.replace("return self._price", "return round(self._price)")
+    getter = commit("round price", **{"item.py": head + padding + block})
+    block = block.replace("self._price = n", "self._price = max(n, 0)")
+    setter = commit("fix negative prices", **{"item.py": head + padding + block})
+    commit("reorder without editing the property", **{"item.py": head + block + padding})
+    rows, status = trace_python_function(root, "item.py", "item.Item.price", role)
+    assert status["status"] == "complete"
+    assert [row["commit_id"] for row in rows] == [getter if role == "getter" else setter, initial]
+    assert all(row["accessor"] == role and row["line"] > 50 for row in rows)
+    rows, status = trace_python_function(root, "item.py", "item.Item.price", role, limit=1)
+    assert len(rows) == 1 and status["has_more"] and status["status"] == "partial"
+
+
 def test_limit_is_explicit_and_uses_most_recent_changes(history_repo):
     path, commit = history_repo
     commit("Add function", **{"item.py": "def read():\n    return 1\n"})

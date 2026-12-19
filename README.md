@@ -93,7 +93,7 @@ Install the optional grammars with `python -m pip install ".[all-languages]"` fr
 
 Python function tracing starts from the committed definition at `HEAD`. MCP returns up to 20 verified changes and the CLI displays the first 10. The trace follows file renames and tracks a function moved between existing files when Git shows a unique matching definition removed from the source file. A move that also rewrites or renames the function may require manual inspection. The repository-wide index still provides the separate file timeline.
 
-For a Python property, `trace` starts at the getter. Use `--accessor setter` or `--accessor deleter` to trace the corresponding definition.
+For a Python property, `trace` starts at the getter. Use `--accessor setter` or `--accessor deleter` to trace the corresponding definition. When Git treats an unchanged definition reordered within a file as entirely new, RepoLens can resume at its previous lines in the first parent. See the [Packaging getter and setter replay](benchmarks/property-reorder.md).
 
 `scan .` only builds the graph needed by `review`; `init` adds the evolution index and can configure an MCP client. `init` and `all` default to `outputs/full` inside the selected repository. Queries, timeline export, and MCP setup use the same default when you pass `--repo` from another directory. With a custom index, use `--output <directory>` when building and `--data <directory>` when querying or configuring MCP.
 

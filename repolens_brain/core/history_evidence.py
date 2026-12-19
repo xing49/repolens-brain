@@ -5,6 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 import logging
 from pathlib import PurePosixPath
+import re
 import subprocess
 
 from git import Repo
@@ -196,6 +197,15 @@ def _line_history(repo: Repo, revision: str, path: str, definition: Definition):
             yield sha, date, subject, _diff_path(old or "/dev/null"), _diff_path(new), patch
 
 
+def _inserted_range(patch: str, definition: Definition) -> bool:
+    """Git can terminate -L at an insertion covering the entire relocated definition."""
+    for hunk in re.finditer(r"^@@ -\d+,0 \+(\d+)(?:,(\d+))? @@", patch, re.MULTILINE):
+        start = int(hunk[1])
+        if start <= definition.first_line and definition.last_line < start + int(hunk[2] or 1):
+            return True
+    return False
+
+
 def _moved_from(commit, parent, path: str, key: tuple[str, str | None], definition: Definition):
     """Locate a unique identical definition removed from another file in this commit."""
     if parent is None:
@@ -269,7 +279,15 @@ def trace_python_function(
                     except (SyntaxError, UnicodeError, ValueError):
                         result.update(status="partial", detail="Some historical Python revisions could not be parsed.")
                         continue
-                    if after is None or (before is not None and before.syntax == after.syntax):
+                    if after is None:
+                        continue
+                    if before is not None and before.syntax == after.syntax:
+                        # The same unique qualified name and accessor survived. Resume
+                        # at its parent range without counting a layout-only change.
+                        if (old_path == new_path and len(commit.parents) == 1
+                                and before.first_line != after.first_line and _inserted_range(patch, after)):
+                            previous = (parent.hexsha, old_path, key, before)
+                            break
                         continue
 
                     moved_from = None

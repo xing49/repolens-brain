@@ -51,3 +51,7 @@ In the [dev6 run](interfaces-dev6.json), both `iterate` previews completed after
 The [first-parent replay](commit-replay.md) samples 40 actual changes from the same four projects, including merged PRs. Each inspection uses the source change as input and queries Git at its first parent. It requires the four local fixture clones and uses no model.
 
 See the [paired timing runs](edit-timings.md) for end-to-end local inspections on those 40 changes and the separate controlled lookup in a file with 1,000 unrelated functions.
+
+## Check a property after a same-file move
+
+The [Packaging case](property-reorder.md) checks getter and setter history independently. Run `python benchmarks/check_property_reorder.py` after preparing the Packaging fixture. The original twelve target commits were still found by both Git and MCP on [dev6](git-history-dev6.json) and [dev7](git-history-dev7.json). These single-repeat runs used the working sources before the corresponding commits and are for correctness only.
