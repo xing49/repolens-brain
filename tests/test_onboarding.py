@@ -275,6 +275,36 @@ def test_check_edit_limits_replace_all_before_expansion(project):
     assert "preview limit" in json.loads(result.output)["details"][0]
 
 
+@pytest.mark.parametrize("prefix,old_hint,subject,old_result,quiet", [
+    ("", "t.Callable[[T], T]", "simplify typing", "[]", True),
+    ("", "list", "fix: restore correct type", "[]", False),
+    ("@register\n", "list", "simplify typing", "[]", False),
+    ("", "factory()", "simplify typing", "[]", False),
+    ("", "list", "simplify typing", "None", False),
+])
+def test_return_hint_reversal_keeps_runtime_and_fix_evidence(
+    project, prefix, old_hint, subject, old_result, quiet,
+):
+    repo, path, _ = project
+    actor = Actor("Test", "test@example.invalid")
+    original = f"{prefix}def handler() -> {old_hint}:\n    return {old_result}\n"
+    changed = f"{prefix}def handler() -> Alias[T]:\n    return []\n"
+    with Repo(repo) as checkout:
+        for text, title in [(original, "introduce types"), (changed, subject)]:
+            path.write_text(text, encoding="utf-8")
+            checkout.index.add([path.name])
+            commit = checkout.index.commit(title, author=actor, committer=actor)
+    event = {"cwd": str(repo), "tool_name": "Write",
+             "tool_input": {"file_path": path.name, "content": original}}
+    assert (review_hook_message(event) is None) == quiet
+    finding, = historical_fixes(event, include_related=True)
+    assert finding["commit_id"] == commit.hexsha
+    assert finding["risk"] == ("low" if quiet else "high")
+    if quiet:
+        assert finding["scope"] == "return_annotation"
+        assert "evidence" not in finding
+
+
 def test_check_edit_reports_skipped_history_after_limit(project):
     repo, path, _ = project
     source = "".join(f"def fn{i}():\n    return 1\n" for i in range(4))

@@ -9,7 +9,7 @@ from git import Repo
 from git.exc import BadName, BadObject, GitCommandError, InvalidGitRepositoryError, NoSuchPathError
 
 from repolens_brain.core.edit_evidence import edit_evidence
-from repolens_brain.core.edit_risk import EditComparison
+from repolens_brain.core.edit_risk import EditComparison, simple_return_hint_change
 from repolens_brain.core.history_evidence import python_definitions, trace_python_function
 
 
@@ -123,6 +123,10 @@ def inspect_edit(event: dict, *, include_related: bool = False, from_head: bool 
         selected = rollback or partial or overlap or (fixes[0] if include_related and fixes else None)
         if selected is None:
             continue
+        hint_only = (definition is not None and not any(row.get("edit_match") for row in fixes)
+                     and simple_return_hint_change(before[name, role], definition))
+        if hint_only and not include_related:
+            continue
         finding = {
             "path": relative, "node_id": f"{module}.{name}", "accessor": role,
             "commit_id": selected["commit_id"], "historical_path": selected["path"],
@@ -137,6 +141,8 @@ def inspect_edit(event: dict, *, include_related: bool = False, from_head: bool 
             )
         elif partial:
             finding["match"] = "partial_reversal"
+        if hint_only:
+            finding.update(risk="low", scope="return_annotation")
         if finding["risk"] != "low":
             finding["evidence"] = edit_evidence(root, selected, name)
         findings.append(finding)

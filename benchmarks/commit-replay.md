@@ -28,9 +28,24 @@ The other three alerts all pointed to a statement touched by a likely fix.
 - Packaging [added iOS tags](https://github.com/pypa/packaging/commit/eefade3de224a64117e14ddd91e5ab05289c6975). The macOS function changed an annotation and a cast's type argument. This appears to be a weak lead about macOS SDK handling.
 - Packaging [refactored version normalization](https://github.com/pypa/packaging/commit/680c31aa25d24f71f897717f84e3dac434a8c063). The history suggests checking that the option to keep trailing zeros still works through the new dispatch.
 
+## After adjusting the ranking
+
+The [dev4 replay](commit-replay-dev4.json) uses the same 40 integrations. Every sampled path, parent, checked count and coverage status matched the baseline. Only Click's typing change had a different set of warnings.
+
+| Default output | dev3 | dev4 |
+| --- | ---: | ---: |
+| File edits with at least one alert | 4/40 | 3/40 |
+| High-risk alerts | 2 | 0 |
+| Medium-risk alerts | 4 | 3 |
+| Functions inspected | 48 | 48 |
+
+For an undecorated function, replacing a simple return hint alone now produces a low-risk lead when no likely fix matches. Use `--include-related` to see it. Decorators, calls inside a hint, edits to the body and reversals of a matching fix retain the original ranking. This is a review priority decision. Python code may evaluate, inspect or depend on annotations.
+
+The same examples motivated and tested this change. The sample cannot establish a false-positive rate or recall. Fifteen inspections had incomplete coverage and one was skipped. The weaker iOS cast lead is still visible. A cast is a function call, so the simple return annotation rule leaves it alone.
+
 ## Reproduce
 
-Prepare all four full clones as described in the [benchmark guide](README.md). Use the dev3 source at `e92b1bd` for the baseline selector and the adjacent [runner](replay_commits.py). The runner writes `outputs/benchmark/commit-replay.json`. Python may emit syntax warnings while parsing old revisions.
+Prepare all four full clones as described in the [benchmark guide](README.md). Run the commands from the repository root at `f27b353` for the baseline or on the dev4 checkout for the updated ranking. The [runner](replay_commits.py) writes `outputs/benchmark/commit-replay.json`. Python may emit syntax warnings while parsing old revisions.
 
 ```sh
 python benchmarks/test_replay_commits.py

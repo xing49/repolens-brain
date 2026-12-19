@@ -136,6 +136,8 @@ repolens-brain check-edit service.py --repo path/to/repo --old "return []" --new
 
 The preview replaces one exact match in the current file in memory. Use `--replace-all` for repeated matches or `--include-related` for weaker leads. The path is relative to `--repo`, which defaults to the current directory.
 
+When an undecorated function only switches between simple return type hints, a reversal with no matching fix is a low-risk lead (`scope: return_annotation`). Use `--include-related` to inspect these changes, especially for code that reads annotations at runtime. Calls in annotations, changed function bodies and matches to likely fixes keep their normal ranking.
+
 Read `status`, `details` and the number of functions `checked` alongside `historical_fixes`. CLI and MCP inspect up to three changed definitions and 12 historical changes per definition. A `partial` result can still contain useful findings. A `skipped` result means there was no comparable function to check. Warnings are advisory. Exit code 0 covers complete, partial and skipped checks, 1 means inspection was unavailable, and 2 indicates invalid options.
 
 ## Connect a coding agent
@@ -166,7 +168,7 @@ Other MCP clients can call `check_edit_history` with `file_path`, `old_text` and
 
 ## Benchmark
 
-Run the [offline Python benchmarks](benchmarks/README.md) on pinned source histories. The [three-arm study](benchmarks/transfer-results.md) compares editing decisions on Humanize and More Itertools. Its offline replay does not require a model account.
+Run the [offline Python benchmarks](benchmarks/README.md) on pinned source histories. The [three-arm study](benchmarks/transfer-results.md) compares editing decisions on Humanize and More Itertools. The [40-change replay](benchmarks/commit-replay.md) measures alert frequency on actual integrated edits. Neither replay requires a model account.
 
 ## 中文简介
 

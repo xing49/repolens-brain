@@ -143,6 +143,21 @@ def snapshot(definition: Definition) -> Snapshot:
     return Snapshot(ast.dump(root), statements, root, fragments)
 
 
+def simple_return_hint_change(current: Definition, proposed: Definition) -> bool:
+    """Recognize a replacement of just the return hint on an undecorated function."""
+    left, right = current.node, proposed.node
+    if left.decorator_list or right.decorator_list or left.returns is None or right.returns is None:
+        return False
+    # Calls, arbitrary operators and executable expressions deserve normal review.
+    simple = (ast.Name, ast.Attribute, ast.Subscript, ast.Tuple, ast.List, ast.Load)
+    for hint in (left.returns, right.returns):
+        if any(not isinstance(node, simple) for node in ast.walk(hint)):
+            return False
+    restored = copy(right)
+    restored.returns = left.returns
+    return current.syntax != proposed.syntax and ast.dump(restored) == current.syntax
+
+
 class EditComparison:
     def __init__(self, current: Definition, proposed: Definition):
         original = snapshot(current)
