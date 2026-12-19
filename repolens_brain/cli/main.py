@@ -450,13 +450,17 @@ def trace(
 
     if result["symbol_changes"]:
         console.print()
-        console.print("[bold]Verified Python function changes:[/bold]")
+        console.print("[bold]Python function history:[/bold]")
         for c in result["symbol_changes"][:10]:
             location = f"{c['path']}:{c['line']}"
             if c.get("previous_path"):
                 location = f"{c['previous_path']} → {location}"
             if c.get("previous_name") and c["previous_name"] != c["name"]:
                 location += f" ({c['previous_name']} → {c['name']})"
+            if c.get("inferred"):
+                location += " (inferred history)"
+            if "similarity" in c:
+                location += f" · body similarity {c['similarity']:.1%}"
             console.print(
                 f"  {c['commit_id'][:12]}  {c['change']} at {escape(location)}  {escape(c['message'])}"
             )
@@ -663,9 +667,15 @@ def review(
             )
             if focus["search_incomplete"]:
                 _print_evidence_text("Search may be incomplete. Inspect Git history for earlier or omitted evidence.")
+            if focus.get("inferred_changes_searched"):
+                _print_evidence_text(f"Also searched {focus['inferred_changes_searched']} inferred change(s).")
             if not focus["matching_changes_found"]:
                 _print_evidence_text("No literal match. Try another token or inspect unfiltered history.")
         for row in packet["changes"]:
+            if row.get("inferred"):
+                _print_evidence_text("Inferred history. Verify the proposed connection in Git.")
+            if "similarity" in row:
+                _print_evidence_text(f"Body similarity {row['similarity']:.1%}")
             _print_evidence_text(
                 f"\n{row['commit_id']}  {row['date']}  {row['change']}  {row['path']}:{row['line']}"
             )

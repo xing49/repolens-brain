@@ -211,7 +211,7 @@ def _inserted_range(patch: str, definition: Definition) -> bool:
 def _predecessor(commit, parent, path, key):
     """Collect both sides so a copy or split cannot silently inherit history."""
     if parent is None:
-        return None, None
+        return None, None, None
     removed, added = [], []
     budget = 4_000_000
     for diff in parent.diff(commit, no_renames=True):
@@ -226,7 +226,7 @@ def _predecessor(commit, parent, path, key):
                 continue
             budget -= blob.size
             if budget < 0 or blob.mode == 0o120000:
-                return None, "Changed Python sources exceed the lineage scan limits."
+                return None, None, "Changed Python sources exceed the lineage scan limits."
             try:
                 contents = blob.data_stream.read()
                 try:
@@ -235,14 +235,14 @@ def _predecessor(commit, parent, path, key):
                     tree = _without_legacy_sibling(contents, key[0], error)
                 definitions = _definitions(tree, conflicts=conflicts)
             except (SyntaxError, UnicodeError, ValueError, RecursionError):
-                return None, "Could not check every changed Python source for a predecessor."
+                return None, None, "Could not check every changed Python source for a predecessor."
             versions.append((definitions, conflicts))
         (old, old_conflicts), (new, new_conflicts) = versions
         removed.extend(Candidate(filename, k, old[k]) for k in old.keys() - new.keys() - new_conflicts)
         added.extend(Candidate(filename, k, new[k]) for k in new.keys() - old.keys() - old_conflicts)
     target = next((c for c in added if c.path == path and c.key == key), None)
     if target is None:
-        return None, "No unique new definition at the history boundary."
+        return None, None, "No unique new definition at the history boundary."
     return predecessor(removed, added, target)
 
 
@@ -313,10 +313,12 @@ def trace_python_function(
                         "change": "modified" if before is not None else "added",
                     }
                     entry["name"] = key[0]
-                    if before is None and not shallow:
-                        source, detail = _predecessor(commit, parent, new_path, key)
+                    if not shallow and (before is None or (old_path and old_path != new_path)):
+                        source, score, detail = _predecessor(commit, parent, new_path, key)
                         if detail:
                             result.update(status="partial", detail=detail)
+                            before = None
+                            entry["change"] = "added"
                         if source:
                             renamed = source.definition.node.name != after.node.name
                             entry.update(change="renamed" if renamed else "moved",
@@ -324,10 +326,17 @@ def trace_python_function(
                                          lineage="exact_rename" if renamed else "exact_move")
                             if source.path != new_path:
                                 entry["previous_path"] = source.path
+                            if score is not None:
+                                entry.update(lineage="inferred_move", similarity=score)
+                                result.update(status="partial", inferred=True,
+                                              detail="Possible move with edits. Verify the prior definition.")
                             previous = (parent.hexsha, source.path, source.key, source.definition)
+                            before = None
+                    if result.get("inferred"):
+                        entry["inferred"] = True
                     if key[1] is not None:
                         entry["accessor"] = key[1]
-                    if before is not None and compare_edit is not None:
+                    if before is not None and compare_edit is not None and not entry.get("inferred"):
                         current_name = name.rsplit(".", 1)[-1]
                         match = compare_edit(with_name(before, current_name), with_name(after, current_name))
                         if match:

@@ -140,7 +140,7 @@ def inspect_edit(
             details.append(f"{name} — {history.get('detail', 'History is incomplete.')}")
         if history["status"] != "unavailable":
             readable += 1
-        fixes = [row for row in changes if row["type"] == "fix"]
+        fixes = [row for row in changes if row["type"] == "fix" and not row.get("inferred")]
         rollback = next((row for row in changes if row.get("matches_parent_definition")), None)
         partial = next((row for row in changes if row.get("edit_match", {}).get("kind") == "partial"), None)
         overlap = next((row for row in fixes if row.get("edit_match", {}).get("kind") == "overlap"), None)

@@ -54,8 +54,8 @@
   <p id="status" aria-live="polite"></p>
   <p id="coverage"></p>
   <div class="panes">
-    <section class="card" aria-label="Verified changes">
-      <h2>Verified changes</h2>
+    <section class="card" aria-label="Function history">
+      <h2>Function history</h2>
       <ol id="entries"></ol>
     </section>
     <section id="details" class="card" aria-label="Selected commit" aria-live="polite">
@@ -90,11 +90,13 @@ function show(entry) {
   byId("detail-title").textContent = entry ? entry.message : "Commit details";
   byId("meta").textContent = entry
     ? entry.date + " · " + entry.change + " · " +
+      (entry.inferred ? "Inferred history · " : "") +
+      (entry.similarity ? "Body similarity " + (100 * entry.similarity).toFixed(1) + "% · " : "") +
       (entry.previous_name && entry.previous_name !== entry.name ? entry.previous_name + " → " : "") +
       (entry.name ? entry.name + " · " : "") +
       (entry.previous_path ? entry.previous_path + " → " : "") +
       entry.path + ":" + entry.line + " · " + entry.commit_id
-    : "Select a verified change to see its Git evidence.";
+    : "Select a change to see its Git evidence.";
   const message = byId("message");
   message.hidden = !entry;
   message.textContent = entry ? entry.commit_message : "";
@@ -133,7 +135,8 @@ function update() {
     button.className = "revision";
     button.dataset.commit = entry.commit_id;
     date.dateTime = entry.date;
-    date.textContent = entry.date + " · " + entry.change + " · " + entry.commit_id.slice(0, 8);
+    date.textContent = (entry.inferred ? "Inferred · " : "") +
+      entry.date + " · " + entry.change + " · " + entry.commit_id.slice(0, 8);
     button.append(date, document.createTextNode(entry.message));
     button.addEventListener("click", () => show(entry));
     item.append(button);
@@ -141,8 +144,8 @@ function update() {
   });
   byId("entries").replaceChildren(...items);
   byId("status").textContent = matches.length
-    ? matches.length + " of " + trace.changes.length + " verified changes"
-    : "No verified changes match.";
+    ? matches.length + " of " + trace.changes.length + " changes"
+    : "No changes match.";
   show(matches.find(entry => entry.commit_id === selected) || matches[0]);
 }
 

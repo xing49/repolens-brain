@@ -101,3 +101,62 @@ def test_copy_ambiguity_or_stub_does_not_inherit(project, original, updated):
     new = commit({"module.py": updated})
     rows, _ = trace(root)
     assert [(r["commit_id"], r["change"]) for r in rows] == [(new, "added")]
+
+
+BODY = """def current(text):
+    value = text.strip().lower()
+    if not value:
+        return []
+    chunks = value.split(",")
+    return [part.strip() for part in chunks]
+"""
+EDITED = BODY.replace('split(",")', 'split(";")')
+
+
+def test_edited_move_carries_uncertainty_and_cannot_raise_a_rollback(project):
+    root, commit = project
+    initial = commit({"old.py": BODY.replace("return []", "return None") + fn("keep", 5)})
+    fix = commit({"old.py": BODY + fn("keep", 5)}, "fix: handle blanks")
+    moved = commit({"old.py": fn("keep", 5), "module.py": EDITED})
+    rows, status = trace(root)
+    assert [r["commit_id"] for r in rows] == [moved, fix, initial]
+    assert status["status"] == "partial" and status["inferred"]
+    assert rows[0]["previous_path"] == "old.py"
+    assert rows[0]["lineage"] == "inferred_move"
+    assert .84 <= rows[0]["similarity"] <= 1
+    assert all(row["inferred"] for row in rows)
+    event = {"cwd": str(root), "tool_name": "Edit", "tool_input": {
+        "file_path": "module.py", "old_string": EDITED, "new_string": BODY.replace("return []", "return None")}}
+    assert historical_fixes(event, include_related=True) == []
+    rows, status = trace(root, limit=1)
+    assert len(rows) == 1 and status["has_more"] and status["inferred"]
+
+
+@pytest.mark.parametrize("kind", ["copy", "split", "ambiguous", "rewrite", "name", "short", "arguments"])
+def test_edited_move_rejects_weak_or_ambiguous_evidence(project, kind):
+    root, commit = project
+    before, after = BODY, EDITED
+    if kind == "short":
+        before, after = fn("current", 1), fn("current", 2)
+    if kind == "name":
+        before = before.replace("current", "other")
+    if kind == "rewrite":
+        after = "def current(text):\n    return list(reversed(text))\n"
+    if kind == "arguments":
+        after = after.replace("(text)", "(text, strict=False)")
+    files = {"old.py": before + fn("keep", 7)}
+    updates = {"module.py": after}
+    if kind != "copy":
+        updates["old.py"] = fn("keep", 7)
+    if kind == "ambiguous":
+        files["other.py"] = before
+        updates["other.py"] = None
+    if kind == "split":
+        updates["second.py"] = after
+    commit(files)
+    latest = commit(updates)
+    rows, status = trace(root)
+    assert [r["commit_id"] for r in rows] == [latest]
+    assert rows[0]["change"] == "added"
+    if kind in ("ambiguous", "split"):
+        assert status["status"] == "partial"

@@ -47,7 +47,7 @@ def _candidate(change: dict) -> dict:
         "patch": patch[:MAX_PATCH],
         "patch_truncated": change["patch_truncated"] or len(patch) > MAX_PATCH,
     }
-    for key in ("name", "previous_path", "previous_name", "previous_line", "lineage"):
+    for key in ("name", "previous_path", "previous_name", "previous_line", "lineage", "inferred", "similarity"):
         if key in change:
             row[key] = change[key]
     return row
@@ -113,7 +113,8 @@ def build_review_context(
         matches = [(change, _matching_fields(change, needle)) for change in changes]
         matching = [(change, fields) for change, fields in matches if fields]
         focus = {
-            "term": match, "verified_changes_searched": len(changes), "scan_limit": FOCUS_SCAN_LIMIT,
+            "term": match, "verified_changes_searched": sum(not c.get("inferred") for c in changes),
+            "scan_limit": FOCUS_SCAN_LIMIT,
             "matching_changes_found": len(matching),
             "patches_truncated": sum(change["patch_truncated"] for change in changes),
             "more_history_outside_scan": history["has_more"],
@@ -121,6 +122,8 @@ def build_review_context(
                 change["patch_truncated"] for change in changes
             ),
         }
+        if history.get("inferred"):
+            focus["inferred_changes_searched"] = sum(bool(c.get("inferred")) for c in changes)
         if len(matching) > limit:
             history.update(status="partial", has_more=True)
             history.setdefault("detail", "Display limit reached; more matches in the scanned history.")

@@ -518,7 +518,8 @@ class QueryEngine:
         # 2. Find decisions linked to these commits
         decision_matches: List[dict] = []
         seen_titles: Set[str] = set()
-        related_commits = {commit["commit_id"][:8] for commit in [*commits, *symbol_changes]}
+        related_commits = {commit["commit_id"][:8] for commit in [*commits, *symbol_changes]
+                           if not commit.get("inferred")}
         for b in self._bindings:
             commit_id = b.get("commit_id", "")
             title = b.get("decision_title", "")
