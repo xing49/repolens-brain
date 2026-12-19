@@ -1,0 +1,180 @@
+{
+  "projects": {
+    "flask": {
+      "name": "flask",
+      "repo": "pallets/flask",
+      "tag": "3.1.0",
+      "commit": "ab8149664182b662453a563161aa89013c806dc9"
+    },
+    "httpx": {
+      "name": "httpx",
+      "repo": "encode/httpx",
+      "tag": "0.28.1",
+      "commit": "26d48e0634e6ee9cdc0533996db289ce4b430177"
+    },
+    "requests": {
+      "name": "requests",
+      "repo": "psf/requests",
+      "tag": "v2.32.3",
+      "commit": "0e322af87745eff34caffe4df68456ebc20d9068"
+    }
+  },
+  "cases": [
+    {
+      "repo": "flask",
+      "revision": "7c16054d8",
+      "kind": "rename",
+      "path": "flask/logging.py",
+      "name": "_should_log_for",
+      "old_path": "flask/logging.py",
+      "old_name": "should_log_for"
+    },
+    {
+      "repo": "flask",
+      "revision": "10b0d6b33",
+      "kind": "move",
+      "path": "src/flask/helpers.py",
+      "name": "get_root_path",
+      "old_path": "src/flask/scaffold.py",
+      "old_name": "get_root_path"
+    },
+    {
+      "repo": "flask",
+      "revision": "0ec7f713d",
+      "kind": "edit",
+      "path": "src/flask/app.py",
+      "name": "Flask.handle_exception",
+      "old_path": "src/flask/sansio/app.py",
+      "old_name": "Flask.handle_exception"
+    },
+    {
+      "repo": "flask",
+      "revision": "9f7c602a8",
+      "kind": "edit",
+      "path": "src/flask/scaffold.py",
+      "name": "get_root_path",
+      "old_path": "src/flask/helpers.py",
+      "old_name": "get_root_path"
+    },
+    {
+      "repo": "flask",
+      "revision": "7f87f3dd9",
+      "kind": "rewrite",
+      "path": "src/flask/helpers.py",
+      "name": "async_to_sync",
+      "old_path": "src/flask/helpers.py",
+      "old_name": "run_async"
+    },
+    {
+      "repo": "flask",
+      "revision": "7c16054d8",
+      "kind": "new",
+      "path": "flask/logging.py",
+      "name": "_proxy_stream"
+    },
+    {
+      "repo": "httpx",
+      "revision": "09f94edd9",
+      "kind": "rename",
+      "path": "httpx/_content_streams.py",
+      "name": "encode_request",
+      "old_path": "httpx/_content_streams.py",
+      "old_name": "encode"
+    },
+    {
+      "repo": "httpx",
+      "revision": "d07c4b440",
+      "kind": "move",
+      "path": "httpx/_urls.py",
+      "name": "URL.scheme",
+      "old_path": "httpx/_models.py",
+      "old_name": "URL.scheme"
+    },
+    {
+      "repo": "httpx",
+      "revision": "354c4cac1",
+      "kind": "edit",
+      "path": "httpx/_content.py",
+      "name": "encode_request",
+      "old_path": "httpx/_content_streams.py",
+      "old_name": "encode_request"
+    },
+    {
+      "repo": "httpx",
+      "revision": "00e150f6a",
+      "kind": "edit",
+      "path": "httpx/auth.py",
+      "name": "DigestAuth.__call__",
+      "old_path": "httpx/middleware/digest_auth.py",
+      "old_name": "DigestAuth.__call__"
+    },
+    {
+      "repo": "httpx",
+      "revision": "6212e8fa3",
+      "kind": "move_rename",
+      "path": "httpx/_multipart.py",
+      "name": "_format_form_param",
+      "old_path": "httpx/_utils.py",
+      "old_name": "format_form_param"
+    },
+    {
+      "repo": "httpx",
+      "revision": "354c4cac1",
+      "kind": "new",
+      "path": "httpx/_content.py",
+      "name": "encode_json"
+    },
+    {
+      "repo": "requests",
+      "revision": "bf4a81330",
+      "kind": "rename",
+      "path": "requests/help.py",
+      "name": "info",
+      "old_path": "requests/help.py",
+      "old_name": "information"
+    },
+    {
+      "repo": "requests",
+      "revision": "f002b7302",
+      "kind": "move",
+      "path": "requests/_internal_utils.py",
+      "name": "to_native_string",
+      "old_path": "requests/utils.py",
+      "old_name": "to_native_string"
+    },
+    {
+      "repo": "requests",
+      "revision": "6d082ea97",
+      "kind": "edit",
+      "path": "requests/help.py",
+      "name": "information",
+      "old_path": "requests/_bug.py",
+      "old_name": "information"
+    },
+    {
+      "repo": "requests",
+      "revision": "4d6871d91",
+      "kind": "edit",
+      "path": "requests/cookies.py",
+      "name": "create_cookie",
+      "old_path": "requests/packages/oreos/cookiejar.py",
+      "old_name": "create_cookie"
+    },
+    {
+      "repo": "requests",
+      "revision": "aa1461b68",
+      "kind": "rewrite",
+      "path": "src/requests/adapters.py",
+      "name": "HTTPAdapter.get_connection_with_tls_context",
+      "old_path": "src/requests/adapters.py",
+      "old_name": "HTTPAdapter._get_connection"
+    },
+    {
+      "repo": "requests",
+      "revision": "4d6871d91",
+      "kind": "new",
+      "path": "requests/cookies.py",
+      "name": "remove_cookie_by_name"
+    }
+  ]
+}

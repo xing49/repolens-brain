@@ -1,0 +1,9 @@
+# Python lineage transfer check
+
+Freeze the [18 cases](lineage-cases.json) after inspecting native Git patches and before scoring either version. The dev8 matching rules were committed at `ae6becf` before selecting cases from Flask 3.1.0, HTTPX 0.28.1 and Requests 2.32.3. The baseline is `9fe7a85` (dev7). These repositories were absent from the prior history fixtures. No model or project code runs in this experiment.
+
+This is a deliberately selected challenge set. We searched non-merge Git diffs for removed and added Python definitions, reviewed paths, names and commit subjects, and compared Python declarations on both sides. It is neither random nor a test of the frequency of lineage changes. Some events share commits. The selected new definitions test whether an unrelated earlier definition gets attached. They provide only three negative controls. Two rename cases include rewrites beyond the intended exact-rename rule. Count them in the denominator.
+
+For each event, query the new definition **at the event commit**, with a 20-change limit and the actual getter role where applicable. Score a positive when the explicit previous path and qualified name match the reference or Git's own continuation yields an earlier change at that path and name. Also report whether an earlier change was returned. Count inferred links separately from exact links and native Git continuations. Never turn a similarity score into a probability. Record misses, incorrect links and unavailable lookups. For a control, require no predecessor, a single addition and no older history.
+
+Use the same pinned projects and targets for both versions. Verify the predecessor exists on the first parent and the target exists in the event commit. Protect the original checkout with a separate disposable local clone. Refuse dirty, shallow or mismatched fixtures. Keep the selection and scoring data in the repository and report differences without tuning on this run.
