@@ -136,7 +136,9 @@ Run `repolens-brain init --review-hook` in a project where you want warnings. It
 
 For example, restoring the old platform check around Click's pager cleanup points to [`e892389f`](https://github.com/pallets/click/commit/e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a). RepoLens shows the removed guard and suggests checking whether `os.close(fd)` still runs with `WIN=False`.
 
-The hook and MCP show a bounded historical diff and a suggested check. Where available, they include a new assertion or parameter row from a related test module in the same commit. Verify that the test exercises the edited path. These are leads from repository text. The hook never runs test code. See the [draft replay and five behavior checks](benchmarks/draft-warnings.md).
+The hook and MCP show a bounded historical diff and a suggested check. Related test examples can include plain assertions, pytest parameters, unittest checks or cases from a test loop. A pre-existing parameter row is labeled separately when the commit title quotes an expected output from a test referencing the target. Verify that the example exercises the edited path. The hook never runs test code. See the [draft replay and five behavior checks](benchmarks/draft-warnings.md).
+
+Two narrow refactors can reduce a statement-overlap warning to a silent lead. One uses a bare return in an exception handler inside the function's final loop. The other extracts a fresh, single-use local into the preceding statement, with the original structure recovered by inlining it in an eager expression. These heuristics leave stronger reversal matches intact. They cannot prove Python equivalence or exclude effects from dynamic scope and evaluation order.
 
 Remove the RepoLens entry under `hooks.PreToolUse` in `.claude/settings.local.json` to turn off the warning.
 
@@ -144,7 +146,7 @@ Other MCP clients can call `check_edit_history` with `file_path`, `old_text` and
 
 ## Benchmark
 
-Run the [offline Python review benchmark](benchmarks/README.md) on pinned Click and Packaging releases. It measures commit retrieval and local query time, not agent review quality.
+Run the [offline Python benchmarks](benchmarks/README.md) on pinned source histories. The [three-arm study](benchmarks/transfer-results.md) compares editing decisions on Humanize and More Itertools. Its offline replay does not require a model account.
 
 ## 中文简介
 

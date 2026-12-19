@@ -130,7 +130,9 @@ def review_hook_message(event: dict) -> str | None:
             if delta["truncated"]:
                 details.append("  ... more in the commit")
             if example := evidence["test_example"]:
-                details.append(f"  Same-commit {example['kind']} at {example['path']!r} "
+                origin = "Pre-existing" if example.get("preexisting") else "Same-commit"
+                details.extend(f"  Test setup: {s}" for s in example.get("setup", []))
+                details.append(f"  {origin} {example['kind']} at {example['path']!r} "
                                f"line {example['line']} in {example['test']}: {example['example']}")
             details.append(f"  Suggested check (not run): {evidence['suggested_check']}")
             warnings.append("\n".join(details))

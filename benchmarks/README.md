@@ -4,6 +4,8 @@ These benchmarks use public, pinned source histories. The checks below run local
 
 The [follow-up warning replay](draft-warnings.md) checks the same drafts against richer pre-edit evidence and verifies five suggested checks on temporary source copies.
 
+The [three-arm transfer study](transfer-results.md) uses two additional repositories for held-out editing tasks. Its [protocol](transfer.md) covers the live sessions and the offline scoring commands. The later selector changes were evaluated separately on the same fixtures.
+
 1. Install Python 3.10+ and Git. From the RepoLens checkout, run `python -m pip install -e .`.
 2. Prepare full-history fixture clones once:
 

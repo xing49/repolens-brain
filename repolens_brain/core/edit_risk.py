@@ -50,6 +50,74 @@ def _unique_change(before, after, removed, added):
             and not before.fragments[added] and not after.fragments[removed])
 
 
+def _terminal_exit(root):
+    """Normalize bare returns directly inside handlers of a final loop."""
+    if not root.body or not isinstance(root.body[-1], (ast.While, ast.For, ast.AsyncFor)):
+        return None
+    loop = root.body[-1]
+    if loop.orelse:
+        return None
+    result = deepcopy(root)
+    for statement in result.body[-1].body:
+        if not isinstance(statement, ast.Try) or statement.finalbody:
+            continue
+        for handler in statement.handlers:
+            if (len(handler.body) == 1 and isinstance(handler.body[0], ast.Return)
+                    and handler.body[0].value is None):
+                handler.body[0] = ast.Break()
+    return ast.dump(result)
+
+
+def _extracted_local(original, proposed):
+    """Check a new single-use temporary in the next assignment or return.
+
+    Limit the substitution to eager expressions. A moved call in a short-circuit
+    branch, loop, lambda, comprehension or conditional can change evaluation.
+    """
+    if len(proposed.root.body) != len(original.root.body) + 1:
+        return False
+    body = proposed.root.body
+    for i, (before, after) in enumerate(zip(original.root.body, body)):
+        if ast.dump(before) == ast.dump(after):
+            continue
+        if (not isinstance(after, ast.Assign) or len(after.targets) != 1
+                or not isinstance(after.targets[0], ast.Name)):
+            return False
+        name = after.targets[0].id
+        if any((isinstance(node, ast.Name) and node.id == name)
+               or (isinstance(node, ast.arg) and node.arg == name) for node in ast.walk(original.root)):
+            return False
+        following = body[i + 1]
+        if not isinstance(following, (ast.Assign, ast.Return)):
+            return False
+        # Allow only a simple eager path from the use back to the statement.
+        def eager(node):
+            if isinstance(node, ast.Name):
+                return node.id == name
+            if isinstance(node, ast.BinOp):
+                return eager(node.left) or (isinstance(node.left, (ast.Constant, ast.Name)) and eager(node.right))
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                for arg in node.args:
+                    if eager(arg):
+                        return True
+                    if not isinstance(arg, (ast.Constant, ast.Name)):
+                        return False
+            return False
+
+        if not eager(following.value):
+            return False
+        class Inline(ast.NodeTransformer):
+            def visit_Name(self, node):
+                return after.value if node.id == name and isinstance(node.ctx, ast.Load) else node
+
+        if sum(isinstance(n, ast.Name) and n.id == name for n in ast.walk(proposed.root)) != 2:
+            return False
+        restored = copy(proposed.root)
+        restored.body = body[:i] + [Inline().visit(deepcopy(following))] + body[i + 2:]
+        return ast.dump(restored) == original.syntax
+    return False
+
+
 def snapshot(definition: Definition) -> Snapshot:
     # Work on a copy. History and other scopes still need the original AST.
     root = deepcopy(definition.node)
@@ -80,6 +148,11 @@ class EditComparison:
         original = snapshot(current)
         self.proposed = snapshot(proposed)
         self.changed = original.syntax != self.proposed.syntax
+        # Downgrade only weak statement overlap. A real reversal still wins.
+        self.refactor = self.changed and (
+            _terminal_exit(self.proposed.root) == original.syntax
+            or _extracted_local(original, self.proposed)
+        )
         self.removed = original.statements - self.proposed.statements
         self.added = self.proposed.statements - original.statements
         self.guards = set()
@@ -114,6 +187,8 @@ class EditComparison:
             if _unique_change(old, new, added, removed):
                 return {"kind": "partial", "previous": ast.unparse(right),
                         "introduced": ast.unparse(left)}
+        if self.refactor:
+            return None
         if (self.removed & (new.statements - old.statements)
                 or self.added & (old.statements - new.statements)):
             return {"kind": "overlap"}

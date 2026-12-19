@@ -6,7 +6,7 @@ import pytest
 from repolens_brain.edit_hook import historical_fixes, review_hook_message
 
 
-def history(root, old, new, tests=None):
+def history(root, old, new, tests=None, subject="Use the new routing rule"):
     actor = Actor("Example", "author@example.invalid")
     path = root / "service.py"
     with Repo.init(root) as repo:
@@ -18,7 +18,7 @@ def history(root, old, new, tests=None):
                 suite.parent.mkdir(exist_ok=True)
                 suite.write_text(tests[i], encoding="utf-8")
                 repo.index.add([suite.relative_to(root).as_posix()])
-            change = repo.index.commit(["Initial", "Use the new routing rule"][i],
+            change = repo.index.commit(["Initial", subject][i],
                                        author=actor, committer=actor)
         return change.hexsha, change.parents[0].hexsha
 
@@ -117,3 +117,48 @@ def test_unrelated_test_in_same_module_is_not_evidence(tmp_path, test_source):
     history(tmp_path, OLD, NEW, ("", test_source))
     result, = historical_fixes(edit(tmp_path, "v.source != 'user'", "v is None"))
     assert result["evidence"]["test_example"] is None
+
+
+def test_preexisting_example_requires_matching_output_and_usage(tmp_path):
+    suite = """@pytest.mark.parametrize('input, expected', [([10**8], 'red zone')])
+def test_route(input, expected):
+    assert route(*input) == expected
+"""
+    history(tmp_path, OLD, NEW, (suite, suite), "Handle rollover into red zone")
+    event = edit(tmp_path, "v.source != 'user'", "v is None")
+    result, = historical_fixes(event)
+    example = result["evidence"]["test_example"]
+    assert example["preexisting"] and example["example"] == "([10 ** 8], 'red zone')"
+    assert "Pre-existing parameter row" in review_hook_message(event)
+    assert "Same-commit" not in review_hook_message(event)
+
+
+def test_new_loop_case_precedes_unchanged_unittest_check(tmp_path):
+    suite = """class RouteTests:
+    def test_table(self):
+        for args, expected in [
+            (([0], lambda x: x == 0), [0]),
+        ]:
+            self.assertEqual(route(*args), expected)
+"""
+    new = suite.replace("        ]:", "            (([1], lambda x: x == 1), [1]),\n        ]:")
+    history(tmp_path, OLD, NEW, (suite, new))
+    result, = historical_fixes(edit(tmp_path, "v.source != 'user'", "v is None"))
+    example = result["evidence"]["test_example"]
+    assert example["kind"] == "loop case"
+    assert example["example"] == "(([1], lambda x: x == 1), [1])"
+
+
+def test_unittest_setup_only_includes_asserted_bindings(tmp_path):
+    suite = """class RouteTests:
+    def test_route(self):
+        irrelevant = 'skip'
+        seen = route(fallback)
+        expected = [1, 2]
+        self.assertEqual(seen, expected)
+"""
+    history(tmp_path, OLD, NEW, ("", suite))
+    result, = historical_fixes(edit(tmp_path, "v.source != 'user'", "v is None"))
+    example = result["evidence"]["test_example"]
+    assert example["kind"] == "unittest assertion"
+    assert example["setup"] == ["seen = route(fallback)", "expected = [1, 2]"]

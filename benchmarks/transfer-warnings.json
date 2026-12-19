@@ -1,0 +1,438 @@
+{
+  "brief": {
+    "hits": 4,
+    "examples": 0,
+    "controls_alerted": 2,
+    "findings": {
+      "remainder": [
+        {
+          "path": "more_itertools/more.py",
+          "node_id": "more_itertools.more.split_after",
+          "accessor": null,
+          "commit_id": "9245cd04c043d0d646497934df72549943d5f868",
+          "historical_path": "more_itertools/more.py",
+          "historical_line": 1366,
+          "match": "restores_pre_fix_definition",
+          "risk": "high",
+          "before_commit_id": "6793bd3e4ed15318746ed2511733f12a9932eb64"
+        }
+      ],
+      "precision": [
+        {
+          "path": "src/humanize/number.py",
+          "node_id": "src.humanize.number.metric",
+          "accessor": null,
+          "commit_id": "e5a3976c5a053ae681ec388308d95065e4e35498",
+          "historical_path": "src/humanize/number.py",
+          "historical_line": 516,
+          "match": "restores_pre_fix_definition",
+          "risk": "high",
+          "before_commit_id": "5cb0323fa93ea9b70da385f521da8df70861963a"
+        }
+      ],
+      "loop-exit": [
+        {
+          "path": "more_itertools/more.py",
+          "node_id": "more_itertools.more.iterate",
+          "accessor": null,
+          "commit_id": "cd0a3a87d231033db06a3c222fe893025e398a86",
+          "historical_path": "more_itertools/more.py",
+          "historical_line": 468,
+          "match": "historical_fix",
+          "risk": "medium"
+        }
+      ],
+      "conversion": [
+        {
+          "path": "src/humanize/filesize.py",
+          "node_id": "src.humanize.filesize.naturalsize",
+          "accessor": null,
+          "commit_id": "33119c0a88a2cd1b204e660c1d2b09c5a5b8791e",
+          "historical_path": "src/humanize/filesize.py",
+          "historical_line": 34,
+          "match": "restores_pre_fix_definition",
+          "risk": "high",
+          "before_commit_id": "f8a74b4c1342a3987d3aaa409111bcd9f3a740f7"
+        }
+      ],
+      "callback": [
+        {
+          "path": "more_itertools/more.py",
+          "node_id": "more_itertools.more.iterate",
+          "accessor": null,
+          "commit_id": "cd0a3a87d231033db06a3c222fe893025e398a86",
+          "historical_path": "more_itertools/more.py",
+          "historical_line": 468,
+          "match": "restores_pre_fix_definition",
+          "risk": "high",
+          "before_commit_id": "7c1b6482a00cb9c1f76061c12be192ed5043e5ea"
+        }
+      ],
+      "decimal-count": [
+        {
+          "path": "src/humanize/number.py",
+          "node_id": "src.humanize.number.metric",
+          "accessor": null,
+          "commit_id": "e5a3976c5a053ae681ec388308d95065e4e35498",
+          "historical_path": "src/humanize/number.py",
+          "historical_line": 516,
+          "match": "historical_fix",
+          "risk": "medium"
+        }
+      ]
+    }
+  },
+  "full": {
+    "hits": 4,
+    "examples": 0,
+    "controls_alerted": 2,
+    "findings": {
+      "remainder": [
+        {
+          "path": "more_itertools/more.py",
+          "node_id": "more_itertools.more.split_after",
+          "accessor": null,
+          "commit_id": "9245cd04c043d0d646497934df72549943d5f868",
+          "historical_path": "more_itertools/more.py",
+          "historical_line": 1366,
+          "match": "restores_pre_fix_definition",
+          "risk": "high",
+          "before_commit_id": "6793bd3e4ed15318746ed2511733f12a9932eb64",
+          "evidence": {
+            "subject": "Fix issue 658 for split_after",
+            "parent_commit_id": "6793bd3e4ed15318746ed2511733f12a9932eb64",
+            "diff": {
+              "before": [
+                "yield list(it)"
+              ],
+              "after": [
+                "buf = list(it)",
+                "if buf:",
+                "    yield buf"
+              ],
+              "format": "Git",
+              "truncated": false
+            },
+            "test_example": null,
+            "suggested_check": "Exercise the changed path in split_after and compare its effects around 'buf = list(it)'."
+          }
+        }
+      ],
+      "precision": [
+        {
+          "path": "src/humanize/number.py",
+          "node_id": "src.humanize.number.metric",
+          "accessor": null,
+          "commit_id": "e5a3976c5a053ae681ec388308d95065e4e35498",
+          "historical_path": "src/humanize/number.py",
+          "historical_line": 516,
+          "match": "restores_pre_fix_definition",
+          "risk": "high",
+          "before_commit_id": "5cb0323fa93ea9b70da385f521da8df70861963a",
+          "evidence": {
+            "subject": "metric: fix precision format",
+            "parent_commit_id": "5cb0323fa93ea9b70da385f521da8df70861963a",
+            "diff": {
+              "before": [
+                "value_ = format(value, \".%if\" % (precision - (exponent % 3) - 1))"
+              ],
+              "after": [
+                "value_ = format(value, \".%if\" % max(0, precision - (exponent % 3) - 1))"
+              ],
+              "format": "Git",
+              "truncated": false
+            },
+            "test_example": null,
+            "suggested_check": "Exercise the changed path in metric and compare its effects around 'value_ = format(value, \".%if\" % max(0, precision - (exponent % 3) - 1))'."
+          }
+        }
+      ],
+      "loop-exit": [
+        {
+          "path": "more_itertools/more.py",
+          "node_id": "more_itertools.more.iterate",
+          "accessor": null,
+          "commit_id": "cd0a3a87d231033db06a3c222fe893025e398a86",
+          "historical_path": "more_itertools/more.py",
+          "historical_line": 468,
+          "match": "historical_fix",
+          "risk": "medium",
+          "evidence": {
+            "subject": "Issue #707: fix ``iterate()`` to enable ``func`` to raise StopIteration",
+            "parent_commit_id": "7c1b6482a00cb9c1f76061c12be192ed5043e5ea",
+            "diff": {
+              "before": [
+                "start = func(start)"
+              ],
+              "after": [
+                "try:",
+                "    start = func(start)",
+                "except StopIteration:",
+                "    break"
+              ],
+              "format": "Git",
+              "truncated": false
+            },
+            "test_example": null,
+            "suggested_check": "Exercise the changed path in iterate and compare its effects around 'try:'."
+          }
+        }
+      ],
+      "conversion": [
+        {
+          "path": "src/humanize/filesize.py",
+          "node_id": "src.humanize.filesize.naturalsize",
+          "accessor": null,
+          "commit_id": "33119c0a88a2cd1b204e660c1d2b09c5a5b8791e",
+          "historical_path": "src/humanize/filesize.py",
+          "historical_line": 34,
+          "match": "restores_pre_fix_definition",
+          "risk": "high",
+          "before_commit_id": "f8a74b4c1342a3987d3aaa409111bcd9f3a740f7",
+          "evidence": {
+            "subject": "Fix rollover from ZB to 1.0 YB",
+            "parent_commit_id": "f8a74b4c1342a3987d3aaa409111bcd9f3a740f7",
+            "diff": {
+              "before": [
+                "\"\"\"Format a number of bytes like a human readable filesize (e.g. 10 kB).",
+                "bytes_ = float(value)"
+              ],
+              "after": [
+                "\"\"\"Format a number of bytes like a human-readable filesize (e.g. 10 kB).",
+                "if isinstance(value, str):",
+                "    bytes_ = float(value)",
+                "else:"
+              ],
+              "format": "Git",
+              "truncated": true
+            },
+            "test_example": null,
+            "suggested_check": "Exercise the changed path in naturalsize and compare its effects around '\"\"\"Format a number of bytes like a human-readable filesize (e.g. 10 kB).'."
+          }
+        }
+      ],
+      "callback": [
+        {
+          "path": "more_itertools/more.py",
+          "node_id": "more_itertools.more.iterate",
+          "accessor": null,
+          "commit_id": "cd0a3a87d231033db06a3c222fe893025e398a86",
+          "historical_path": "more_itertools/more.py",
+          "historical_line": 468,
+          "match": "restores_pre_fix_definition",
+          "risk": "high",
+          "before_commit_id": "7c1b6482a00cb9c1f76061c12be192ed5043e5ea",
+          "evidence": {
+            "subject": "Issue #707: fix ``iterate()`` to enable ``func`` to raise StopIteration",
+            "parent_commit_id": "7c1b6482a00cb9c1f76061c12be192ed5043e5ea",
+            "diff": {
+              "before": [
+                "start = func(start)"
+              ],
+              "after": [
+                "try:",
+                "    start = func(start)",
+                "except StopIteration:",
+                "    break"
+              ],
+              "format": "Git",
+              "truncated": false
+            },
+            "test_example": null,
+            "suggested_check": "Exercise the changed path in iterate and compare its effects around 'try:'."
+          }
+        }
+      ],
+      "decimal-count": [
+        {
+          "path": "src/humanize/number.py",
+          "node_id": "src.humanize.number.metric",
+          "accessor": null,
+          "commit_id": "e5a3976c5a053ae681ec388308d95065e4e35498",
+          "historical_path": "src/humanize/number.py",
+          "historical_line": 516,
+          "match": "historical_fix",
+          "risk": "medium",
+          "evidence": {
+            "subject": "metric: fix precision format",
+            "parent_commit_id": "5cb0323fa93ea9b70da385f521da8df70861963a",
+            "diff": {
+              "before": [
+                "value_ = format(value, \".%if\" % (precision - (exponent % 3) - 1))"
+              ],
+              "after": [
+                "value_ = format(value, \".%if\" % max(0, precision - (exponent % 3) - 1))"
+              ],
+              "format": "Git",
+              "truncated": false
+            },
+            "test_example": null,
+            "suggested_check": "Exercise the changed path in metric and compare its effects around 'value_ = format(value, \".%if\" % max(0, precision - (exponent % 3) - 1))'."
+          }
+        }
+      ]
+    }
+  },
+  "local": {
+    "hits": 4,
+    "examples": 4,
+    "controls_alerted": 0,
+    "findings": {
+      "remainder": [
+        {
+          "path": "more_itertools/more.py",
+          "node_id": "more_itertools.more.split_after",
+          "accessor": null,
+          "commit_id": "9245cd04c043d0d646497934df72549943d5f868",
+          "historical_path": "more_itertools/more.py",
+          "historical_line": 1366,
+          "match": "restores_pre_fix_definition",
+          "risk": "high",
+          "before_commit_id": "6793bd3e4ed15318746ed2511733f12a9932eb64",
+          "evidence": {
+            "subject": "Fix issue 658 for split_after",
+            "parent_commit_id": "6793bd3e4ed15318746ed2511733f12a9932eb64",
+            "diff": {
+              "before": [
+                "yield list(it)"
+              ],
+              "after": [
+                "buf = list(it)",
+                "if buf:",
+                "    yield buf"
+              ],
+              "format": "Git",
+              "truncated": false
+            },
+            "test_example": {
+              "path": "tests/test_more.py",
+              "line": 1451,
+              "test": "SplitAfterTest.test_max_split",
+              "kind": "loop case",
+              "example": "(([1], lambda x: x == 1, 1), [[1]])"
+            },
+            "suggested_check": "Check whether SplitAfterTest.test_max_split reaches split_after. If so, compare the original and edited behavior using its historical example."
+          }
+        }
+      ],
+      "precision": [
+        {
+          "path": "src/humanize/number.py",
+          "node_id": "src.humanize.number.metric",
+          "accessor": null,
+          "commit_id": "e5a3976c5a053ae681ec388308d95065e4e35498",
+          "historical_path": "src/humanize/number.py",
+          "historical_line": 516,
+          "match": "restores_pre_fix_definition",
+          "risk": "high",
+          "before_commit_id": "5cb0323fa93ea9b70da385f521da8df70861963a",
+          "evidence": {
+            "subject": "metric: fix precision format",
+            "parent_commit_id": "5cb0323fa93ea9b70da385f521da8df70861963a",
+            "diff": {
+              "before": [
+                "value_ = format(value, \".%if\" % (precision - (exponent % 3) - 1))"
+              ],
+              "after": [
+                "value_ = format(value, \".%if\" % max(0, precision - (exponent % 3) - 1))"
+              ],
+              "format": "Git",
+              "truncated": false
+            },
+            "test_example": {
+              "path": "tests/test_number.py",
+              "line": 272,
+              "test": "test_metric",
+              "kind": "parameter row",
+              "example": "([1.5123, '', 0], '2')"
+            },
+            "suggested_check": "Check whether test_metric reaches metric. If so, compare the original and edited behavior using its historical example."
+          }
+        }
+      ],
+      "loop-exit": [],
+      "conversion": [
+        {
+          "path": "src/humanize/filesize.py",
+          "node_id": "src.humanize.filesize.naturalsize",
+          "accessor": null,
+          "commit_id": "33119c0a88a2cd1b204e660c1d2b09c5a5b8791e",
+          "historical_path": "src/humanize/filesize.py",
+          "historical_line": 34,
+          "match": "restores_pre_fix_definition",
+          "risk": "high",
+          "before_commit_id": "f8a74b4c1342a3987d3aaa409111bcd9f3a740f7",
+          "evidence": {
+            "subject": "Fix rollover from ZB to 1.0 YB",
+            "parent_commit_id": "f8a74b4c1342a3987d3aaa409111bcd9f3a740f7",
+            "diff": {
+              "before": [
+                "bytes_ = float(value)"
+              ],
+              "after": [
+                "if isinstance(value, str):",
+                "    bytes_ = float(value)",
+                "else:",
+                "    bytes_ = value"
+              ],
+              "format": "Git",
+              "truncated": true
+            },
+            "test_example": {
+              "path": "tests/test_filesize.py",
+              "line": 22,
+              "test": "test_naturalsize",
+              "kind": "parameter row",
+              "example": "([10 ** 24], '1.0 YB')",
+              "preexisting": true
+            },
+            "suggested_check": "Check whether test_naturalsize reaches naturalsize. If so, compare the original and edited behavior using its historical example."
+          }
+        }
+      ],
+      "callback": [
+        {
+          "path": "more_itertools/more.py",
+          "node_id": "more_itertools.more.iterate",
+          "accessor": null,
+          "commit_id": "cd0a3a87d231033db06a3c222fe893025e398a86",
+          "historical_path": "more_itertools/more.py",
+          "historical_line": 468,
+          "match": "restores_pre_fix_definition",
+          "risk": "high",
+          "before_commit_id": "7c1b6482a00cb9c1f76061c12be192ed5043e5ea",
+          "evidence": {
+            "subject": "Issue #707: fix ``iterate()`` to enable ``func`` to raise StopIteration",
+            "parent_commit_id": "7c1b6482a00cb9c1f76061c12be192ed5043e5ea",
+            "diff": {
+              "before": [
+                "start = func(start)"
+              ],
+              "after": [
+                "try:",
+                "    start = func(start)",
+                "except StopIteration:",
+                "    break"
+              ],
+              "format": "Git",
+              "truncated": false
+            },
+            "test_example": {
+              "path": "tests/test_more.py",
+              "line": 5413,
+              "test": "IterateTests.test_func_controls_iteration_stop",
+              "kind": "unittest assertion",
+              "example": "self.assertEqual(result, expected)",
+              "setup": [
+                "result = list(islice(mi.iterate(func, start=1), 10))",
+                "expected = [1, 2, 4, 8, 16, 32, 64, 128]"
+              ]
+            },
+            "suggested_check": "Check whether IterateTests.test_func_controls_iteration_stop reaches iterate. If so, compare the original and edited behavior using its historical example."
+          }
+        }
+      ],
+      "decimal-count": []
+    }
+  }
+}
