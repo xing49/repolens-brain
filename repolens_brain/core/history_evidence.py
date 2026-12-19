@@ -241,7 +241,7 @@ def trace_python_function(
                     return changes, result
                 revision, path, key, definition = previous
     except (BadName, BadObject, GitCommandError, InvalidGitRepositoryError, NoSuchPathError,
-            OSError, subprocess.SubprocessError, SyntaxError, UnicodeError, ValueError):
+            OSError, subprocess.SubprocessError, SyntaxError, UnicodeError, ValueError, RecursionError):
         logger.debug("Could not trace %s in %s", node_id, path, exc_info=True)
         result.update(
             status="partial" if changes else "unavailable",

@@ -35,10 +35,20 @@ jobs:
       - name: Run tests
         run: |
           python -m pytest tests/ -v --tb=short -q
+          python benchmarks/test_edit_pairs.py
+          python benchmarks/test_transfer.py
 
       - name: Smoke-test CLI and verify the README example
         run: |
           repolens-brain --help
+          repolens-brain check-edit repolens_brain/core/parser.py --json > "$RUNNER_TEMP/unchanged.json"
+          python - "$RUNNER_TEMP/unchanged.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          result = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          assert result["status"] == "skipped" and result["checked"] == 0, result
+          assert not result["historical_fixes"], result
+          PY
           repolens-brain scan . --lang python
           repolens-brain review repolens_brain.core.parser.ASTParser.parse_file --json > "$RUNNER_TEMP/review.json"
           repolens-brain review repolens_brain.core.parser.ASTParser.parse_file --match "skip empty files" --json > "$RUNNER_TEMP/review-focus.json"

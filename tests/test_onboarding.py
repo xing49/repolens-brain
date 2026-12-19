@@ -165,6 +165,12 @@ def test_mcp_edit_check_reads_local_history_without_a_code_index(project):
                 })
                 assert not answer.isError
                 payload = getattr(answer, "structuredContent", None) or json.loads(answer.content[0].text)
+                cli = CliRunner().invoke(app, [
+                    "check-edit", file.name, "--repo", str(repo), "--old", "return []",
+                    "--new", "return None", "--json",
+                ])
+                assert cli.exit_code == 0, cli.output
+                assert json.loads(cli.output) == payload
                 assert payload["historical_fixes"][0]["commit_id"] == fix
                 assert payload["historical_fixes"][0]["historical_path"] == "service.py"
                 assert payload["historical_fixes"][0]["match"] == "restores_pre_fix_definition"
@@ -200,6 +206,88 @@ def test_edit_touching_a_fix_can_be_distinct_from_restoring_it(project):
     assert evidence[0]["match"] == "historical_fix"
     assert evidence[0]["risk"] == "medium"
     assert "before_commit_id" not in evidence[0]
+
+
+def test_check_edit_compares_working_file_to_head_without_touching_index(project):
+    repo, path, fix = project
+    proposed = "def handler():\n    return None\n"
+    path.write_text(proposed, encoding="utf-8")
+    with Repo(repo) as checkout:
+        checkout.index.add([path.name])
+        index_before = checkout.git.write_tree()
+    result = CliRunner().invoke(app, ["check-edit", path.name, "--repo", str(repo)])
+    assert result.exit_code == 0, result.output
+    assert "[high]" in result.output and fix in result.output
+    assert "Suggested check" in result.output
+    assert path.read_text(encoding="utf-8") == proposed
+    with Repo(repo) as checkout:
+        assert checkout.git.write_tree() == index_before
+        assert checkout.head.commit.hexsha == fix
+    assert not (repo / "outputs").exists()
+
+
+@pytest.mark.parametrize("options,code", [
+    (["--old", "return []"], 2),
+    (["--replace-all"], 2),
+    (["--old", "missing", "--new", "return []"], 1),
+    (["--old", "return []", "--new", "if :"], 1),
+])
+def test_check_edit_rejects_bad_previews_as_json(project, options, code):
+    repo, path, _ = project
+    result = CliRunner().invoke(app, ["check-edit", path.name, "--repo", str(repo), "--json", *options])
+    assert result.exit_code == code
+    payload = json.loads(result.output)
+    assert "error" in payload or payload["status"] == "unavailable"
+
+
+def test_check_edit_distinguishes_unchanged_from_untracked_and_outside(project, tmp_path):
+    repo, path, _ = project
+    untracked = repo / "pending.py"
+    untracked.write_text("def pending(): pass\n", encoding="utf-8")
+    for target, status in [(path, "skipped"), (untracked, "unavailable"),
+                           (tmp_path.parent / "outside.py", "unavailable")]:
+        result = CliRunner().invoke(app, ["check-edit", str(target), "--repo", str(repo), "--json"])
+        assert result.exit_code == int(status == "unavailable"), result.output
+        payload = json.loads(result.output)
+        assert payload["status"] == status and payload["checked"] == 0
+        assert payload["details"] and payload["historical_fixes"] == []
+
+
+def test_check_edit_requires_explicit_replace_all(project):
+    repo, path, _ = project
+    path.write_text("# return []\ndef handler():\n    return []\n", encoding="utf-8")
+    args = ["check-edit", path.name, "--repo", str(repo), "--old", "return []",
+            "--new", "return None", "--json"]
+    assert CliRunner().invoke(app, args).exit_code == 1
+    result = CliRunner().invoke(app, args + ["--replace-all"])
+    assert result.exit_code == 0
+    assert json.loads(result.output)["historical_fixes"][0]["risk"] == "high"
+
+
+def test_check_edit_limits_replace_all_before_expansion(project):
+    repo, path, _ = project
+    path.write_text("#" + "x" * 2001, encoding="utf-8")
+    result = CliRunner().invoke(app, [
+        "check-edit", path.name, "--repo", str(repo), "--old", "x", "--new", "y" * 1000,
+        "--replace-all", "--json",
+    ])
+    assert result.exit_code == 1
+    assert "preview limit" in json.loads(result.output)["details"][0]
+
+
+def test_check_edit_reports_skipped_history_after_limit(project):
+    repo, path, _ = project
+    source = "".join(f"def fn{i}():\n    return 1\n" for i in range(4))
+    path.write_text(source, encoding="utf-8")
+    actor = Actor("Test", "test@example.invalid")
+    with Repo(repo) as checkout:
+        checkout.index.add([path.name])
+        checkout.index.commit("add four functions", author=actor, committer=actor)
+    path.write_text(source.replace("return 1", "return 2"), encoding="utf-8")
+    result = CliRunner().invoke(app, ["check-edit", path.name, "--repo", str(repo), "--json"])
+    payload = json.loads(result.output)
+    assert payload["status"] == "partial" and payload["checked"] == 3
+    assert any("three changed functions" in detail for detail in payload["details"])
 
 
 @pytest.mark.parametrize("prefix", ["pass", '"""Updated help"""', "label = 1", "# note"])

@@ -4,6 +4,16 @@ Review a Python function before you change it. One local CLI command or MCP call
 
 [![CI](https://github.com/xing49/repolens-brain/actions/workflows/ci.yml/badge.svg)](https://github.com/xing49/repolens-brain/actions/workflows/ci.yml)
 
+## Check a local change in one command
+
+Install this checkout with `python -m pip install .` (Python 3.10+ and Git). From the root of a Python project, run this on a tracked file you edited.
+
+```sh
+repolens-brain check-edit path/to/file.py
+```
+
+This compares the file on disk with Git HEAD, combining staged and unstaged edits. It reads local history without writing files, building an index or connecting to a model. To try a change before editing the file, follow the [Click example](docs/click-pager-demo.md).
+
 ## Would you remove this guard?
 
 ```python
@@ -118,6 +128,16 @@ Decision extraction sends commit messages, paths, and portions of diffs to the c
 
 Keyword search works without an API key. Installing `.[semantic]` in the RepoLens source directory enables an optional local embedding model, which can download model weights. Remote embeddings require `REPOLENS_REMOTE_EMBEDDINGS=1` and `OPENAI_API_KEY`. They send query and index text to the configured provider. The HTML graph loads D3 from a CDN.
 
+## Preview a proposed edit
+
+```sh
+repolens-brain check-edit service.py --repo path/to/repo --old "return []" --new "return None" --json
+```
+
+The preview replaces one exact match in the current file in memory. Use `--replace-all` for repeated matches or `--include-related` for weaker leads. The path is relative to `--repo`, which defaults to the current directory.
+
+Read `status`, `details` and the number of functions `checked` alongside `historical_fixes`. CLI and MCP inspect up to three changed definitions and 12 historical changes per definition. A `partial` result can still contain useful findings. A `skipped` result means there was no comparable function to check. Warnings are advisory. Exit code 0 covers complete, partial and skipped checks, 1 means inspection was unavailable, and 2 indicates invalid options.
+
 ## Connect a coding agent
 
 For Claude Code, run `repolens-brain init --claude` from the repository to build the indexes and register the server in one step. For a repository already indexed, `repolens-brain setup-mcp` only registers the server. Both add RepoLens to the [project's `.mcp.json`](https://code.claude.com/docs/en/mcp). The generated config contains machine-specific paths, so keep it local or substitute portable paths before sharing it.
@@ -149,6 +169,8 @@ Other MCP clients can call `check_edit_history` with `file_path`, `old_text` and
 Run the [offline Python benchmarks](benchmarks/README.md) on pinned source histories. The [three-arm study](benchmarks/transfer-results.md) compares editing decisions on Humanize and More Itertools. Its offline replay does not require a model account.
 
 ## 中文简介
+
+在 Python 仓库根目录执行 `repolens-brain check-edit 文件路径.py`，即可检查当前文件相对 Git HEAD 的变化是否可能撤销历史修复。无需建索引，也不调用模型。输出中的 `partial` 表示只查了部分历史或函数，`skipped` 表示没有可比较的函数。两种情况都需要结合测试判断。
 
 改陌生函数前，先看它在哪些提交中改过、补丁具体改了什么，以及哪些调用方值得检查。运行上面的 `review` 示例即可在本地复核，无需 API Key。调用关系来自静态索引，不代表实际运行路径。详见 [Click 演示](docs/click-pager-demo.md)和[发布验收清单](docs/RELEASE-0.3.0rc1.md)。
 

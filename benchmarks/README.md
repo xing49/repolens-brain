@@ -27,3 +27,17 @@ The [three-arm transfer study](transfer-results.md) uses two additional reposito
 
 
 See [direct caller accuracy](caller-accuracy.md) for the 32 selected targets, [review paths](review-paths.md) for ten isolated line-trace scenarios and [edit warnings](edit-warnings.md) for 18 pre-edit previews. The original model sessions are outside this offline suite.
+
+## Check an installed wheel on 12 edits
+
+Use the Click and Packaging clones above and the two extra [transfer study clones](transfer.md#replay-the-recorded-study). Install the project dependencies and build a wheel from the same checkout with `python -m build`. Run the following from the repository root, substituting the wheel filename for other versions.
+
+```sh
+python benchmarks/check_interfaces.py --wheel dist/repolens_brain-0.3.0rc2.dev3-py3-none-any.whl
+```
+
+The runner installs the wheel in a temporary directory without downloading dependencies. It uses the current interpreter's dependencies and runs the CLI, stdio MCP server and advisory hook in separate processes. The first six edits are the last drafts from the warning arm in [the paired trials](edit-pair-answers.json). The other six are [fixed reference edits](transfer_cases.py). The runner never executes drafts or contacts a model.
+
+For every edit the CLI and MCP must return identical JSON, including coverage information. The hook must emit only the expected advisory text or stay silent. The expected commit IDs come from the task definitions. The source checkout supplies the reference formatter for the hook. The runner checks each pinned clone before and after the comparison.
+
+The [Windows dev3 replay](interfaces-dev3.json) passed all 12 comparisons. All nine risky edits pointed to the expected historical change. Neither refactor nor the docstring edit generated an alert. Seven inspections were complete, four were partial and the docstring edit was skipped. These selected examples check consistency across interfaces. They do not measure accuracy on new repositories.

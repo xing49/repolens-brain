@@ -512,6 +512,49 @@ def _print_evidence_text(text: str) -> None:
     typer.echo(safe_text, nl=not safe_text.endswith("\n"))
 
 
+@app.command("check-edit")
+def check_edit(
+    file_path: str = typer.Argument(..., help="Python file relative to --repo"),
+    repo_path: Path = typer.Option(Path("."), "--repo", "-r", help="Git working directory"),
+    old: Optional[str] = typer.Option(None, "--old", help="Exact text in the working file"),
+    new: Optional[str] = typer.Option(None, "--new", help="Proposed replacement, including indentation"),
+    replace_all: bool = typer.Option(False, "--replace-all", help="Replace every exact occurrence"),
+    include_related: bool = typer.Option(False, "--include-related", help="Also list low-risk history leads"),
+    as_json: bool = typer.Option(False, "--json", help="Print the structured inspection result"),
+):
+    """Check a working file against HEAD, or preview --old and --new without editing it."""
+    from repolens_brain.edit_hook import format_warnings, inspect_edit
+
+    if (old is None) != (new is None) or (old is None and replace_all):
+        message = "Use --old and --new together. --replace-all requires this pair."
+        typer.echo(json.dumps({"error": message}) if as_json else message)
+        raise typer.Exit(code=2)
+    event = {
+        "cwd": str(repo_path), "tool_name": "Edit",
+        "tool_input": {"file_path": file_path, "old_string": old, "new_string": new,
+                       "replace_all": replace_all},
+    }
+    report = inspect_edit(event, include_related=include_related, from_head=old is None)
+    if as_json:
+        typer.echo(json.dumps(report))
+    else:
+        mode = "HEAD to working file" if old is None else "Proposed replacement"
+        _print_evidence_text(f"{mode} [{report['status']}] · {report['checked']} function(s) checked")
+        for detail in report["details"]:
+            _print_evidence_text(detail)
+        findings = report["historical_fixes"]
+        message = format_warnings(findings)
+        if message:
+            _print_evidence_text(message)
+        elif report["checked"] and report["status"] != "unavailable":
+            _print_evidence_text("No warning in the inspected history. Verify behavior with tests.")
+        for item in findings:
+            if item["risk"] == "low":
+                _print_evidence_text(f"[low] {item['node_id']} · {item['commit_id']}")
+    if report["status"] == "unavailable":
+        raise typer.Exit(code=1)
+
+
 def _print_review_paths(paths: dict):
     _print_evidence_text(f"\nSource paths ({paths['status']})")
     if paths["status"] == "unavailable":
