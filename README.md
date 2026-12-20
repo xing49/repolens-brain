@@ -95,6 +95,10 @@ Python function tracing starts from the committed definition at `HEAD`. MCP retu
 
 When code moves across files and changes at the same time, RepoLens can suggest a preceding definition with the same qualified name and parameters. Look for `lineage: inferred_move`, `similarity` and `inferred: true`. Body similarity measures token overlap. It cannot establish identity. The inferred part of the chain stays marked for manual review and cannot trigger a pre-edit rollback alert. Inspect the source and destination with `git show`. Multiple plausible matches stop the search. See the [independent lineage cases](benchmarks/lineage-results.md).
 
+If a rename also adds, removes or changes the function's docstring, `inferred_rename` indicates a unique match after normalizing the declaration name and excluding its own docstring. Parameters, decorators, annotations and executable syntax must still match. This history also requires manual review and cannot trigger a rollback alert.
+
+When a plausible predecessor disappears in the same commit but cannot be linked, the history stops with `status: partial`. The last row may say `added`. Inspect the first-parent diff with `git diff <commit>~1 <commit> -- '*.py'`. Increasing the limit cannot resolve this uncertainty. A `complete` result describes the configured walk and can still miss rewrites with no recognizable predecessor. See the [dev9 replay and controls](benchmarks/lineage-dev9.md).
+
 For a Python property, `trace` starts at the getter. Use `--accessor setter` or `--accessor deleter` to trace the corresponding definition. When Git treats an unchanged definition reordered within a file as entirely new, RepoLens can resume at its previous lines in the first parent. See the [Packaging getter and setter replay](benchmarks/property-reorder.md).
 
 `scan .` only builds the graph needed by `review`; `init` adds the evolution index and can configure an MCP client. `init` and `all` default to `outputs/full` inside the selected repository. Queries, timeline export, and MCP setup use the same default when you pass `--repo` from another directory. With a custom index, use `--output <directory>` when building and `--data <directory>` when querying or configuring MCP.
@@ -181,6 +185,8 @@ Run the [offline Python benchmarks](benchmarks/README.md) on pinned source histo
 ## 中文简介
 
 在 `trace` 和 `review` 中可以查看函数改名前的名称、路径和行号。跨文件迁移时如果代码也发生变化，可能出现 `inferred` 标记。请用 `git show` 复核这段历史。推断关联不会直接触发回滚风险提示。
+
+函数改名时若同时增删或修改了文档字符串，唯一匹配会标为 `inferred_rename`。若同次提交删除了疑似旧定义，但证据不足以关联，历史会停在 `partial`，请检查对应提交与第一父提交的差异。`complete` 只表示按当前规则查完，仍可能遗漏大幅重写。
 
 在 Python 仓库根目录执行 `repolens-brain check-edit 文件路径.py`，即可检查当前文件相对 Git HEAD 的变化是否可能撤销历史修复。无需建索引，也不调用模型。输出中的 `partial` 表示只查了部分历史或函数，`skipped` 表示没有可比较的函数。看到 `can_expand` 为真时，可加 `--deep` 扩大查询范围。自动钩子仍使用默认范围。
 

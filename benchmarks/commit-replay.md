@@ -82,6 +82,14 @@ The dev8 [default run](commit-replay-dev8.json) kept 25 complete, 14 partial and
 
 The deep check for Click's `Option.__init__` at `c77966e0` now reports partial coverage. The walk reached a possible edited move at `0ed40c88`. Earlier history along that link requires manual review and is excluded from warnings. The already partial `open_stream` case at `af1e8d44` also reports an ambiguous definition. See the [independent lineage comparison](lineage-results.md) for the new matching rules and their limits.
 
+## Uncertain history and docstring changes in dev9
+
+All 40 edits retained the dev8 alert records in both modes. Three edits each raised one alert. The [default run](commit-replay-dev9.json) had 23 complete, 16 partial and one skipped. The [deep run](commit-replay-dev9-deep.json) had 30 complete, nine partial and one skipped.
+
+Two More Itertools edits now report partial coverage in both modes. At `a2f4c88`, `cyclic_permutations` became `circular_shifts` and its examples changed. In deep mode, one Humanize edit also became partial. At `b80c81e`, `digestable` became `fractional` with revised documentation. Native Git patches confirm both earlier names. These observations come from the existing replay and are excluded from the [30-event comparison](lineage-dev9.md).
+
+The already partial Packaging check at `eefade3d` now reports unresolved boundaries for two functions. At `41b0ad53`, several private functions disappeared as the public tags API changed. The coverage warning alone does not establish any particular link.
+
 ## Reproduce
 
 Prepare all four full clones as described in the [benchmark guide](README.md). Run the commands from the repository root at `f27b353` for the baseline or on the dev4 checkout for the updated ranking. The [runner](replay_commits.py) writes `outputs/benchmark/commit-replay.json`. Python may emit syntax warnings while parsing old revisions.

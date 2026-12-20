@@ -15,7 +15,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 import networkx as nx
 
-from check_lineage import CACHE, FIXTURES, score
+from check_lineage import CACHE, FIXTURES, cases as fixture_cases, score
 from run import ROOT, call, checkout, run
 
 
@@ -35,12 +35,14 @@ async def compare(client, directory, env, case, sha, expected):
         raise ValueError(f"{node}: CLI and MCP disagree")
     rows, history = packet["changes"], packet["history"]
     result = score(case, sha, rows, history)
+    if expected["outcome"] in ("control", "miss") and result["status"] != expected["status"]:
+        raise ValueError(f"{node}: unexpected boundary status")
     for field in ("outcome", "link", "earlier_commit", "observed_name", "observed_path", "similarity"):
         if result.get(field) != expected.get(field):
             raise ValueError(f"{node}: unexpected {field} in {result}")
     inferred = False
     for row in rows:
-        inferred |= row.get("lineage") == "inferred_move"
+        inferred |= row.get("lineage") in ("inferred_move", "inferred_rename")
         if bool(row.get("inferred")) != inferred:
             raise ValueError(f"{node}: missing or unexpected inference label")
     if inferred and (history["status"] != "partial" or not history.get("inferred")):
@@ -49,8 +51,10 @@ async def compare(client, directory, env, case, sha, expected):
                 inferred_rows=sum(bool(row.get("inferred")) for row in rows), **result)
 
 
-async def replay(directory):
-    reference = json.loads(Path(__file__).with_name("lineage-results.json").read_bytes())
+async def replay(directory, dev9):
+    filename = "lineage-dev9.json" if dev9 else "lineage-results.json"
+    reference = json.loads(Path(__file__).with_name(filename).read_bytes())
+    fixtures = fixture_cases(dev9)
     expected = {(r["event"], r["name"]): r for r in reference["after"]["cases"]}
     results = []
     for name, project in FIXTURES["projects"].items():
@@ -59,7 +63,7 @@ async def replay(directory):
         original = checkout(project, CACHE)
         clone = directory / name
         run(["git", "clone", "--quiet", "--shared", "--no-checkout", str(original), str(clone)])
-        cases = [c for c in FIXTURES["cases"] if c["repo"] == name]
+        cases = [c for c in fixtures if c["repo"] == name]
         # Isolate review transport from symbol discovery. Read all history from real Git objects.
         graph = nx.DiGraph()
         for case in cases:
@@ -82,7 +86,7 @@ async def replay(directory):
                         baseline = expected.pop((sha, case["name"]))
                         results.append(await compare(client, directory, env, case, sha, baseline))
         checkout(project, CACHE)
-    if expected or len(results) != 18:
+    if expected or len(results) != len(fixtures):
         raise ValueError("Incomplete replay")
     return results
 
@@ -90,14 +94,17 @@ async def replay(directory):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wheel", type=Path, required=True)
-    wheel = parser.parse_args().wheel.resolve(strict=True)
+    parser.add_argument("--dev9", action="store_true", help="Use the expanded 30-case dev9 reference")
+    args = parser.parse_args()
+    wheel = args.wheel.resolve(strict=True)
     with tempfile.TemporaryDirectory(prefix="repolens-lineage-api-") as tmp:
         run([sys.executable, "-m", "pip", "install", "--quiet", "--no-index", "--no-deps",
              "--target", tmp, str(wheel)])
         if not (Path(tmp) / "repolens_brain/__init__.py").is_file():
             raise ValueError("Missing installed package")
         report = dict(wheel=wheel.name, sha256=hashlib.sha256(wheel.read_bytes()).hexdigest(),
-                      cases=asyncio.run(replay(Path(tmp))))
-    output = ROOT / "outputs/benchmark/lineage-interfaces.json"
+                      cases=asyncio.run(replay(Path(tmp), args.dev9)))
+    filename = "lineage-interfaces-dev9.json" if args.dev9 else "lineage-interfaces.json"
+    output = ROOT / "outputs/benchmark" / filename
     output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"Verified {len(report['cases'])} review packets in {output}")

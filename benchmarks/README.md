@@ -1,5 +1,7 @@
 # Reproduce the offline evidence checks
 
+The [dev9 comparison](lineage-dev9.md) keeps the original 15 transitions and expands the new-definition controls from three to 15. It separates the coverage correction from support for renames with docstring changes.
+
 See the [function rename and move comparison](lineage-results.md) for 18 frozen events in Flask, HTTPX and Requests. Dev8 recovered 12 of 15 expected predecessors, including five inferred moves. All three new definitions stayed separate. The guide includes both the two-version replay and the installed CLI/MCP comparison.
 
 These benchmarks use public, pinned source histories. The checks below run locally after fixture setup. The separate [paired editing study](edit-pair-results.md) includes archived model decisions and an offline scorer. Its optional live runner sends public snippets to the configured model and consumes account usage.
@@ -35,7 +37,7 @@ See [direct caller accuracy](caller-accuracy.md) for the 32 selected targets, [r
 Use the Click and Packaging clones above and the two extra [transfer study clones](transfer.md#replay-the-recorded-study). Install the project dependencies and build a wheel from the same checkout with `python -m build`. Run the following from the repository root, substituting the wheel filename for other versions.
 
 ```sh
-python benchmarks/check_interfaces.py --wheel dist/repolens_brain-0.3.0rc2.dev8-py3-none-any.whl
+python benchmarks/check_interfaces.py --wheel dist/repolens_brain-0.3.0rc2.dev9-py3-none-any.whl
 ```
 
 The runner installs the wheel in a temporary directory without downloading dependencies. It uses the current interpreter's dependencies and runs the CLI, stdio MCP server and advisory hook in separate processes. The first six edits are the last drafts from the warning arm in [the paired trials](edit-pair-answers.json). The other six are [fixed reference edits](transfer_cases.py). The runner never executes drafts or contacts a model.
@@ -48,7 +50,7 @@ The [dev5 run](interfaces-dev5.json) repeats the CLI and MCP checks with expande
 
 In the [dev6 run](interfaces-dev6.json), both `iterate` previews completed after isolating the unrelated function in three historical revisions. The 12 default inspections now include nine complete, two partial and one skipped. The two expandable inspections completed on retry. Commit IDs, inspection counts and the silence of the three controls were unchanged.
 
-The [dev8 wheel](interfaces-dev8.json) reproduced the dev6 results for all 12 edits, including the two deep retries.
+The [dev8 wheel](interfaces-dev8.json) and [dev9 wheel](interfaces-dev9.json) reproduced the dev6 results for all 12 edits, including the two deep retries.
 
 ## Measure alerts on historical changes
 
