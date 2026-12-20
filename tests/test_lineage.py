@@ -185,3 +185,30 @@ def test_unrelated_removal_does_not_make_new_history_partial(project):
     rows, history = trace(root)
     assert history["status"] == "complete"
     assert len(rows) == 1 and rows[0]["change"] == "added"
+
+
+@pytest.mark.parametrize("before,after,moved", [
+    ("before", "after", False), ("", "added", True), ("removed", "", False),
+])
+def test_docstring_rename_requires_review_and_cannot_warn(project, before, after, moved):
+    root, commit = project
+
+    def source(name, doc, floor):
+        header = f'    """{doc}"""\n' if doc else ""
+        return f"def {name}(x):\n{header}    return max(x, {floor})\n"
+
+    origin = "old.py" if moved else "module.py"
+    initial = commit({origin: source("prior", before, 0)})
+    fix = commit({origin: source("prior", before, 1)}, "fix: minimum")
+    current = source("current", after, 1)
+    latest = commit({"module.py": current, **({"old.py": None} if moved else {})})
+    rows, history = trace(root)
+    assert [r["commit_id"] for r in rows] == [latest, fix, initial]
+    assert history["status"] == "partial" and history["inferred"]
+    assert rows[0]["lineage"] == "inferred_rename"
+    assert rows[0]["previous_name"] == "prior" and rows[0]["previous_line"] == 1
+    assert rows[0].get("previous_path", "module.py") == origin
+    assert "similarity" not in rows[0] and all(row["inferred"] for row in rows)
+    event = {"cwd": str(root), "tool_name": "Edit", "tool_input": {
+        "file_path": "module.py", "old_string": "max(x, 1)", "new_string": "max(x, 0)"}}
+    assert historical_fixes(event, include_related=True) == []

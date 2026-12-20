@@ -314,7 +314,7 @@ def trace_python_function(
                     }
                     entry["name"] = key[0]
                     if not shallow and (before is None or (old_path and old_path != new_path)):
-                        source, score, detail = _predecessor(commit, parent, new_path, key)
+                        source, link, detail = _predecessor(commit, parent, new_path, key)
                         if detail:
                             result.update(status="partial", detail=detail)
                             before = None
@@ -323,13 +323,15 @@ def trace_python_function(
                             renamed = source.definition.node.name != after.node.name
                             entry.update(change="renamed" if renamed else "moved",
                                          previous_name=source.key[0], previous_line=source.definition.line,
-                                         lineage="exact_rename" if renamed else "exact_move")
+                                         lineage=link.lineage)
                             if source.path != new_path:
                                 entry["previous_path"] = source.path
-                            if score is not None:
-                                entry.update(lineage="inferred_move", similarity=score)
+                            if link.similarity is not None:
+                                entry["similarity"] = link.similarity
+                            if link.lineage in ("inferred_move", "inferred_rename"):
+                                reason = "rename with a docstring change" if renamed else "move with edits"
                                 result.update(status="partial", inferred=True,
-                                              detail="Possible move with edits. Verify the prior definition.")
+                                              detail=f"Possible {reason}. Verify the prior definition.")
                             previous = (parent.hexsha, source.path, source.key, source.definition)
                             before = None
                     if result.get("inferred"):

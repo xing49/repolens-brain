@@ -50,17 +50,19 @@ def _substantive(node):
     return True
 
 
-def _exact(old: Candidate, new: Candidate) -> bool:
-    if old.key[1] != new.key[1]:
-        return False
-    if old.definition.syntax == new.definition.syntax:
-        return old.path != new.path
-    if old.definition.node.name == new.definition.node.name:
-        return False
-    if old.key[0].rpartition(".")[0] != new.key[0].rpartition(".")[0]:
-        return False
-    return (_substantive(new.definition.node)
-            and with_name(old.definition, new.definition.node.name).syntax == new.definition.syntax)
+@dataclass(frozen=True)
+class Match:
+    lineage: str
+    similarity: float | None = None
+
+
+def _without_docstring(node):
+    # Strip only the declaration's own leading docstring, never nested code or literals.
+    if ast.get_docstring(node, clean=False) is None:
+        return node
+    result = copy(node)
+    result.body = node.body[1:]
+    return result
 
 
 def _body(node):
@@ -93,8 +95,24 @@ def _edited_move(old, new):
     return round(score, 4) if score >= 0.84 else None
 
 
-def _score(old, new):
-    return (True, None) if _exact(old, new) else (False, _edited_move(old, new))
+def _match(old: Candidate, new: Candidate) -> Match | None:
+    if old.key[1] != new.key[1]:
+        return None
+    if old.definition.syntax == new.definition.syntax:
+        return Match("exact_move") if old.path != new.path else None
+    left, right = old.definition.node, new.definition.node
+    if left.name == right.name:
+        score = _edited_move(old, new)
+        return Match("inferred_move", score) if score is not None else None
+    if old.key[0].rpartition(".")[0] != new.key[0].rpartition(".")[0] or not _substantive(right):
+        return None
+    renamed = with_name(old.definition, right.name)
+    if renamed.syntax == new.definition.syntax:
+        return Match("exact_rename")
+    if ast.get_docstring(left, clean=False) != ast.get_docstring(right, clean=False):
+        if ast.dump(_without_docstring(renamed.node)) == ast.dump(_without_docstring(right)):
+            return Match("inferred_rename")
+    return None
 
 
 def _unresolved(old: Candidate, new: Candidate) -> bool:
@@ -110,23 +128,22 @@ def _unresolved(old: Candidate, new: Candidate) -> bool:
 
 
 def predecessor(removed, added, target):
-    """Return a source, an optional inference score and any unresolved boundary."""
+    """Return a source, the matching evidence and any unresolved boundary."""
     sources = []
     for old in removed:
-        exact, score = _score(old, target)
-        if exact or score is not None:
-            sources.append((old, score))
+        match = _match(old, target)
+        if match is not None:
+            sources.append((old, match))
     if not sources:
         if any(_unresolved(old, target) for old in removed):
             return None, None, "Possible predecessor removed in the same commit. Check the parent diff."
         return None, None, None
     if len(sources) != 1:
         return None, None, "Multiple possible predecessors."
-    source, score = sources[0]
+    source, match = sources[0]
     for other in added:
         if other is target:
             continue
-        exact, alternative = _score(source, other)
-        if exact or alternative is not None:
+        if _match(source, other) is not None:
             return None, None, "Multiple possible destinations."
-    return source, score, None
+    return source, match, None
