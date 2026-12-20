@@ -97,6 +97,18 @@ def _score(old, new):
     return (True, None) if _exact(old, new) else (False, _edited_move(old, new))
 
 
+def _unresolved(old: Candidate, new: Candidate) -> bool:
+    """Weak evidence can qualify coverage, but must never extend the chain."""
+    if old.key == new.key:
+        return True
+    if old.path != new.path or old.key[1] != new.key[1]:
+        return False
+    if old.key[0].rpartition(".")[0] != new.key[0].rpartition(".")[0]:
+        return False
+    left, right = old.definition.node, new.definition.node
+    return type(left) is type(right) and ast.dump(left.args) == ast.dump(right.args)
+
+
 def predecessor(removed, added, target):
     """Return a source, an optional inference score and any unresolved boundary."""
     sources = []
@@ -105,6 +117,8 @@ def predecessor(removed, added, target):
         if exact or score is not None:
             sources.append((old, score))
     if not sources:
+        if any(_unresolved(old, target) for old in removed):
+            return None, None, "Possible predecessor removed in the same commit. Check the parent diff."
         return None, None, None
     if len(sources) != 1:
         return None, None, "Multiple possible predecessors."

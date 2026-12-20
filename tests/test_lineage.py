@@ -160,3 +160,28 @@ def test_edited_move_rejects_weak_or_ambiguous_evidence(project, kind):
     assert rows[0]["change"] == "added"
     if kind in ("ambiguous", "split"):
         assert status["status"] == "partial"
+
+
+@pytest.mark.parametrize("moved", [False, True])
+def test_unresolved_prior_definition_is_partial_without_a_link(project, moved):
+    root, commit = project
+    origin = "old.py" if moved else "module.py"
+    commit({origin: fn("current" if moved else "prior") + fn("keep", 3)})
+    updates = {origin: fn("keep", 3)}
+    updates["module.py"] = updates.get("module.py", "") + fn("current", 9)
+    latest = commit(updates)
+    rows, history = trace(root)
+    assert history["status"] == "partial" and not history["has_more"]
+    assert "predecessor" in history["detail"]
+    assert not history.get("inferred")
+    assert [r["commit_id"] for r in rows] == [latest]
+    assert rows[0]["change"] == "added" and "previous_name" not in rows[0]
+
+
+def test_unrelated_removal_does_not_make_new_history_partial(project):
+    root, commit = project
+    commit({"module.py": "def previous(a, b): return a + b\n"})
+    commit({"module.py": fn("current", 2)})
+    rows, history = trace(root)
+    assert history["status"] == "complete"
+    assert len(rows) == 1 and rows[0]["change"] == "added"
