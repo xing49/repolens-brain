@@ -132,6 +132,58 @@ def test_edited_move_carries_uncertainty_and_cannot_raise_a_rollback(project):
     assert len(rows) == 1 and status["has_more"] and status["inferred"]
 
 
+@pytest.mark.parametrize("scenario", [
+    "copy", "two_sources", "two_destinations", "competing_exact_source",
+    "competing_exact_destination", "decorator", "async", "parameter", "literal",
+    "nested_docstring", "stub", "scope", "accessor", "return_annotation",
+])
+def test_docstring_rename_rejects_lookalikes(project, scenario):
+    from textwrap import indent
+
+    root, commit = project
+    old = 'def prior(x):\n    """Before."""\n    return max(x, 1)\n'
+    new = old.replace("prior", "current").replace("Before", "After")
+    name = "current"
+    if scenario == "copy":
+        new += old
+    elif scenario in ("two_sources", "competing_exact_source"):
+        other = new if scenario.startswith("competing") else old
+        old += other.replace("prior", "other").replace("current", "other")
+    elif scenario in ("two_destinations", "competing_exact_destination"):
+        other = old if scenario.startswith("competing") else new
+        new += other.replace("prior", "other").replace("current", "other")
+    elif scenario == "decorator":
+        new = "@cache\n" + new
+    elif scenario == "async":
+        new = "async " + new
+    elif scenario == "parameter":
+        new = new.replace("(x):", "(x=0):")
+    elif scenario == "literal":
+        old = old.replace("return", '"first"\n    return')
+        new = new.replace("return", '"second"\n    return')
+    elif scenario == "nested_docstring":
+        old = old.replace("return", 'def inner():\n        "first"\n    return')
+        new = new.replace("return", 'def inner():\n        "second"\n    return')
+    elif scenario == "stub":
+        old, new = (s.replace("return max(x, 1)", "pass") for s in (old, new))
+    elif scenario == "scope":
+        old = "class Prior:\n" + indent(old, "    ")
+        new = "class New:\n" + indent(new, "    ")
+        name = "New.current"
+    elif scenario == "accessor":
+        old = "@property\n" + old
+    elif scenario == "return_annotation":
+        new = new.replace("(x):", "(x) -> int:")
+    commit({"module.py": old})
+    latest = commit({"module.py": new})
+    rows, history = trace(root, name)
+    assert [r["commit_id"] for r in rows] == [latest]
+    assert rows[0]["change"] == "added" and "previous_name" not in rows[0]
+    assert not history.get("inferred")
+    if scenario.startswith(("two_", "competing")):
+        assert history["status"] == "partial" and "Multiple" in history["detail"]
+
+
 @pytest.mark.parametrize("kind", ["copy", "split", "ambiguous", "rewrite", "name", "short", "arguments"])
 def test_edited_move_rejects_weak_or_ambiguous_evidence(project, kind):
     root, commit = project
@@ -185,6 +237,19 @@ def test_unrelated_removal_does_not_make_new_history_partial(project):
     rows, history = trace(root)
     assert history["status"] == "complete"
     assert len(rows) == 1 and rows[0]["change"] == "added"
+
+
+@pytest.mark.parametrize("stub", ["prior", "current"])
+def test_shared_parameters_alone_do_not_flag_trivial_replacements(project, stub):
+    root, commit = project
+    def source(name):
+        return f"def {name}(x): return 1\n" if name == stub else fn(name)
+
+    commit({"module.py": source("prior")})
+    commit({"module.py": source("current")})
+    rows, history = trace(root)
+    assert len(rows) == 1 and rows[0]["change"] == "added"
+    assert history["status"] == "complete"
 
 
 @pytest.mark.parametrize("before,after,moved", [

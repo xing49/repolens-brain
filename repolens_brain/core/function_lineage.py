@@ -124,7 +124,10 @@ def _unresolved(old: Candidate, new: Candidate) -> bool:
     if old.key[0].rpartition(".")[0] != new.key[0].rpartition(".")[0]:
         return False
     left, right = old.definition.node, new.definition.node
-    return type(left) is type(right) and ast.dump(left.args) == ast.dump(right.args)
+    # A stub or constant result with the same parameters alone is too weak
+    # to question an otherwise independent addition.
+    return (type(left) is type(right) and _substantive(left) and _substantive(right)
+            and ast.dump(left.args) == ast.dump(right.args))
 
 
 def predecessor(removed, added, target):
