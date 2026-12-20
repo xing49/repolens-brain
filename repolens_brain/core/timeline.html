@@ -91,6 +91,7 @@ function show(entry) {
   byId("meta").textContent = entry
     ? entry.date + " · " + entry.change + " · " +
       (entry.inferred ? "Inferred history · " : "") +
+      (entry.lineage_evidence ? entry.lineage_evidence + " · " : "") +
       (entry.similarity ? "Body similarity " + (100 * entry.similarity).toFixed(1) + "% · " : "") +
       (entry.previous_name && entry.previous_name !== entry.name ? entry.previous_name + " → " : "") +
       (entry.name ? entry.name + " · " : "") +

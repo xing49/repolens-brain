@@ -367,8 +367,12 @@ def trace_python_function(
                                 entry["previous_path"] = source.path
                             if link.similarity is not None:
                                 entry["similarity"] = link.similarity
-                            if link.lineage in ("inferred_move", "inferred_rename"):
-                                reason = "rename with a docstring change" if renamed else "move with edits"
+                            if link.evidence:
+                                entry["lineage_evidence"] = link.evidence
+                            if link.lineage.startswith("inferred_"):
+                                reason = {"inferred_move": "move with edits",
+                                          "inferred_rename": "rename with a docstring change",
+                                          "inferred_refactor": "refactor"}[link.lineage]
                                 result.update(status="partial", inferred=True,
                                               detail=f"Possible {reason}. Verify the prior definition.")
                             previous = (parent.hexsha, source.path, source.key, source.definition)

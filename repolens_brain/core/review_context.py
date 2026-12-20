@@ -47,7 +47,8 @@ def _candidate(change: dict) -> dict:
         "patch": patch[:MAX_PATCH],
         "patch_truncated": change["patch_truncated"] or len(patch) > MAX_PATCH,
     }
-    for key in ("name", "previous_path", "previous_name", "previous_line", "lineage", "inferred", "similarity"):
+    for key in ("name", "previous_path", "previous_name", "previous_line", "lineage", "inferred",
+                "similarity", "lineage_evidence"):
         if key in change:
             row[key] = change[key]
     return row
@@ -73,7 +74,7 @@ def build_review_context(
     accessor: str | None = None, limit: int = 3, match: str | None = None,
     include_paths: bool = False, coverage: dict | None = None, check_line: int | None = None,
 ) -> dict:
-    """Return verified function changes, original evidence and indexed call neighbors."""
+    """Return function changes, inference labels, original evidence and indexed call neighbors."""
     if not 1 <= limit <= 5:
         return {"error": "Choose a limit from 1 to 5."}
     if accessor is not None and accessor not in ACCESSORS:

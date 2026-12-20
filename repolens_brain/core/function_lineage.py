@@ -54,6 +54,7 @@ def _substantive(node):
 class Match:
     lineage: str
     similarity: float | None = None
+    evidence: str | None = None
 
 
 def _without_docstring(node):
@@ -95,7 +96,111 @@ def _edited_move(old, new):
     return round(score, 4) if score >= 0.84 else None
 
 
-def _match(old: Candidate, new: Candidate) -> Match | None:
+def _local_nodes(fn):
+    pending = list(fn.body)
+    while pending:
+        node = pending.pop()
+        yield node
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+            pending.extend(ast.iter_child_nodes(node))
+
+
+def _guards(fn):
+    return {ast.dump(n.test) for n in _local_nodes(fn) if isinstance(n, ast.If)
+            and isinstance(n.test, (ast.Compare, ast.BoolOp, ast.Call))}
+
+
+def _returned_imports(fn, *, wrapper):
+    # Only count calls producing the return value. Incidental imports such
+    # as a shared logger say little about the identity of the function.
+    nodes = list(_local_nodes(fn))
+    if wrapper:
+        returned = {n.value.id for n in nodes if isinstance(n, ast.Return) and isinstance(n.value, ast.Name)}
+        bodies = [n for n in fn.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+                  and n.name in returned]
+        if len(bodies) != 1:
+            return set()
+        scope = bodies[0]
+    else:
+        scope = fn
+    calls = set()
+    for n in _local_nodes(scope):
+        if isinstance(n, ast.Return) and isinstance(n.value, ast.Call):
+            callee = n.value.func
+            while isinstance(callee, ast.Call):
+                callee = callee.func
+            if isinstance(callee, ast.Name):
+                calls.add(callee.id)
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store):
+            calls.discard(n.id)
+        elif isinstance(n, ast.arg):
+            calls.discard(n.arg)
+    return {(n.level, n.module, alias.name) for n in nodes if isinstance(n, ast.ImportFrom)
+            for alias in n.names if (alias.asname or alias.name) in calls}
+
+
+def _failure_blocks(fn):
+    return {ast.dump(block) for stmt in fn.body
+            for block in (stmt.handlers if isinstance(stmt, ast.Try) else [stmt])
+            if isinstance(block, (ast.If, ast.ExceptHandler)) and not getattr(block, "orelse", [])
+            and len(block.body) == 1 and isinstance(block.body[0], ast.Raise)
+            and isinstance(block.body[0].exc, ast.Call) and block.body[0].exc.args}
+
+
+def _extraction(left, right, path, added):
+    before, after = _guards(left), _guards(right)
+    if len(before & after) < 3 or len(before - after) < 2:
+        return None
+    returned = {n.value.func.id for n in _local_nodes(right) if isinstance(n, ast.Return)
+                and isinstance(n.value, ast.Call) and isinstance(n.value.func, ast.Name)}
+    prior = {n.id for n in _local_nodes(left) if isinstance(n, ast.Name)}
+    bound = {n.arg for n in ast.walk(right.args) if isinstance(n, ast.arg)}
+    for n in _local_nodes(right):
+        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store):
+            bound.add(n.id)
+        elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.ExceptHandler)):
+            bound.add(n.name)
+        elif isinstance(n, ast.alias):
+            bound.add(n.asname or n.name.split(".")[0])
+    helpers = returned - prior - bound
+    evidence = []
+    for candidate in added:
+        name, role = candidate.key
+        if (candidate.path != path or role or name not in helpers or name == right.name
+                or len(candidate.definition.syntax) > 60_000):
+            continue
+        transferred = (before - after) & _guards(candidate.definition.node)
+        if len(transferred) >= 2:
+            evidence.append((len(transferred), name))
+    if evidence:
+        count, helper = max(evidence)
+        return f"{len(before & after)} retained conditions and {count} conditions in newly called helper {helper}."
+    return None
+
+
+def _refactor(old, new, added):
+    """Two narrow structural cases. Neither grants verified history."""
+    left, right = old.definition.node, new.definition.node
+    if type(left) is not type(right) or max(len(old.definition.syntax), len(new.definition.syntax)) > 60_000:
+        return None
+    if (ast.dump(left.args) != ast.dump(right.args)
+            or [ast.dump(d) for d in left.decorator_list] != [ast.dump(d) for d in right.decorator_list]
+            or (left.returns and ast.dump(left.returns)) != (right.returns and ast.dump(right.returns))):
+        return None
+    if old.path == new.path and left.name != right.name:
+        blocks = _failure_blocks(left) & _failure_blocks(right)
+        if len(blocks) >= 2 and _returned_imports(left, wrapper=True) & _returned_imports(right, wrapper=False):
+            return Match("inferred_refactor", evidence=f"{len(blocks)} unchanged error branches "
+                         "and the same imported call returned through a wrapper and then directly.")
+    elif old.path != new.path and old.key == new.key and "." not in new.key[0]:
+        reason = _extraction(left, right, new.path, added)
+        if reason:
+            return Match("inferred_refactor", evidence=reason)
+    return None
+
+
+def _match(old: Candidate, new: Candidate, added) -> Match | None:
     if old.key[1] != new.key[1]:
         return None
     if old.definition.syntax == new.definition.syntax:
@@ -103,7 +208,9 @@ def _match(old: Candidate, new: Candidate) -> Match | None:
     left, right = old.definition.node, new.definition.node
     if left.name == right.name:
         score = _edited_move(old, new)
-        return Match("inferred_move", score) if score is not None else None
+        if score is not None:
+            return Match("inferred_move", score)
+        return _refactor(old, new, added) if old.key == new.key else None
     if old.key[0].rpartition(".")[0] != new.key[0].rpartition(".")[0] or not _substantive(right):
         return None
     renamed = with_name(old.definition, right.name)
@@ -112,7 +219,7 @@ def _match(old: Candidate, new: Candidate) -> Match | None:
     if ast.get_docstring(left, clean=False) != ast.get_docstring(right, clean=False):
         if ast.dump(_without_docstring(renamed.node)) == ast.dump(_without_docstring(right)):
             return Match("inferred_rename")
-    return None
+    return _refactor(old, new, added) if old.path == new.path else None
 
 
 def _unresolved(old: Candidate, new: Candidate) -> bool:
@@ -134,7 +241,7 @@ def predecessor(removed, added, target):
     """Return a source, the matching evidence and any unresolved boundary."""
     sources = []
     for old in removed:
-        match = _match(old, target)
+        match = _match(old, target, added)
         if match is not None:
             sources.append((old, match))
     if not sources:
@@ -147,6 +254,6 @@ def predecessor(removed, added, target):
     for other in added:
         if other is target:
             continue
-        if _match(source, other) is not None:
+        if _match(source, other, added) is not None:
             return None, None, "Multiple possible destinations."
     return source, match, None

@@ -230,6 +230,120 @@ def test_unresolved_prior_definition_is_partial_without_a_link(project, moved):
     assert rows[0]["change"] == "added" and "previous_name" not in rows[0]
 
 
+WRAPPER = """def prior(value):
+    try:
+        from adapters import convert
+    except ImportError:
+        raise ValueError("missing conversion backend")
+    if value.kind == "legacy":
+        raise TypeError("invalid format")
+    def inner():
+        return convert(value)
+    return inner
+"""
+DIRECT = WRAPPER.split("    def inner")[0].replace("prior", "current").replace(
+    "import convert", "import convert as adapt") + "    return adapt(value)\n"
+
+
+@pytest.mark.parametrize("variant", ["match", "different_import", "lost_guard", "ambiguous",
+                                     "signature", "copy", "side_effect", "rebound", "unused_wrapper"])
+def test_renamed_wrapper_requires_retained_blocks_and_import(project, variant):
+    root, commit = project
+    old, new = WRAPPER, DIRECT
+    if variant == "different_import":
+        new = new.replace("from adapters", "from unrelated")
+    if variant == "side_effect":
+        new = new.replace("return adapt(value)", "adapt(value)\n    return other(value)")
+    if variant == "rebound":
+        new = new.replace("return adapt", "adapt = other\n    return adapt")
+    if variant == "unused_wrapper":
+        old = old.replace("return inner", "return other")
+    if variant == "lost_guard":
+        new = new.replace("legacy", "new")
+    if variant == "ambiguous":
+        old += old.replace("prior", "another")
+    if variant == "signature":
+        new = new.replace("current(value)", "current(value, strict=True)")
+    if variant == "copy":
+        new += old
+    original = commit({"module.py": old})
+    latest = commit({"module.py": new})
+    rows, status = trace(root)
+    if variant != "match":
+        assert [r["commit_id"] for r in rows] == [latest]
+        return
+    assert [r["commit_id"] for r in rows] == [latest, original]
+    assert rows[0]["previous_name"] == "prior" and rows[0]["change"] == "renamed"
+    assert rows[0]["lineage"] == "inferred_refactor"
+    assert "import" in rows[0]["lineage_evidence"]
+    assert all(r["inferred"] for r in rows) and status["status"] == "partial"
+
+
+DISPATCH = """def current(x, y, z):
+    if x is not None and isinstance(x, str):
+        if x.startswith("file:"):
+            return read(x)
+        if x.endswith(".txt"):
+            return load(x)
+        return clean(x)
+    if y is not None:
+        return store(y)
+    if z is not None:
+        return send(z)
+    return None
+"""
+EXTRACTED = """def text(x):
+    if x.startswith("file:"):
+        return read(x)
+    if x.endswith(".txt"):
+        return load(x)
+    return clean(x)
+
+def current(x, y, z):
+    if x is not None and isinstance(x, str):
+        return text(x)
+    if y is not None:
+        return save(y)
+    if z is not None:
+        return upload(z)
+    return None
+"""
+
+
+@pytest.mark.parametrize("variant", ["match", "other_helper", "different_branch", "missing_guard",
+                                     "shadowed", "duplicate", "signature", "unrelated"])
+def test_extracted_dispatch_requires_both_sides_of_the_move(project, variant):
+    root, commit = project
+    updated = EXTRACTED
+    if variant == "other_helper":
+        updated = updated.replace("return text(x)", "return missing(x)")
+    if variant == "different_branch":
+        updated = updated.replace("x.endswith", "x.startswith")
+    if variant == "missing_guard":
+        updated = updated.replace("z is not None", "bool(z)")
+    if variant == "shadowed":
+        updated = updated.replace("return text(x)", "text = another\n        return text(x)")
+    if variant == "signature":
+        updated = updated.replace("x, y, z", "x, y, z=None")
+    if variant == "unrelated":
+        updated = updated.replace("current(", "different(")
+    old = {"source.py": DISPATCH + fn("keep")}
+    changes = {"source.py": fn("keep"), "module.py": updated}
+    if variant == "duplicate":
+        old["another.py"] = DISPATCH
+        changes["another.py"] = None
+    initial = commit(old)
+    latest = commit(changes)
+    rows, status = trace(root, "different" if variant == "unrelated" else "current")
+    if variant != "match":
+        assert [r["commit_id"] for r in rows] == [latest]
+        return
+    assert [r["commit_id"] for r in rows] == [latest, initial]
+    assert rows[0]["previous_path"] == "source.py" and rows[0]["change"] == "moved"
+    assert rows[0]["lineage"] == "inferred_refactor" and "text" in rows[0]["lineage_evidence"]
+    assert status["status"] == "partial" and all(r["inferred"] for r in rows)
+
+
 def test_unrelated_removal_does_not_make_new_history_partial(project):
     root, commit = project
     commit({"module.py": "def previous(a, b): return a + b\n"})

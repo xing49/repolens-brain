@@ -459,6 +459,8 @@ def trace(
                 location += f" ({c['previous_name']} → {c['name']})"
             if c.get("inferred"):
                 location += " (inferred history)"
+            if c.get("lineage_evidence"):
+                location += " " + c["lineage_evidence"]
             if "similarity" in c:
                 location += f" · body similarity {c['similarity']:.1%}"
             console.print(
@@ -674,6 +676,8 @@ def review(
         for row in packet["changes"]:
             if row.get("inferred"):
                 _print_evidence_text("Inferred history. Verify the proposed connection in Git.")
+            if row.get("lineage_evidence"):
+                _print_evidence_text(row["lineage_evidence"])
             if "similarity" in row:
                 _print_evidence_text(f"Body similarity {row['similarity']:.1%}")
             _print_evidence_text(
@@ -879,7 +883,7 @@ def timeline(
     output: Optional[Path] = typer.Option(None, "--output", "-o", help="HTML file (default: timeline.html in the index)"),
     accessor: str = typer.Option(None, "--accessor", help="Property getter, setter, or deleter"),
 ):
-    """Export a standalone interactive timeline of verified Python function changes."""
+    """Export a standalone timeline of Python function changes with inference labels."""
     engine = _load_query_engine(repo_path, data_dir)
     result = engine.trace_decision_chain(node_id, accessor, include_patch=True)
     if "error" in result or result.get("symbol_history") is None:
