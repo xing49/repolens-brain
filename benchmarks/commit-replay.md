@@ -76,6 +76,12 @@ The [default](commit-replay-dev6.json) and [deep](commit-replay-dev6-deep.json) 
 
 The five remaining partial deep checks involve new, renamed or missing counterparts. Coverage measures how much history could be checked. Correctness of an integrated change still requires behavioral evidence. See [query timings](edit-timings.md) for the cost of these inspections.
 
+## Following edited moves in dev8
+
+The dev8 [default run](commit-replay-dev8.json) kept 25 complete, 14 partial and one skipped. The [deep run](commit-replay-dev8-deep.json) returned 33 complete, six partial and one skipped. All 40 sampled commits and all alert records matched dev6 in both modes. Three edits each raised one alert.
+
+The deep check for Click's `Option.__init__` at `c77966e0` now reports partial coverage. The walk reached a possible edited move at `0ed40c88`. Earlier history along that link requires manual review and is excluded from warnings. The already partial `open_stream` case at `af1e8d44` also reports an ambiguous definition. See the [independent lineage comparison](lineage-results.md) for the new matching rules and their limits.
+
 ## Reproduce
 
 Prepare all four full clones as described in the [benchmark guide](README.md). Run the commands from the repository root at `f27b353` for the baseline or on the dev4 checkout for the updated ranking. The [runner](replay_commits.py) writes `outputs/benchmark/commit-replay.json`. Python may emit syntax warnings while parsing old revisions.
