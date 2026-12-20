@@ -1,0 +1,195 @@
+{
+  "projects": {
+    "werkzeug": {
+      "name": "werkzeug",
+      "repo": "pallets/werkzeug",
+      "tag": "3.1.3",
+      "commit": "6389612fd1ee1bd93579eed5026e8fd471d04abd"
+    },
+    "urllib3": {
+      "name": "urllib3",
+      "repo": "urllib3/urllib3",
+      "tag": "2.3.0",
+      "commit": "2f68c5363ef632d73dd4d9300289d7ce5ff275b4"
+    },
+    "pytest": {
+      "name": "pytest",
+      "repo": "pytest-dev/pytest",
+      "tag": "8.3.4",
+      "commit": "53f8b4e634c5066c4f797a87b20060edbb086240"
+    }
+  },
+  "cases": [
+    {
+      "repo": "werkzeug",
+      "revision": "0266f51c",
+      "kind": "move",
+      "path": "src/werkzeug/urls.py",
+      "name": "_decode_idna",
+      "old_path": "src/werkzeug/_internal.py",
+      "old_name": "_decode_idna"
+    },
+    {
+      "repo": "werkzeug",
+      "revision": "c5f4004e",
+      "kind": "move",
+      "path": "src/werkzeug/urls.py",
+      "name": "_urlencode",
+      "old_path": "src/werkzeug/_urls.py",
+      "old_name": "_urlencode"
+    },
+    {
+      "repo": "werkzeug",
+      "revision": "6669a4a6",
+      "kind": "rename",
+      "path": "src/werkzeug/_internal.py",
+      "name": "_to_str",
+      "old_path": "src/werkzeug/_internal.py",
+      "old_name": "_to_unicode"
+    },
+    {
+      "repo": "werkzeug",
+      "revision": "94af9ee1",
+      "kind": "move",
+      "path": "src/werkzeug/sansio/utils.py",
+      "name": "host_is_trusted",
+      "old_path": "src/werkzeug/wsgi.py",
+      "old_name": "host_is_trusted"
+    },
+    {
+      "repo": "werkzeug",
+      "revision": "f7817482",
+      "kind": "new",
+      "path": "src/werkzeug/test.py",
+      "name": "Client.get_cookie"
+    },
+    {
+      "repo": "werkzeug",
+      "revision": "0bdf9bac",
+      "kind": "new",
+      "path": "src/werkzeug/datastructures/auth_headers.py",
+      "name": "Authorization.get"
+    },
+    {
+      "repo": "werkzeug",
+      "revision": "9741ea99",
+      "kind": "new",
+      "path": "src/werkzeug/local.py",
+      "name": "_identity"
+    },
+    {
+      "repo": "urllib3",
+      "revision": "9316764e",
+      "kind": "move",
+      "path": "src/urllib3/http2/connection.py",
+      "name": "HTTP2Connection.connect",
+      "old_path": "src/urllib3/http2.py",
+      "old_name": "HTTP2Connection.connect"
+    },
+    {
+      "repo": "urllib3",
+      "revision": "111e6092",
+      "kind": "rename",
+      "path": "src/urllib3/connection.py",
+      "name": "_wrap_proxy_error",
+      "old_path": "src/urllib3/connection.py",
+      "old_name": "_wrap_https_proxy_error"
+    },
+    {
+      "repo": "urllib3",
+      "revision": "cff8b5ba",
+      "kind": "move",
+      "path": "src/urllib3/_request_methods.py",
+      "name": "RequestMethods.request",
+      "old_path": "src/urllib3/request.py",
+      "old_name": "RequestMethods.request"
+    },
+    {
+      "repo": "urllib3",
+      "revision": "95958b47",
+      "kind": "rename",
+      "path": "src/urllib3/util/timeout.py",
+      "name": "Timeout.__repr__",
+      "old_path": "src/urllib3/util/timeout.py",
+      "old_name": "Timeout.__str__"
+    },
+    {
+      "repo": "urllib3",
+      "revision": "9316764e",
+      "kind": "new",
+      "path": "src/urllib3/http2/probe.py",
+      "name": "_HTTP2ProbeCache.acquire_and_get"
+    },
+    {
+      "repo": "urllib3",
+      "revision": "9316764e",
+      "kind": "new",
+      "path": "src/urllib3/contrib/pyopenssl.py",
+      "name": "WrappedSocket.selected_alpn_protocol"
+    },
+    {
+      "repo": "urllib3",
+      "revision": "111e6092",
+      "kind": "new",
+      "path": "src/urllib3/connection.py",
+      "name": "HTTPConnection.close"
+    },
+    {
+      "repo": "pytest",
+      "revision": "41ca4dd44",
+      "kind": "rename",
+      "path": "src/_pytest/reports.py",
+      "name": "BaseReport._get_verbose_word_with_markup",
+      "old_path": "src/_pytest/reports.py",
+      "old_name": "BaseReport._get_verbose_word"
+    },
+    {
+      "repo": "pytest",
+      "revision": "6dd8ad60a",
+      "kind": "rename",
+      "path": "src/_pytest/mark/__init__.py",
+      "name": "MarkMatcher.from_markers",
+      "old_path": "src/_pytest/mark/__init__.py",
+      "old_name": "MarkMatcher.from_item"
+    },
+    {
+      "repo": "pytest",
+      "revision": "1188ea260",
+      "kind": "move",
+      "path": "src/_pytest/fixtures.py",
+      "name": "show_fixtures_per_test",
+      "old_path": "src/_pytest/python.py",
+      "old_name": "show_fixtures_per_test"
+    },
+    {
+      "repo": "pytest",
+      "revision": "707642ad3",
+      "kind": "rename",
+      "path": "src/_pytest/nodes.py",
+      "name": "Node.iter_parents",
+      "old_path": "src/_pytest/nodes.py",
+      "old_name": "Node.iterparents"
+    },
+    {
+      "repo": "pytest",
+      "revision": "c83c1c4bd",
+      "kind": "new",
+      "path": "src/_pytest/fixtures.py",
+      "name": "FixtureRequest._iter_chain"
+    },
+    {
+      "repo": "pytest",
+      "revision": "acab13fcc",
+      "kind": "new",
+      "path": "src/_pytest/logging.py",
+      "name": "LogCaptureFixture.filtering"
+    },
+    {
+      "repo": "pytest",
+      "revision": "ab8f5ce7f",
+      "kind": "new",
+      "path": "src/_pytest/_code/code.py",
+      "name": "ExceptionInfo.group_contains"
+    }
+  ]
+}
