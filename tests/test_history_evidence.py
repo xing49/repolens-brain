@@ -81,6 +81,64 @@ def test_legacy_lambda_never_fabricates_a_parent(history_repo, broken):
     assert status["status"] == "partial"
 
 
+def test_shallow_checkout_and_linked_worktree_stop_at_boundary(history_repo):
+    root, commit = history_repo
+    commit("initial", **{"mod.py": "def count(): return 1\n"})
+    commit("second", **{"mod.py": "def count(): return 2\n"})
+    shallow, linked = root / "limited", root / "linked"
+    with Repo.clone_from(root.as_uri(), shallow, depth=1) as repo:
+        repo.git.worktree("add", "--detach", str(linked), "HEAD")
+        for path in (shallow, linked):
+            rows, status = trace_python_function(path, "mod.py", "mod.count", None)
+            assert status["status"] == "partial" and "shallow" in status["detail"]
+            assert len(rows) == 1
+
+
+def test_inspection_reuses_blobs_and_refreshes_after_commit(history_repo, monkeypatch):
+    from repolens_brain.core import history_evidence as history
+
+    root, commit = history_repo
+    source = "def count(): return 0\n"
+    first = commit("first", **{"mod.py": source})
+    second = commit("second", **{"mod.py": source.replace("0", "1")})
+    parses = []
+    original = history._definitions
+
+    def tracked(tree, name=None, **kwargs):
+        parses.append(name)
+        return original(tree, name, **kwargs)
+
+    monkeypatch.setattr(history, "_definitions", tracked)
+    rows, _ = trace_python_function(root, "mod.py", "mod.count", None)
+    assert [r["commit_id"] for r in rows] == [second, first]
+    assert parses == ["count", "count"]
+    third = commit("third", **{"mod.py": source.replace("0", "2")})
+    rows, _ = trace_python_function(root, "mod.py", "mod.count", None)
+    assert rows[0]["commit_id"] == third
+
+
+def test_multiple_edit_checks_use_one_snapshot(history_repo, monkeypatch):
+    from repolens_brain import edit_hook
+
+    root, commit = history_repo
+    source = "def one(): return 1\ndef two(): return 1\n"
+    revision = commit("initial", **{"mod.py": source})
+    (root / "mod.py").write_text(source.replace("1", "2"), encoding="utf-8")
+    heads = []
+
+    def track(*args, **kwargs):
+        if heads:
+            commit("new HEAD", **{"mod.py": source.replace("1", "3")})
+        rows, status = trace_python_function(*args, **kwargs)
+        heads.append(rows[0]["commit_id"])
+        return rows, status
+
+    monkeypatch.setattr(edit_hook, "trace_python_function", track)
+    event = {"cwd": str(root), "tool_name": "Edit", "tool_input": {"file_path": "mod.py"}}
+    assert edit_hook.inspect_edit(event, from_head=True)["checked"] == 2
+    assert heads == [revision, revision]
+
+
 def test_history_does_not_dump_unrelated_ast(history_repo, monkeypatch):
     import ast
     root, commit = history_repo

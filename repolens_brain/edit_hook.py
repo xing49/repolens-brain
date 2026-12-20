@@ -1,5 +1,6 @@
 """Claude Code hook that adds local evidence before editing Python functions."""
 
+from contextlib import ExitStack
 import json
 from pathlib import Path, PurePosixPath
 import sys
@@ -10,7 +11,7 @@ from git.exc import BadName, BadObject, GitCommandError, InvalidGitRepositoryErr
 
 from repolens_brain.core.edit_evidence import edit_evidence
 from repolens_brain.core.edit_risk import EditComparison, simple_return_hint_change
-from repolens_brain.core.history_evidence import python_definitions, trace_python_function
+from repolens_brain.core.history_evidence import HistorySnapshot, python_definitions, trace_python_function
 
 
 PREVIEW_LIMIT = 2_000_000
@@ -46,6 +47,11 @@ def inspect_edit(
     event: dict, *, include_related: bool = False, from_head: bool = False, deep: bool = False,
 ) -> dict:
     """Preview an exact edit, or compare the working file with HEAD on explicit request."""
+    with ExitStack() as handles:
+        return _inspect_edit(event, handles, include_related, from_head, deep)
+
+
+def _inspect_edit(event, handles, include_related, from_head, deep):
     function_limit, history_limit = (12, 50) if deep else (3, 12)
 
     def unavailable(detail):
@@ -61,8 +67,9 @@ def inspect_edit(
     if not isinstance(target, str) or not target.endswith(".py"):
         return unavailable("Supply a Python file ending in .py.")
     try:
-        with Repo(cwd, search_parent_directories=True) as repo:
-            worktree = repo.working_tree_dir
+        repo = handles.enter_context(Repo(cwd, search_parent_directories=True))
+        snapshot = HistorySnapshot(repo)
+        worktree = repo.working_tree_dir
         if worktree is None:
             return unavailable("A Git working tree is required.")
         root = Path(worktree).resolve()
@@ -75,11 +82,10 @@ def inspect_edit(
         with tokenize.open(path) as stream:
             working = stream.read()
         if from_head:
-            with Repo(root) as repo:
-                blob = repo.head.commit.tree / relative
-                if blob.type != "blob" or blob.size > PREVIEW_LIMIT or blob.mode == 0o120000:
-                    return unavailable("Expected a regular Python file up to 2 MB at HEAD.")
-                original = blob.data_stream.read()
+            blob = snapshot.head.tree / relative
+            if blob.type != "blob" or blob.size > PREVIEW_LIMIT or blob.mode == 0o120000:
+                return unavailable("Expected a regular Python file up to 2 MB at HEAD.")
+            original = blob.data_stream.read()
             proposed = working
         else:
             original = working
@@ -132,6 +138,7 @@ def inspect_edit(
         changes, history = trace_python_function(
             root, relative, f"{module}.{name}", role, limit=history_limit, include_patch=True,
             compare_edit=comparison.compare if comparison else None,
+            _snapshot=snapshot,
         )
         capped |= history["has_more"]
         if history.get("isolated_revisions"):

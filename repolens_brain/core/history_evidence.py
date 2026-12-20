@@ -1,9 +1,12 @@
 """Verify Python function history against committed Git revisions."""
 
 import ast
+from contextlib import nullcontext
+from functools import cached_property
 from collections.abc import Callable
 from dataclasses import dataclass, field
 import logging
+import os
 from pathlib import PurePosixPath
 import re
 import subprocess
@@ -81,17 +84,14 @@ def python_definitions(source: bytes | str) -> dict[tuple[str, str | None], Defi
     return _definitions(ast.parse(source))
 
 
-def _definitions(tree: ast.Module, name: str | None = None, *, strict: bool = False, conflicts=None):
-    return {
-        key: Definition(
-            ast.dump(node),
-            min([node.lineno, *(decorator.lineno for decorator in node.decorator_list)]),
-            node.lineno,
-            node.end_lineno,
-            node,
-        )
-        for key, node in python_function_nodes(tree, only_name=name, strict=strict, conflicts=conflicts).items()
-    }
+def _definition(node):
+    first = min([node.lineno, *(d.lineno for d in node.decorator_list)])
+    return Definition(ast.dump(node), first, node.lineno, node.end_lineno, node)
+
+
+def _definitions(tree: ast.Module, name: str | None = None, *, strict: bool = False):
+    nodes = python_function_nodes(tree, only_name=name, strict=strict)
+    return {key: _definition(node) for key, node in nodes.items()}
 
 
 def _without_legacy_sibling(source: bytes, name: str, error: SyntaxError) -> ast.Module:
@@ -124,7 +124,32 @@ def _without_legacy_sibling(source: bytes, name: str, error: SyntaxError) -> ast
     raise error
 
 
-def _target_functions(commit, path, name, isolated=None):
+class HistorySnapshot:
+    """One read-only Git view per inspection. Never share handles between requests."""
+
+    def __init__(self, repo):
+        self.repo = repo
+        self.targets = {}
+
+    @cached_property
+    def head(self):
+        return self.repo.head.commit
+
+    @cached_property
+    def shallow(self):
+        # The shallow boundary lives in the shared Git directory, including
+        # for linked worktrees. Ask Git for overrides or any uncertain case.
+        if not any(k in os.environ for k in ("GIT_SHALLOW_FILE", "GIT_COMMON_DIR", "GIT_DIR")):
+            try:
+                os.stat(os.path.join(self.repo.common_dir, "shallow"))
+            except FileNotFoundError:
+                return False
+            except OSError:
+                pass
+        return self.repo.git.rev_parse("--is-shallow-repository") == "true"
+
+
+def _target_functions(snapshot, commit, path, name, isolated=None):
     """Only materialize syntax dumps for the requested qualified name."""
     if commit is None:
         return {}
@@ -132,6 +157,11 @@ def _target_functions(commit, path, name, isolated=None):
         blob = commit.tree / path
     except KeyError:
         return {}
+    # Adjacent Git changes often share a blob. Retain only small target
+    # definitions, never whole modules or results of syntax recovery.
+    key = (blob.hexsha, name)
+    if key in snapshot.targets:
+        return snapshot.targets[key]
     source = blob.data_stream.read()
     try:
         tree = ast.parse(source)
@@ -142,7 +172,12 @@ def _target_functions(commit, path, name, isolated=None):
         result = _definitions(tree, name, strict=True)
         isolated.add(commit.hexsha)
         return result
-    return _definitions(tree, name)
+    result = _definitions(tree, name)
+    if sum(len(d.syntax) for d in result.values()) <= 60_000:
+        if len(snapshot.targets) >= 8:
+            snapshot.targets.pop(next(iter(snapshot.targets)))
+        snapshot.targets[key] = result
+    return result
 
 
 def changed_python_functions(repo: Repo, sha: str, path: str) -> dict[tuple[str, str | None], dict]:
@@ -183,7 +218,7 @@ def _line_history(repo: Repo, revision: str, path: str, definition: Definition):
             "git", "-C", str(repo.working_tree_dir), "-c", "core.quotePath=false",
             "log", "--patch", "--find-renames", "--no-color", "--no-ext-diff", "--no-textconv",
             "--no-relative", "--src-prefix=a/", "--dst-prefix=b/",
-            "--format=%x00%H%x00%cs%x00%s%x00",
+            "--format=%x00%H %P%x00%cs%x00%s%x00",
             "-L", f"{definition.first_line},{definition.last_line}:{path}", revision,
         ],
         # Git must not inherit the MCP server's protocol input pipe on Windows.
@@ -191,12 +226,13 @@ def _line_history(repo: Repo, revision: str, path: str, definition: Definition):
         encoding="utf-8", errors="surrogateescape", timeout=30,
     ).stdout.split("\0")
     for i in range(1, len(output), 4):
-        sha, date, subject, patch = output[i:i + 4]
+        identity, date, subject, patch = output[i:i + 4]
+        sha, _, visible_parents = identity.partition(" ")
         lines = patch.split("\n")
         old = next((line[4:] for line in lines if line.startswith("--- ")), None)
         new = next((line[4:] for line in lines if line.startswith("+++ ")), None)
         if new is not None:
-            yield sha, date, subject, _diff_path(old or "/dev/null"), _diff_path(new), patch
+            yield sha, bool(visible_parents), date, subject, _diff_path(old or "/dev/null"), _diff_path(new), patch
 
 
 def _inserted_range(patch: str, definition: Definition) -> bool:
@@ -233,13 +269,13 @@ def _predecessor(commit, parent, path, key):
                     tree = ast.parse(contents)
                 except SyntaxError as error:
                     tree = _without_legacy_sibling(contents, key[0], error)
-                definitions = _definitions(tree, conflicts=conflicts)
+                definitions = python_function_nodes(tree, conflicts=conflicts)
             except (SyntaxError, UnicodeError, ValueError, RecursionError):
                 return None, None, "Could not check every changed Python source for a predecessor."
             versions.append((definitions, conflicts))
         (old, old_conflicts), (new, new_conflicts) = versions
-        removed.extend(Candidate(filename, k, old[k]) for k in old.keys() - new.keys() - new_conflicts)
-        added.extend(Candidate(filename, k, new[k]) for k in new.keys() - old.keys() - old_conflicts)
+        removed.extend(Candidate(filename, k, _definition(old[k])) for k in old.keys() - new.keys() - new_conflicts)
+        added.extend(Candidate(filename, k, _definition(new[k])) for k in new.keys() - old.keys() - old_conflicts)
     target = next((c for c in added if c.path == path and c.key == key), None)
     if target is None:
         return None, None, "No unique new definition at the history boundary."
@@ -250,19 +286,20 @@ def trace_python_function(
     repo_path, path: str, node_id: str, accessor: str | None, limit: int = 20,
     *, include_patch: bool = False, include_commit_message: bool = False,
     compare_edit: Callable[[Definition, Definition], dict | None] | None = None,
-    include_revision: bool = False,
+    include_revision: bool = False, _snapshot: HistorySnapshot | None = None,
 ):
     """Trace a committed function on demand, independent of the repository index."""
     result = {"status": "complete", "accessor": accessor, "limit": limit, "has_more": False}
     changes = []
     try:
-        with Repo(repo_path) as repo:
-            head = repo.head.commit
+        with (nullcontext(_snapshot.repo) if _snapshot is not None else Repo(repo_path)) as repo:
+            snapshot = _snapshot or HistorySnapshot(repo)
+            head = snapshot.head
             if include_revision:
                 result["revision"] = head.hexsha
             module = ".".join(PurePosixPath(path).with_suffix("").parts) + "."
             name = node_id.removeprefix(module)
-            definitions = _target_functions(head, path, name)
+            definitions = _target_functions(snapshot, head, path, name)
             isolated = set()
             role = accessor or ("getter" if (name, "getter") in definitions else None)
             key = (name, role)
@@ -272,22 +309,24 @@ def trace_python_function(
                 result.update(status="unavailable", detail="No unique matching definition at Git HEAD.")
                 return changes, result
 
-            shallow = repo.git.rev_parse("--is-shallow-repository") == "true"
+            shallow = snapshot.shallow
             if shallow:
                 result.update(status="partial", detail="The repository is a shallow clone.")
             revision = head.hexsha
             while True:
                 previous = None
-                for sha, date, subject, old_path, new_path, patch in _line_history(
+                for sha, has_parent, date, subject, old_path, new_path, patch in _line_history(
                     repo, revision, path, definition,
                 ):
                     if new_path is None:
                         continue
                     commit = repo.commit(sha)
-                    parent = commit.parents[0] if commit.parents else None
+                    # Raw commit objects still name inaccessible parents at a
+                    # shallow boundary. Git's walk knows where to stop.
+                    parent = commit.parents[0] if (not shallow or has_parent) and commit.parents else None
                     try:
-                        after = _target_functions(commit, new_path, key[0], isolated).get(key)
-                        before = _target_functions(parent, old_path or new_path, key[0], isolated).get(key)
+                        after = _target_functions(snapshot, commit, new_path, key[0], isolated).get(key)
+                        before = _target_functions(snapshot, parent, old_path or new_path, key[0], isolated).get(key)
                         if isolated:
                             result["isolated_revisions"] = len(isolated)
                     except (SyntaxError, UnicodeError, ValueError):
