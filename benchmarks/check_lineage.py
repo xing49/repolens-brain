@@ -20,13 +20,26 @@ BASE = "9fe7a85b649f6bf1637f04acd27d44f8216ef61e"
 CANDIDATE = "ae6becf884b0e7b52fc28981b78d659c1421db04"
 BOUNDARY = "8ffc2bb7f6f644a49414c6ae3c1848335df061ce"
 DEV9 = "9286fcb83909715793134151451b1fb339d22365"
+DEV10 = "713cfafe3fdec9d0a8b1d675f3a08d83977260d0"
 
 
-def cases(dev9):
-    if not dev9:
-        return FIXTURES["cases"]
-    controls = json.loads(Path(__file__).with_name("lineage-controls.json").read_bytes())
-    return FIXTURES["cases"] + controls
+def fixtures(version):
+    projects = FIXTURES["projects"].copy()
+    cases = FIXTURES["cases"].copy()
+    if version >= 9:
+        cases.extend(json.loads(Path(__file__).with_name("lineage-controls.json").read_bytes()))
+    if version >= 10:
+        fresh = json.loads(Path(__file__).with_name("lineage-heldout.json").read_bytes())
+        projects.update(fresh["projects"])
+        cases.extend(fresh["cases"])
+    return projects, cases
+
+
+def suite_options(parser):
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--dev9", dest="suite", action="store_const", const=9, help="30 cases through dev9")
+    modes.add_argument("--dev10", dest="suite", action="store_const", const=10, help="Add 21 independent events")
+    parser.set_defaults(suite=8)
 
 
 def definition(commit, path, name):
@@ -58,8 +71,9 @@ def score(case, revision, rows, coverage):
         path = event.get("previous_path", case["path"])
         name = event.get("previous_name", case["name"])
         link = event.get("lineage", "exact_move")
-        if "similarity" in event:
-            result["similarity"] = event["similarity"]
+        for field in ("similarity", "lineage_evidence"):
+            if field in event:
+                result[field] = event[field]
     elif earlier:
         path, name = earlier["path"], earlier.get("name", case["name"])
         link = "git_continuation"
@@ -72,20 +86,21 @@ def score(case, revision, rows, coverage):
                 observed_path=path, observed_name=name)
 
 
-def worker(source, dev9):
+def worker(source, suite):
     sys.path.insert(0, source)
     from repolens_brain import __version__
     from repolens_brain.core.history_evidence import trace_python_function
 
     results = []
-    for name, project in FIXTURES["projects"].items():
+    projects, cases = fixtures(suite)
+    for name, project in projects.items():
         if not (CACHE / name).is_dir():
             raise FileNotFoundError(f"Prepare {name} before replay")
         original = checkout(project, CACHE)
         with tempfile.TemporaryDirectory(prefix="repolens-lineage-") as tmp:
             run(["git", "clone", "--quiet", "--no-checkout", "--shared", str(original), tmp])
             with Repo(tmp) as repo:
-                for case in cases(dev9):
+                for case in cases:
                     if case["repo"] != name:
                         continue
                     commit = repo.commit(case["revision"])
@@ -94,7 +109,7 @@ def worker(source, dev9):
                     if repo.head.commit.hexsha != commit.hexsha:
                         raise ValueError("Fixture revision mismatch")
                     node = definition(commit, case["path"], case["name"])
-                    if dev9 and case["kind"] == "new":
+                    if suite >= 9 and case["kind"] == "new":
                         try:
                             definition(commit.parents[0], case["path"], case["name"])
                         except KeyError:
@@ -113,21 +128,28 @@ def worker(source, dev9):
                     results.append(dict(repo=name, event=commit.hexsha, name=case["name"],
                                         kind=case["kind"], **result))
         checkout(project, CACHE)
-    print(json.dumps(dict(version=__version__, counts=Counter(r["outcome"] for r in results), cases=results)))
+    report = dict(version=__version__, counts=Counter(r["outcome"] for r in results), cases=results)
+    if suite == 10:
+        for label, known in [("regression", True), ("heldout", False)]:
+            report[label] = Counter(r["outcome"] for r in results if (r["repo"] in FIXTURES["projects"]) == known)
+    print(json.dumps(report))
 
 
-def main(dev9):
+def main(suite):
     results = {}
-    versions = ([("before", CANDIDATE, 8), ("boundary", BOUNDARY, 8), ("after", DEV9, 9)]
-                if dev9 else [("before", BASE, 7), ("after", CANDIDATE, 8)])
-    count = 30 if dev9 else 18
+    versions = {
+        8: [("before", BASE, 7), ("after", CANDIDATE, 8)],
+        9: [("before", CANDIDATE, 8), ("boundary", BOUNDARY, 8), ("after", DEV9, 9)],
+        10: [("before", DEV9, 9), ("after", DEV10, 10)],
+    }[suite]
+    count = {8: 18, 9: 30, 10: 51}[suite]
     with tempfile.TemporaryDirectory(prefix="repolens-versions-") as tmp:
         for label, sha, version in versions:
             archive = Path(tmp) / f"{label}.zip"
             run(["git", "archive", "--format=zip", "-o", str(archive), sha, "repolens_brain"])
             raw = subprocess.check_output([sys.executable, "-B", "-W", "ignore::SyntaxWarning",
                                            str(Path(__file__).resolve()), "--worker", str(archive),
-                                           *(["--dev9"] if dev9 else [])],
+                                           *([f"--dev{suite}"] if suite >= 9 else [])],
                                           cwd=ROOT, timeout=300)
             result = json.loads(raw)
             keys = {(r["repo"], r["event"], r["name"]) for r in result["cases"]}
@@ -135,16 +157,16 @@ def main(dev9):
                 raise ValueError("Missing cases or unexpected version")
             results[label] = dict(commit=sha, **result)
             print(label, result["counts"], flush=True)
-    output = ROOT / "outputs/benchmark" / ("lineage-dev9.json" if dev9 else "lineage-results.json")
+    output = ROOT / "outputs/benchmark" / (f"lineage-dev{suite}.json" if suite >= 9 else "lineage-results.json")
     output.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--worker", help=argparse.SUPPRESS)
-    parser.add_argument("--dev9", action="store_true", help="Compare dev8, the coverage fix and dev9 on 30 events")
+    suite_options(parser)
     args = parser.parse_args()
     if args.worker:
-        worker(args.worker, args.dev9)
+        worker(args.worker, args.suite)
     else:
-        main(args.dev9)
+        main(args.suite)
