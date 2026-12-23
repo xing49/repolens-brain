@@ -1,0 +1,249 @@
+{
+  "projects": {
+    "anyio": {
+      "name": "anyio",
+      "repo": "agronholm/anyio",
+      "tag": "4.8.0",
+      "commit": "74022ec53cde6c2e5d7441de37d5a0dcf9d6daad"
+    },
+    "pluggy": {
+      "name": "pluggy",
+      "repo": "pytest-dev/pluggy",
+      "tag": "1.5.0",
+      "commit": "f8aa4a009716a7994f2f6c1947d9fa69feccbdd5"
+    },
+    "trio": {
+      "name": "trio",
+      "repo": "python-trio/trio",
+      "tag": "v0.28.0",
+      "commit": "e5e17efe2066fde366b31872d876cc9b7e4a0581"
+    }
+  },
+  "cases": [
+    {
+      "repo": "anyio",
+      "revision": "8a5b346",
+      "kind": "move",
+      "path": "src/anyio/_core/_exceptions.py",
+      "name": "iterate_exceptions",
+      "old_path": "src/anyio/_backends/_asyncio.py",
+      "old_name": "iterate_exceptions"
+    },
+    {
+      "repo": "anyio",
+      "revision": "44ca5ea",
+      "kind": "rename",
+      "path": "src/anyio/_backends/_asyncio.py",
+      "name": "CancelScope._restart_cancellation_in_parent",
+      "old_path": "src/anyio/_backends/_asyncio.py",
+      "old_name": "CancelScope._deliver_cancellation_to_parent"
+    },
+    {
+      "repo": "anyio",
+      "revision": "1d548ca",
+      "kind": "rename",
+      "path": "src/anyio/_backends/_asyncio.py",
+      "name": "checkpoint",
+      "old_path": "src/anyio/_backends/_asyncio.py",
+      "old_name": "check_cancelled"
+    },
+    {
+      "repo": "anyio",
+      "revision": "a740ebe",
+      "kind": "move_rename",
+      "path": "src/anyio/_utils.py",
+      "name": "convert_ipv6_sockaddr",
+      "old_path": "src/anyio/_backends/_asyncio.py",
+      "old_name": "_convert_ipv6_sockaddr"
+    },
+    {
+      "repo": "anyio",
+      "revision": "90677d3",
+      "kind": "rename",
+      "path": "src/anyio/_backends/_asyncio.py",
+      "name": "open_signal_receiver",
+      "old_path": "src/anyio/_backends/_asyncio.py",
+      "old_name": "receive_signals"
+    },
+    {
+      "repo": "anyio",
+      "revision": "0cdeecd",
+      "kind": "rename",
+      "path": "anyio/__init__.py",
+      "name": "claim_worker_thread",
+      "old_path": "anyio/__init__.py",
+      "old_name": "claim_current_thread"
+    },
+    {
+      "repo": "anyio",
+      "revision": "5c60291",
+      "kind": "new",
+      "path": "src/anyio/_backends/_trio.py",
+      "name": "Lock._convert_runtime_error_msg"
+    },
+    {
+      "repo": "anyio",
+      "revision": "febc865",
+      "kind": "new",
+      "path": "src/anyio/_core/_fileio.py",
+      "name": "Path.with_segments"
+    },
+    {
+      "repo": "anyio",
+      "revision": "0414b4e",
+      "kind": "new",
+      "path": "src/anyio/_backends/_asyncio.py",
+      "name": "CancelScope._uncancel"
+    },
+    {
+      "repo": "pluggy",
+      "revision": "d3877d4",
+      "kind": "move",
+      "path": "src/pluggy/_callers.py",
+      "name": "_raise_wrapfail",
+      "old_path": "src/pluggy/_result.py",
+      "old_name": "_raise_wrapfail"
+    },
+    {
+      "repo": "pluggy",
+      "revision": "a05bdd5",
+      "kind": "rename",
+      "path": "src/pluggy/_tracing.py",
+      "name": "TagTracer._format_message",
+      "old_path": "src/pluggy/_tracing.py",
+      "old_name": "TagTracer.format_message"
+    },
+    {
+      "repo": "pluggy",
+      "revision": "163ff50",
+      "kind": "move_rename",
+      "path": "pluggy/hooks.py",
+      "name": "_HookCaller.get_hookimpl",
+      "old_path": "pluggy/manager.py",
+      "old_name": "PluginManager.get_hookimpl"
+    },
+    {
+      "repo": "pluggy",
+      "revision": "bfc2ae3",
+      "kind": "move",
+      "path": "pluggy/_tracing.py",
+      "name": "_TracedHookExecution.undo",
+      "old_path": "pluggy/manager.py",
+      "old_name": "_TracedHookExecution.undo"
+    },
+    {
+      "repo": "pluggy",
+      "revision": "dee4fd9",
+      "kind": "move",
+      "path": "pluggy/callers.py",
+      "name": "_wrapped_call",
+      "old_path": "pluggy/__init__.py",
+      "old_name": "_wrapped_call"
+    },
+    {
+      "repo": "pluggy",
+      "revision": "e02fe00",
+      "kind": "rename",
+      "path": "pluggy.py",
+      "name": "PluginManager.add_hookspecs",
+      "old_path": "pluggy.py",
+      "old_name": "PluginManager.addhooks"
+    },
+    {
+      "repo": "pluggy",
+      "revision": "13b3661",
+      "kind": "new",
+      "path": "src/pluggy/_manager.py",
+      "name": "PluginManager.unblock"
+    },
+    {
+      "repo": "pluggy",
+      "revision": "3bc3aab",
+      "kind": "new",
+      "path": "src/pluggy/_callers.py",
+      "name": "_warn_teardown_exception"
+    },
+    {
+      "repo": "pluggy",
+      "revision": "195289b",
+      "kind": "new",
+      "path": "src/pluggy/_result.py",
+      "name": "_Result.force_exception"
+    },
+    {
+      "repo": "trio",
+      "revision": "c16003f0",
+      "kind": "rename",
+      "path": "trio/_signals.py",
+      "name": "get_pending_signal_count",
+      "old_path": "trio/_signals.py",
+      "old_name": "SignalReceiver._pending_signal_count"
+    },
+    {
+      "repo": "trio",
+      "revision": "55964ad8",
+      "kind": "rename",
+      "path": "src/trio/_core/_traps.py",
+      "name": "_real_async_yield",
+      "old_path": "src/trio/_core/_traps.py",
+      "old_name": "_async_yield"
+    },
+    {
+      "repo": "trio",
+      "revision": "2fd8309d",
+      "kind": "rename",
+      "path": "trio/_core/_multierror.py",
+      "name": "replacement_excepthook",
+      "old_path": "trio/_core/_multierror.py",
+      "old_name": "replacement_webhook"
+    },
+    {
+      "repo": "trio",
+      "revision": "c13c60e8",
+      "kind": "rename",
+      "path": "trio/_threads.py",
+      "name": "run_sync_in_thread",
+      "old_path": "trio/_threads.py",
+      "old_name": "run_sync_in_worker_thread"
+    },
+    {
+      "repo": "trio",
+      "revision": "7e72d423",
+      "kind": "move",
+      "path": "trio/_core/_windows_cffi.py",
+      "name": "_handle",
+      "old_path": "trio/_core/_io_windows.py",
+      "old_name": "_handle"
+    },
+    {
+      "repo": "trio",
+      "revision": "300a19dd",
+      "kind": "move_rename",
+      "path": "trio/_util.py",
+      "name": "signal_raise",
+      "old_path": "trio/_signals.py",
+      "old_name": "_signal_raise"
+    },
+    {
+      "repo": "trio",
+      "revision": "28957e08",
+      "kind": "new",
+      "path": "src/trio/_core/_asyncgens.py",
+      "name": "_finalize_without_ki_protection"
+    },
+    {
+      "repo": "trio",
+      "revision": "5cff0765",
+      "kind": "new",
+      "path": "src/trio/_core/_run.py",
+      "name": "_hypothesis_plugin_setup"
+    },
+    {
+      "repo": "trio",
+      "revision": "93c1d96a",
+      "kind": "new",
+      "path": "trio/_core/_multierror.py",
+      "name": "MultiError.__reduce__"
+    }
+  ]
+}
