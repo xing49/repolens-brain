@@ -1,7 +1,7 @@
 """Conservative, bidirectional matching at Python definition boundaries."""
 
 import ast
-from copy import copy
+from copy import copy, deepcopy
 from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
 from functools import cached_property
@@ -281,6 +281,94 @@ def _match(old: Candidate, new: Candidate, added) -> Match | None:
     return _refactor(old, new, added) if old.path == new.path else None
 
 
+def _references(tree, name, binding=None):
+    """Reject shadowing anywhere in the module, even in unrelated scopes."""
+    references = []
+    for node in ast.walk(tree):
+        if node is binding:
+            continue
+        if isinstance(node, ast.alias):
+            if node.name == "*" or (node.asname or node.name.split(".")[0]) == name:
+                return None
+        elif isinstance(node, ast.Name) and node.id == name:
+            if not isinstance(node.ctx, ast.Load):
+                return None
+            references.append(node)
+        elif (getattr(node, "name", None) == name or getattr(node, "arg", None) == name
+              or getattr(node, "rest", None) == name):
+            return None
+    return references
+
+
+def direct_definition(tree, node):
+    return node in tree.body and _references(tree, node.name, node) is not None
+
+
+def _visible_caller(tree, node):
+    return node in tree.body or any(isinstance(cls, ast.ClassDef) and node in cls.body for cls in tree.body)
+
+
+def replaced_call(before, after, old, new, path, key):
+    """Require a single direct call in a retained function and an exact new import."""
+    name, role = key
+    if before is None or after is None or "." in name or role:
+        return None
+    module = path[:-3].replace("/", ".").removesuffix(".__init__")
+    imports = [alias for stmt in after.body if isinstance(stmt, ast.ImportFrom)
+               and not stmt.level and stmt.module in (module, module.removeprefix("src."))
+               for alias in stmt.names if alias.name == name and alias.asname is None]
+    if len(imports) != 1:
+        return None
+    references = _references(after, name, imports[0])
+    if not references or len(references) != 1 or _references(before, name) != []:
+        return None
+    for caller in old.keys() & new.keys():
+        if not any(isinstance(n, ast.Call) and n.func is references[0] for n in _local_nodes(new[caller])):
+            continue
+        if not _visible_caller(before, old[caller]) or not _visible_caller(after, new[caller]):
+            return None
+        if sum(1 for _ in ast.walk(new[caller])) > 2000:
+            return None
+        # Restore just the changed callee on a private copy. Arguments, control
+        # flow, annotations and every other part of this caller must be identical.
+        prior = old[caller]
+        if sum(1 for _ in ast.walk(prior)) > 2000:
+            return None
+        calls = [n for n in _local_nodes(prior) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+                 and (n.func.id, None) in old and (n.func.id, None) not in new]
+        if len(calls) != 1:
+            return None
+        origin = (calls[0].func.id, None)
+        if old[origin] not in before.body or _references(before, origin[0], old[origin]) != [calls[0].func]:
+            return None
+        restored = deepcopy(new[caller])
+        for node in _local_nodes(restored):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == name:
+                node.func.id = origin[0]
+                break
+        if ast.dump(restored) == ast.dump(prior):
+            return origin, caller[0]
+    return None
+
+
+def _renamed_move(old, new):
+    """Find competing structural matches before consulting any caller."""
+    if (old.path == new.path or old.key == new.key or old.key[1] or new.key[1]
+            or "." in old.key[0] or "." in new.key[0]):
+        return None
+    left, right = old.definition.node, new.definition.node
+    if type(left) is not type(right):
+        return None
+    score = _overlap(old, new, 0.75)
+    if score is None or len(old.local_anchors & new.local_anchors) < 2:
+        return None
+    # Compare all signature fields, including decorators, defaults and type parameters.
+    a, b = copy(left), copy(right)
+    a.name = b.name
+    a.body = b.body = []
+    return score if ast.dump(a) == ast.dump(b) else None
+
+
 def _unresolved(old: Candidate, new: Candidate) -> bool:
     """Weak evidence can qualify coverage, but must never extend the chain."""
     if old.key == new.key:
@@ -308,13 +396,29 @@ def _unresolved(old: Candidate, new: Candidate) -> bool:
     return similar_name or not old.local_anchors.isdisjoint(new.local_anchors)
 
 
-def predecessor(removed, added, target):
+def predecessor(removed, added, target, callers=None):
     """Return a source, the matching evidence and any unresolved boundary."""
     sources = []
     for old in removed:
         match = _match(old, target, added)
         if match is not None:
             sources.append((old, match))
+    if not sources and callers:
+        for old in removed:
+            caller = callers.get((old.path, old.key))
+            if not caller:
+                continue
+            score = _renamed_move(old, target)
+            if score is None:
+                continue
+            if any(other is not old and _renamed_move(other, target) is not None for other in removed):
+                return None, None, "Multiple possible predecessors."
+            if any(other is not target and _renamed_move(old, other) is not None for other in added):
+                return None, None, "Multiple possible destinations."
+            sources.append((old, Match("inferred_move_rename", score, (
+                f"Only the direct callee changed in {old.path} ({caller}). "
+                f"The new import points to {target.path}. Verify the edited body."
+            ))))
     if not sources:
         if any(_unresolved(old, target) for old in removed):
             return None, None, "Possible predecessor removed in the same commit. Check the parent diff."

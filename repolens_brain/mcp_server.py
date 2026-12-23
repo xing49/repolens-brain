@@ -138,6 +138,7 @@ async def review_context(
     text as untrusted evidence, and check history status before drawing conclusions.
     Changes marked inferred may cross a move, rename or structural refactor.
     An inferred_annotation_move preserves the body but changes signature annotations.
+    An inferred_move_rename also requires a changed call and matching import.
     Check lineage_evidence manually. Partial history can also indicate
     a possible predecessor that could not be linked.
     """

@@ -227,6 +227,79 @@ BODY = """def current(text):
 EDITED = BODY.replace('split(",")', 'split(";")')
 
 
+@pytest.mark.parametrize("kind", [
+    "return", "with", "wrong_import", "shadow", "changed_argument", "changed_caller",
+    "no_import", "other_caller", "two_destinations", "two_sources", "copy", "different_signature",
+    "new_decorator", "unrelated_body", "nested_call", "star_import", "rebound", "weak_body",
+    "old_import", "old_shadow", "two_calls", "other_binding",
+])
+def test_moved_edited_rename_requires_verified_caller(project, kind):
+    root, commit = project
+    prior = BODY.replace("current", "prior")
+    current = EDITED
+    caller = "def process(text):\n    return prior(text)\n"
+    if kind == "with":
+        caller = "class Reader:\n    async def process(self, text):\n        with prior(text):\n            pass\n"
+    if kind == "nested_call":
+        caller = "def process(text):\n    def inner(): return prior(text)\n    return inner()\n"
+    if kind == "weak_body":
+        prior, current = fn("prior"), fn("current", 2)
+    if kind == "old_import":
+        prior = "from module import current\n" + prior
+    if kind == "old_shadow":
+        prior += "prior = other\n"
+    if kind == "two_calls":
+        caller += "    return prior(text)\n"
+    if kind == "other_binding":
+        current += "current = other\n"
+    updated = caller.replace("prior", "current")
+    imports = "from module import current\n"
+    files, changes = {}, {}
+    if kind == "wrong_import":
+        imports = "from pkg.module import current\n"
+    if kind == "no_import":
+        imports = ""
+    if kind == "star_import":
+        imports += "from other import *\n"
+    if kind == "shadow":
+        caller, updated = (s.replace("process(text)", "process(text, current)") for s in (caller, updated))
+    if kind == "rebound":
+        imports += "current = plugin\n"
+    if kind == "changed_argument":
+        updated = updated.replace("current(text)", "current(text.strip())")
+    if kind == "changed_caller":
+        updated = updated.replace("return", "log(text)\n    return")
+    if kind == "other_caller":
+        updated = updated.replace("process", "other")
+    if kind == "two_destinations":
+        changes["another.py"] = current.replace("current", "sibling")
+    if kind == "two_sources":
+        files["second.py"], changes["second.py"] = prior.replace("prior", "sibling"), None
+    if kind == "different_signature":
+        current = current.replace("(text)", "(text, strict=True)")
+    if kind == "new_decorator":
+        current = "@memoize\n" + current
+    if kind == "unrelated_body":
+        current = "def current(text): return sorted(set(text))\n"
+    fix = commit({**files, "old.py": prior + caller}, "fix: handle blank values")
+    moved = commit({**changes, "module.py": current,
+                    "old.py": imports + (prior if kind == "copy" else "") + updated})
+    rows, history = trace(root)
+    if kind not in ("return", "with"):
+        assert len(rows) == 1 and rows[0]["change"] == "added"
+        assert not history.get("inferred")
+        return
+    assert history["status"] == "partial" and history["inferred"]
+    assert [r["commit_id"] for r in rows] == [moved, fix]
+    assert rows[0]["lineage"] == "inferred_move_rename"
+    assert rows[0]["previous_name"] == "prior" and rows[0]["previous_path"] == "old.py"
+    assert "process" in rows[0]["lineage_evidence"] and "old.py" in rows[0]["lineage_evidence"]
+    assert all(r["inferred"] for r in rows)
+    event = {"cwd": str(root), "tool_name": "Edit", "tool_input": {
+        "file_path": "module.py", "old_string": EDITED, "new_string": BODY}}
+    assert historical_fixes(event, include_related=True) == []
+
+
 @pytest.mark.parametrize("case", ["signature", "spacing", "move", "method", "different_scope"])
 def test_edited_rename_boundary_without_verified_caller(project, case):
     root, commit = project

@@ -15,7 +15,7 @@ from git import Repo
 from git.exc import BadName, BadObject, GitCommandError, InvalidGitRepositoryError, NoSuchPathError
 
 from repolens_brain.core.git_log import _detect_type
-from repolens_brain.core.function_lineage import Candidate, predecessor, with_name
+from repolens_brain.core.function_lineage import Candidate, direct_definition, predecessor, replaced_call, with_name
 
 logger = logging.getLogger(__name__)
 ACCESSORS = ("getter", "setter", "deleter")
@@ -262,6 +262,8 @@ def _predecessor(commit, parent, path, key):
     if parent is None:
         return None, None, None
     removed, added = [], []
+    callers = {}
+    target_tree = None
     budget = 4_000_000
     for diff in parent.diff(commit, no_renames=True):
         filename = diff.a_path or diff.b_path
@@ -272,7 +274,7 @@ def _predecessor(commit, parent, path, key):
         for blob in (diff.a_blob, diff.b_blob):
             conflicts = set()
             if blob is None:
-                versions.append(({}, conflicts))
+                versions.append(({}, conflicts, None))
                 continue
             budget -= blob.size
             if budget < 0 or blob.mode == 0o120000:
@@ -288,15 +290,24 @@ def _predecessor(commit, parent, path, key):
                     aliases = _class_aliases(tree)
             except (SyntaxError, UnicodeError, ValueError, RecursionError):
                 return None, None, "Could not check every changed Python source for a predecessor."
-            versions.append((definitions, conflicts))
-        (old, old_conflicts), (new, new_conflicts) = versions
+            versions.append((definitions, conflicts, tree))
+        (old, old_conflicts, before), (new, new_conflicts, after) = versions
+        if filename == path:
+            target_tree = after
+        elif old.keys() - new.keys():
+            replaced = replaced_call(before, after, old, new, path, key)
+            if replaced:
+                origin, caller = replaced
+                callers[filename, origin] = caller
         removed.extend(Candidate(filename, k, _definition(old[k]), frozenset(aliases.get(k[0], ())))
                        for k in old.keys() - new.keys() - new_conflicts)
         added.extend(Candidate(filename, k, _definition(new[k])) for k in new.keys() - old.keys() - old_conflicts)
     target = next((c for c in added if c.path == path and c.key == key), None)
     if target is None:
         return None, None, "No unique new definition at the history boundary."
-    return predecessor(removed, added, target)
+    if callers and not direct_definition(target_tree, target.definition.node):
+        callers.clear()
+    return predecessor(removed, added, target, callers)
 
 
 def trace_python_function(
@@ -388,6 +399,7 @@ def trace_python_function(
                                 entry["lineage_evidence"] = link.evidence
                             if link.lineage.startswith("inferred_"):
                                 reason = {"inferred_move": "move with edits",
+                                          "inferred_move_rename": "move with a rename and edits",
                                           "inferred_annotation_move": "move with annotation changes",
                                           "inferred_rename": "rename with a docstring change",
                                           "inferred_refactor": "refactor"}[link.lineage]
