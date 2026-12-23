@@ -4,6 +4,7 @@ import ast
 from copy import copy
 from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
+from functools import cached_property
 from io import StringIO
 import tokenize
 from typing import TYPE_CHECKING
@@ -17,6 +18,17 @@ class Candidate:
     path: str
     key: tuple[str, str | None]
     definition: "Definition"
+
+    @cached_property
+    def boundary_clues(self) -> set[str]:
+        """Substantial outer statements only. Never sufficient to link two names."""
+        if len(self.definition.syntax) > 60_000:
+            return set()
+        return {
+            ast.dump(stmt) for stmt in self.definition.node.body
+            if isinstance(stmt, (ast.Assign, ast.AnnAssign, ast.Return))
+            and sum(1 for _ in ast.walk(stmt)) >= 7
+        }
 
 
 def with_name(definition: "Definition", name: str) -> "Definition":
@@ -233,8 +245,10 @@ def _unresolved(old: Candidate, new: Candidate) -> bool:
     left, right = old.definition.node, new.definition.node
     # A stub or constant result with the same parameters alone is too weak
     # to question an otherwise independent addition.
-    return (type(left) is type(right) and _substantive(left) and _substantive(right)
-            and ast.dump(left.args) == ast.dump(right.args))
+    if type(left) is not type(right) or not _substantive(left) or not _substantive(right):
+        return False
+    return (ast.dump(left.args) == ast.dump(right.args)
+            or not new.boundary_clues.isdisjoint(old.boundary_clues))
 
 
 def predecessor(removed, added, target):

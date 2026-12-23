@@ -35,6 +35,45 @@ def fn(name, value=1):
     return f"def {name}(x):\n    return max(x, {value})\n\n"
 
 
+@pytest.mark.parametrize("params", ["item, extra=None", "items", "item, /, *, mode"])
+def test_changed_signature_rename_marks_boundary_without_attaching_history(project, params):
+    root, commit = project
+    old = ("class Report:\n    def prior(self, item):\n"
+           "        groups = collections.defaultdict(list)\n        return groups[item]\n")
+    commit({"module.py": old})
+    new = (f"class Report:\n    def current(self, {params}):\n"
+           "        groups = collections.defaultdict(list)\n        return dict(groups)\n")
+    latest = commit({"module.py": new})
+    rows, status = trace(root, "Report.current")
+    assert status["status"] == "partial" and not status["has_more"]
+    assert not status.get("inferred") and "predecessor" in status["detail"]
+    row, = rows
+    assert row["commit_id"] == latest and row["change"] == "added"
+    assert "previous_name" not in row
+
+
+@pytest.mark.parametrize("kind", ["docstring", "logging", "nested", "scope", "async", "retained"])
+def test_changed_signature_does_not_taint_unrelated_additions(project, kind):
+    root, commit = project
+    shared = "    result = source.read(key)\n"
+    if kind == "docstring":
+        shared = '    """Use shared documentation."""\n'
+    if kind == "logging":
+        shared = "    logger.info('same')\n"
+    if kind == "nested":
+        shared = "    def inner():\n        result = source.read(key)\n"
+    old = "def prior(key):\n" + shared + "    return old_api(key)\n"
+    new = "def current(key, extra):\n" + shared + "    return new_api(extra)\n"
+    if kind == "scope":
+        old = "class Other:\n" + "".join("    " + line for line in old.splitlines(True))
+    if kind == "async":
+        old = "async " + old
+    commit({"module.py": old})
+    commit({"module.py": new + (old if kind == "retained" else "")})
+    rows, status = trace(root)
+    assert status["status"] == "complete" and len(rows) == 1
+
+
 def test_rename_chain_and_earlier_fix(project):
     root, commit = project
     initial = commit({"module.py": fn("first", 0)})
