@@ -371,6 +371,7 @@ def trace_python_function(
                                 entry["lineage_evidence"] = link.evidence
                             if link.lineage.startswith("inferred_"):
                                 reason = {"inferred_move": "move with edits",
+                                          "inferred_annotation_move": "move with annotation changes",
                                           "inferred_rename": "rename with a docstring change",
                                           "inferred_refactor": "refactor"}[link.lineage]
                                 result.update(status="partial", inferred=True,

@@ -74,6 +74,81 @@ def test_changed_signature_does_not_taint_unrelated_additions(project, kind):
     assert status["status"] == "complete" and len(rows) == 1
 
 
+@pytest.mark.parametrize("signature", [
+    "(x: int)", "(x) -> str", "(x: 'Widget') -> list[str]",
+    "(x: str, /, *args: int, mode: bool = False, **kwargs: str) -> str",
+])
+@pytest.mark.parametrize("remove", [False, True])
+def test_annotation_only_move_is_inferred_and_cannot_warn(project, signature, remove):
+    root, commit = project
+    bare = "(x, /, *args, mode = False, **kwargs)" if "*args" in signature else "(x)"
+    before, after = (signature, bare) if remove else (bare, signature)
+    old = f"def current{before}:\n    return max(x, 1)\n"
+    new = f"def current{after}:\n    return max(x, 1)\n"
+    keep = fn("unchanged", 4)
+    first = commit({"source.py": keep + old.replace("max(x, 1)", "max(x, 0)")})
+    fix = commit({"source.py": keep + old}, "fix: minimum")
+    latest = commit({"source.py": keep, "module.py": new})
+    rows, history = trace(root)
+    assert [r["commit_id"] for r in rows] == [latest, fix, first]
+    assert history["status"] == "partial" and history["inferred"]
+    assert rows[0]["lineage"] == "inferred_annotation_move"
+    assert rows[0]["previous_path"] == "source.py" and "annotation" in rows[0]["lineage_evidence"]
+    assert all(r["inferred"] for r in rows)
+    event = {"cwd": str(root), "tool_name": "Edit", "tool_input": {
+        "file_path": "module.py", "old_string": "max(x, 1)", "new_string": "max(x, 0)"}}
+    assert historical_fixes(event, include_related=True) == []
+
+
+@pytest.mark.parametrize("change", [
+    "default", "parameter", "positional", "order", "decorator", "docstring",
+    "body", "nested", "stub", "copy", "duplicate", "split", "scope", "async",
+])
+def test_annotation_move_does_not_hide_other_changes(project, change):
+    root, commit = project
+    old = "def current(x, y=2):\n    return combine(x, y)\n"
+    new = old.replace("(x, y=2)", "(x: int, y=2) -> int")
+    if change == "default":
+        new = new.replace("y=2", "y=3")
+    elif change == "parameter":
+        new = new.replace("y=2", "y=2, strict=True")
+    elif change == "positional":
+        new = new.replace("int,", "int, /,")
+    elif change == "order":
+        new = new.replace("x: int, y=2", "y, x: int=2")
+    elif change == "decorator":
+        new = "@memoize\n" + new
+    elif change == "docstring":
+        new = new.replace("return", '"doc"\n    return')
+    elif change == "body":
+        new = new.replace("combine", "other")
+    elif change == "nested":
+        old = old.replace("return", "def inner(a): return a\n    return")
+        new = new.replace("return", "def inner(a: str): return a\n    return")
+    elif change == "stub":
+        old, new = (s.replace("return combine(x, y)", "pass") for s in (old, new))
+    elif change == "scope":
+        old = "class A:\n    " + old.replace("\n    ", "\n        ")
+    elif change == "async":
+        new = "async " + new
+    files = {"source.py": old + fn("keep", 8)}
+    changes = {"module.py": new}
+    if change != "copy":
+        changes["source.py"] = fn("keep", 8)
+    if change == "duplicate":
+        files["other.py"] = old
+        changes["other.py"] = None
+    if change == "split":
+        changes["other.py"] = new
+    commit(files)
+    latest = commit(changes)
+    rows, status = trace(root)
+    assert [r["commit_id"] for r in rows] == [latest]
+    assert "previous_path" not in rows[0] and not status.get("inferred")
+    if change in ("duplicate", "split"):
+        assert "Multiple" in status["detail"]
+
+
 def test_rename_chain_and_earlier_fix(project):
     root, commit = project
     initial = commit({"module.py": fn("first", 0)})

@@ -90,6 +90,26 @@ def _body(node):
     return tokens, anchors
 
 
+def _without_annotations(node):
+    """Erase only this signature's annotations. Never visit defaults or nested code."""
+    def bare(arg):
+        if arg is None or arg.annotation is None:
+            return arg
+        result = copy(arg)
+        result.annotation = None
+        return result
+
+    result = copy(node)
+    result.returns = None
+    args = result.args = copy(node.args)
+    args.posonlyargs = [bare(a) for a in args.posonlyargs]
+    args.args = [bare(a) for a in args.args]
+    args.kwonlyargs = [bare(a) for a in args.kwonlyargs]
+    args.vararg = bare(args.vararg)
+    args.kwarg = bare(args.kwarg)
+    return ast.dump(result)
+
+
 def _edited_move(old, new):
     if old.path == new.path or old.key != new.key:
         return None
@@ -219,6 +239,12 @@ def _match(old: Candidate, new: Candidate, added) -> Match | None:
         return Match("exact_move") if old.path != new.path else None
     left, right = old.definition.node, new.definition.node
     if left.name == right.name:
+        # The full syntax comparison above already ruled out an exact move.
+        if (old.path != new.path and old.key == new.key and _substantive(right)
+                and _without_annotations(left) == _without_annotations(right)):
+            return Match("inferred_annotation_move", evidence=(
+                "Only signature annotations changed. Check runtime annotation use."
+            ))
         score = _edited_move(old, new)
         if score is not None:
             return Match("inferred_move", score)
