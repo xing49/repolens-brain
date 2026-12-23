@@ -244,6 +244,19 @@ def _inserted_range(patch: str, definition: Definition) -> bool:
     return False
 
 
+def _class_aliases(tree):
+    """Read simple aliases in the same class as a removed method."""
+    aliases = {}
+    for cls in tree.body:
+        if not isinstance(cls, ast.ClassDef):
+            continue
+        for stmt in cls.body:
+            if (isinstance(stmt, ast.Assign) and isinstance(stmt.value, ast.Name)
+                    and len(stmt.targets) == 1 and isinstance(stmt.targets[0], ast.Name)):
+                aliases.setdefault(f"{cls.name}.{stmt.value.id}", set()).add(stmt.targets[0].id)
+    return aliases
+
+
 def _predecessor(commit, parent, path, key):
     """Collect both sides so a copy or split cannot silently inherit history."""
     if parent is None:
@@ -255,6 +268,7 @@ def _predecessor(commit, parent, path, key):
         if not filename or not filename.endswith(".py"):
             continue
         versions = []
+        aliases = {}
         for blob in (diff.a_blob, diff.b_blob):
             conflicts = set()
             if blob is None:
@@ -270,11 +284,14 @@ def _predecessor(commit, parent, path, key):
                 except SyntaxError as error:
                     tree = _without_legacy_sibling(contents, key[0], error)
                 definitions = python_function_nodes(tree, conflicts=conflicts)
+                if not versions and filename == path and "." in key[0]:
+                    aliases = _class_aliases(tree)
             except (SyntaxError, UnicodeError, ValueError, RecursionError):
                 return None, None, "Could not check every changed Python source for a predecessor."
             versions.append((definitions, conflicts))
         (old, old_conflicts), (new, new_conflicts) = versions
-        removed.extend(Candidate(filename, k, _definition(old[k])) for k in old.keys() - new.keys() - new_conflicts)
+        removed.extend(Candidate(filename, k, _definition(old[k]), frozenset(aliases.get(k[0], ())))
+                       for k in old.keys() - new.keys() - new_conflicts)
         added.extend(Candidate(filename, k, _definition(new[k])) for k in new.keys() - old.keys() - old_conflicts)
     target = next((c for c in added if c.path == path and c.key == key), None)
     if target is None:

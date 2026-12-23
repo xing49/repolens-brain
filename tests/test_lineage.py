@@ -227,6 +227,42 @@ BODY = """def current(text):
 EDITED = BODY.replace('split(",")', 'split(";")')
 
 
+@pytest.mark.parametrize("case", ["signature", "spacing", "move", "method", "different_scope"])
+def test_edited_rename_boundary_without_verified_caller(project, case):
+    root, commit = project
+    name = "cur_rent" if case == "spacing" else "prior"
+    old = BODY.replace("current", name)
+    new = EDITED
+    path = "old.py" if case in ("move", "method") else "module.py"
+    if case in ("signature", "spacing"):
+        new = new.replace("(text)", "(text: str, strict=False)")
+        old, new = (s.replace("value = text.strip().lower()", "value = text")
+                    for s in (old, new))
+        new = new.replace("return [part.strip() for part in chunks]", "return sorted(chunks)")
+        old = old.replace("return [part.strip() for part in chunks]", "return list(chunks)")
+    if case in ("method", "different_scope"):
+        old = "class Other:\n" + "".join("    " + l for l in BODY.replace(
+            "(text)", "(self, text)").splitlines(True))
+    commit({path: old})
+    commit({path: None, "module.py": new})
+    rows, status = trace(root)
+    assert status["status"] == ("complete" if case == "different_scope" else "partial")
+    assert len(rows) == 1 and rows[0]["change"] == "added" and not status.get("inferred")
+
+
+@pytest.mark.parametrize("alias", ["same", "other", "none", "different_result"])
+def test_constant_method_requires_class_alias_for_boundary(project, alias):
+    root, commit = project
+    body = "class Flag:\n    def prior(self): return False\n"
+    if alias != "none":
+        body += ("class Other:\n" if alias == "other" else "") + "    current = prior\n"
+    commit({"module.py": body})
+    commit({"module.py": f"class Flag:\n    def current(self): return {alias == 'different_result'}\n"})
+    rows, status = trace(root, "Flag.current")
+    assert status["status"] == ("partial" if alias == "same" else "complete")
+    assert len(rows) == 1 and rows[0]["change"] == "added"
+
+
 def test_edited_move_carries_uncertainty_and_cannot_raise_a_rollback(project):
     root, commit = project
     initial = commit({"old.py": BODY.replace("return []", "return None") + fn("keep", 5)})

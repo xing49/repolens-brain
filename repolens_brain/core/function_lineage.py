@@ -18,6 +18,15 @@ class Candidate:
     path: str
     key: tuple[str, str | None]
     definition: "Definition"
+    aliases: frozenset[str] = frozenset()
+
+    @cached_property
+    def body(self):
+        return _body(self.definition.node)
+
+    @cached_property
+    def local_anchors(self):
+        return _anchors(_local_nodes(self.definition.node))
 
     @cached_property
     def boundary_clues(self) -> set[str]:
@@ -78,16 +87,19 @@ def _without_docstring(node):
     return result
 
 
+def _anchors(nodes):
+    return {ast.dump(n) for n in nodes
+            if isinstance(n, (ast.Assign, ast.Return, ast.Call, ast.Compare, ast.BinOp))
+            and sum(1 for _ in ast.walk(n)) >= 5}
+
+
 def _body(node):
     statements = node.body[1:] if ast.get_docstring(node, clean=False) is not None else node.body
     text = ast.unparse(ast.Module(body=statements, type_ignores=[]))
     tokens = [t.string for t in tokenize.generate_tokens(StringIO(text).readline)
               if t.type in (tokenize.NAME, tokenize.NUMBER, tokenize.STRING, tokenize.OP)]
     # Require actual shared structure in addition to a high token overlap.
-    anchors = {ast.dump(n) for stmt in statements for n in ast.walk(stmt)
-               if isinstance(n, (ast.Assign, ast.Return, ast.Call, ast.Compare, ast.BinOp))
-               and sum(1 for _ in ast.walk(n)) >= 5}
-    return tokens, anchors
+    return tokens, _anchors(n for stmt in statements for n in ast.walk(stmt))
 
 
 def _without_annotations(node):
@@ -110,6 +122,22 @@ def _without_annotations(node):
     return ast.dump(result)
 
 
+def _overlap(old, new, minimum):
+    if max(len(old.definition.syntax), len(new.definition.syntax)) > 60_000:
+        return None
+    b, right_anchors = new.body
+    if not right_anchors or not 18 <= len(b) <= 1500:
+        return None
+    a, left_anchors = old.body
+    if not 18 <= len(a) <= 1500 or left_anchors.isdisjoint(right_anchors):
+        return None
+    matcher = SequenceMatcher(None, a, b, autojunk=False)
+    if matcher.quick_ratio() < minimum:
+        return None
+    score = matcher.ratio()
+    return round(score, 4) if score >= minimum else None
+
+
 def _edited_move(old, new):
     if old.path == new.path or old.key != new.key:
         return None
@@ -118,14 +146,7 @@ def _edited_move(old, new):
         return None
     if [ast.dump(d) for d in left.decorator_list] != [ast.dump(d) for d in right.decorator_list]:
         return None
-    if max(len(old.definition.syntax), len(new.definition.syntax)) > 60_000:
-        return None
-    a, left_anchors = _body(left)
-    b, right_anchors = _body(right)
-    if not (18 <= min(len(a), len(b)) and max(len(a), len(b)) <= 1500 and left_anchors & right_anchors):
-        return None
-    score = SequenceMatcher(None, a, b, autojunk=False).ratio()
-    return round(score, 4) if score >= 0.84 else None
+    return _overlap(old, new, 0.84)
 
 
 def _local_nodes(fn):
@@ -264,17 +285,27 @@ def _unresolved(old: Candidate, new: Candidate) -> bool:
     """Weak evidence can qualify coverage, but must never extend the chain."""
     if old.key == new.key:
         return True
-    if old.path != new.path or old.key[1] != new.key[1]:
+    if old.key[1] != new.key[1]:
         return False
-    if old.key[0].rpartition(".")[0] != new.key[0].rpartition(".")[0]:
-        return False
+    same_scope = old.key[0].rpartition(".")[0] == new.key[0].rpartition(".")[0]
+    same_file = old.path == new.path
     left, right = old.definition.node, new.definition.node
+    if type(left) is not type(right) or (not same_scope and (same_file or left.name != right.name)):
+        return False
+    if same_file and right.name in old.aliases and with_name(old.definition, right.name).syntax == new.definition.syntax:
+        return True
     # A stub or constant result with the same parameters alone is too weak
     # to question an otherwise independent addition.
-    if type(left) is not type(right) or not _substantive(left) or not _substantive(right):
+    if not _substantive(left) or not _substantive(right):
         return False
-    return (ast.dump(left.args) == ast.dump(right.args)
-            or not new.boundary_clues.isdisjoint(old.boundary_clues))
+    if same_file and (ast.dump(left.args) == ast.dump(right.args)
+                      or not new.boundary_clues.isdisjoint(old.boundary_clues)):
+        return True
+    similar_name = left.name.replace("_", "") == right.name.replace("_", "")
+    if _overlap(old, new, 0.65 if similar_name else 0.75) is None:
+        return False
+    # Shared nested helpers alone say little when even the spelling changed.
+    return similar_name or not old.local_anchors.isdisjoint(new.local_anchors)
 
 
 def predecessor(removed, added, target):
