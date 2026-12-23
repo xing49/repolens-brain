@@ -22,6 +22,7 @@ BOUNDARY = "8ffc2bb7f6f644a49414c6ae3c1848335df061ce"
 DEV9 = "9286fcb83909715793134151451b1fb339d22365"
 DEV10 = "713cfafe3fdec9d0a8b1d675f3a08d83977260d0"
 DEV11 = "9b47e7e8feb6b3e3a7a93011bae5105d29427613"
+DEV12 = "e9e902cdc015f6d6e8ec9e4a9805c62b24bee1c1"
 
 
 def fixtures(version):
@@ -29,9 +30,8 @@ def fixtures(version):
     cases = FIXTURES["cases"].copy()
     if version >= 9:
         cases.extend(json.loads(Path(__file__).with_name("lineage-controls.json").read_bytes()))
-    for number, filename in [(10, "lineage-heldout.json"), (11, "lineage-heldout-dev11.json")]:
-        if number > version:
-            continue
+    for number in range(10, version + 1):
+        filename = "lineage-heldout.json" if number == 10 else f"lineage-heldout-dev{number}.json"
         fresh = json.loads(Path(__file__).with_name(filename).read_bytes())
         if projects.keys() & fresh["projects"].keys():
             raise ValueError("A held-out project was already used")
@@ -45,14 +45,24 @@ def suite_options(parser):
     modes.add_argument("--dev9", dest="suite", action="store_const", const=9, help="30 cases through dev9")
     modes.add_argument("--dev10", dest="suite", action="store_const", const=10, help="Add 21 independent events")
     modes.add_argument("--dev11", dest="suite", action="store_const", const=11, help="51 regressions and 36 fresh cases")
+    modes.add_argument("--dev12", dest="suite", action="store_const", const=12, help="87 regressions and 27 fresh cases")
     parser.set_defaults(suite=8)
+
+
+def _declarations(body):
+    """Conditional branches share a lexical scope. Never evaluate fixture code."""
+    for child in body:
+        if isinstance(child, ast.If):
+            yield from _declarations(child.body)
+            yield from _declarations(child.orelse)
+        elif isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            yield child
 
 
 def definition(commit, path, name):
     node = ast.parse((commit.tree / path).data_stream.read())
     for part in name.split("."):
-        matches = [child for child in node.body if getattr(child, "name", None) == part
-                   and isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
+        matches = [child for child in _declarations(node.body) if child.name == part]
         if not matches:
             raise KeyError(f"Missing {name} in {path}")
         node, = matches
@@ -152,8 +162,9 @@ def main(suite):
         9: [("before", CANDIDATE, 8), ("boundary", BOUNDARY, 8), ("after", DEV9, 9)],
         10: [("before", DEV9, 9), ("after", DEV10, 10)],
         11: [("before", DEV10, 10), ("after", DEV11, 11)],
+        12: [("before", DEV11, 11), ("after", DEV12, 12)],
     }[suite]
-    count = {8: 18, 9: 30, 10: 51, 11: 87}[suite]
+    count = {8: 18, 9: 30, 10: 51, 11: 87, 12: 114}[suite]
     with tempfile.TemporaryDirectory(prefix="repolens-versions-") as tmp:
         for label, sha, version in versions:
             archive = Path(tmp) / f"{label}.zip"

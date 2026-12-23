@@ -1,0 +1,85 @@
+{
+  "version": "0.3.0rc2.dev12",
+  "cases": [
+    {
+      "repo": "black",
+      "original": "f4b644b",
+      "variant": "original",
+      "status": "partial",
+      "linked": true,
+      "detail": "Possible move with a rename and edits. Verify the prior definition."
+    },
+    {
+      "repo": "black",
+      "original": "f4b644b",
+      "variant": "wrong_import",
+      "status": "partial",
+      "linked": false,
+      "detail": "Possible predecessor removed in the same commit. Check the parent diff."
+    },
+    {
+      "repo": "black",
+      "original": "f4b644b",
+      "variant": "extra_argument",
+      "status": "partial",
+      "linked": false,
+      "detail": "Possible predecessor removed in the same commit. Check the parent diff."
+    },
+    {
+      "repo": "black",
+      "original": "f4b644b",
+      "variant": "rebinding",
+      "status": "partial",
+      "linked": false,
+      "detail": "Possible predecessor removed in the same commit. Check the parent diff."
+    },
+    {
+      "repo": "black",
+      "original": "f4b644b",
+      "variant": "second_destination",
+      "status": "partial",
+      "linked": false,
+      "detail": "Multiple possible destinations."
+    },
+    {
+      "repo": "starlette",
+      "original": "7349c60",
+      "variant": "original",
+      "status": "partial",
+      "linked": true,
+      "detail": "Possible move with a rename and edits. Verify the prior definition."
+    },
+    {
+      "repo": "starlette",
+      "original": "7349c60",
+      "variant": "wrong_import",
+      "status": "partial",
+      "linked": false,
+      "detail": "Possible predecessor removed in the same commit. Check the parent diff."
+    },
+    {
+      "repo": "starlette",
+      "original": "7349c60",
+      "variant": "extra_argument",
+      "status": "partial",
+      "linked": false,
+      "detail": "Possible predecessor removed in the same commit. Check the parent diff."
+    },
+    {
+      "repo": "starlette",
+      "original": "7349c60",
+      "variant": "rebinding",
+      "status": "partial",
+      "linked": false,
+      "detail": "Possible predecessor removed in the same commit. Check the parent diff."
+    },
+    {
+      "repo": "starlette",
+      "original": "7349c60",
+      "variant": "second_destination",
+      "status": "partial",
+      "linked": false,
+      "detail": "Multiple possible destinations."
+    }
+  ]
+}
