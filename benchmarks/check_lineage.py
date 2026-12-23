@@ -21,6 +21,7 @@ CANDIDATE = "ae6becf884b0e7b52fc28981b78d659c1421db04"
 BOUNDARY = "8ffc2bb7f6f644a49414c6ae3c1848335df061ce"
 DEV9 = "9286fcb83909715793134151451b1fb339d22365"
 DEV10 = "713cfafe3fdec9d0a8b1d675f3a08d83977260d0"
+DEV11 = "9b47e7e8feb6b3e3a7a93011bae5105d29427613"
 
 
 def fixtures(version):
@@ -28,8 +29,12 @@ def fixtures(version):
     cases = FIXTURES["cases"].copy()
     if version >= 9:
         cases.extend(json.loads(Path(__file__).with_name("lineage-controls.json").read_bytes()))
-    if version >= 10:
-        fresh = json.loads(Path(__file__).with_name("lineage-heldout.json").read_bytes())
+    for number, filename in [(10, "lineage-heldout.json"), (11, "lineage-heldout-dev11.json")]:
+        if number > version:
+            continue
+        fresh = json.loads(Path(__file__).with_name(filename).read_bytes())
+        if projects.keys() & fresh["projects"].keys():
+            raise ValueError("A held-out project was already used")
         projects.update(fresh["projects"])
         cases.extend(fresh["cases"])
     return projects, cases
@@ -39,6 +44,7 @@ def suite_options(parser):
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--dev9", dest="suite", action="store_const", const=9, help="30 cases through dev9")
     modes.add_argument("--dev10", dest="suite", action="store_const", const=10, help="Add 21 independent events")
+    modes.add_argument("--dev11", dest="suite", action="store_const", const=11, help="51 regressions and 36 fresh cases")
     parser.set_defaults(suite=8)
 
 
@@ -129,9 +135,13 @@ def worker(source, suite):
                                         kind=case["kind"], **result))
         checkout(project, CACHE)
     report = dict(version=__version__, counts=Counter(r["outcome"] for r in results), cases=results)
-    if suite == 10:
+    if suite >= 10:
+        previous, _ = fixtures(suite - 1)
         for label, known in [("regression", True), ("heldout", False)]:
-            report[label] = Counter(r["outcome"] for r in results if (r["repo"] in FIXTURES["projects"]) == known)
+            group = [r for r in results if (r["repo"] in previous) == known]
+            report[label] = Counter(r["outcome"] for r in group)
+            if suite >= 11:
+                report[label + "_miss_coverage"] = Counter(r["status"] for r in group if r["outcome"] == "miss")
     print(json.dumps(report))
 
 
@@ -141,8 +151,9 @@ def main(suite):
         8: [("before", BASE, 7), ("after", CANDIDATE, 8)],
         9: [("before", CANDIDATE, 8), ("boundary", BOUNDARY, 8), ("after", DEV9, 9)],
         10: [("before", DEV9, 9), ("after", DEV10, 10)],
+        11: [("before", DEV10, 10), ("after", DEV11, 11)],
     }[suite]
-    count = {8: 18, 9: 30, 10: 51}[suite]
+    count = {8: 18, 9: 30, 10: 51, 11: 87}[suite]
     with tempfile.TemporaryDirectory(prefix="repolens-versions-") as tmp:
         for label, sha, version in versions:
             archive = Path(tmp) / f"{label}.zip"

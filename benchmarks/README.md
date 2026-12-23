@@ -1,6 +1,8 @@
 # Reproduce the offline evidence checks
 
-Start with the [dev10 performance and lineage report](lineage-dev10.md). On the three new repositories, dev9 and dev10 each recovered eight of twelve transitions and kept all nine new definitions separate. The two targeted fixes improved the original regression set. The report includes all four misses on the independent sample.
+Start with the [dev11 history comparison](lineage-dev11.md). On four fresh projects both versions recovered 13 of 24 predecessors. Seven misses still reported complete history in dev11. The report lists each miss and separates earlier regressions from independent checks.
+
+The [dev10 performance and lineage report](lineage-dev10.md) covers timing and three other projects. Dev9 and dev10 each recovered eight of twelve transitions there and kept all nine new definitions separate.
 
 The [dev9 comparison](lineage-dev9.md) keeps the original 15 transitions and expands the new-definition controls from three to 15. It separates the coverage correction from support for renames with docstring changes.
 
@@ -39,7 +41,7 @@ See [direct caller accuracy](caller-accuracy.md) for the 32 selected targets, [r
 Use the Click and Packaging clones above and the two extra [transfer study clones](transfer.md#replay-the-recorded-study). Install the project dependencies and build a wheel from the same checkout with `python -m build`. Run the following from the repository root, substituting the wheel filename for other versions.
 
 ```sh
-python benchmarks/check_interfaces.py --wheel dist/repolens_brain-0.3.0rc2.dev10-py3-none-any.whl
+python benchmarks/check_interfaces.py --wheel dist/repolens_brain-0.3.0rc2.dev11-py3-none-any.whl
 ```
 
 The runner installs the wheel in a temporary directory without downloading dependencies. It uses the current interpreter's dependencies and runs the CLI, stdio MCP server and advisory hook in separate processes. The first six edits are the last drafts from the warning arm in [the paired trials](edit-pair-answers.json). The other six are [fixed reference edits](transfer_cases.py). The runner never executes drafts or contacts a model.
