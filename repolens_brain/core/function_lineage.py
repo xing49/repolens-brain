@@ -10,6 +10,7 @@ import tokenize
 from typing import TYPE_CHECKING
 
 from repolens_brain.core.method_lineage import method_caller, method_shape
+from repolens_brain.core.receiver_conversion import conversion, witness as conversion_caller
 
 if TYPE_CHECKING:
     from repolens_brain.core.history_evidence import Definition
@@ -88,7 +89,7 @@ class Match:
             parts = {"class_header": 2, "members": 4, "import": int(self.imported)}
             return {"points": sum(parts.values()), "possible": 7, "components": parts}
         edited = self.lineage in ("inferred_move", "inferred_refactor", "inferred_move_rename")
-        uses_calls = self.lineage in ("inferred_move_rename", "inferred_method_move")
+        uses_calls = self.lineage in ("inferred_move_rename", "inferred_method_move", "inferred_receiver_change")
         parts = {
             "structure": 3 if edited else 4,
             "parameters": 1 if self.lineage == "inferred_annotation_move" else 2,
@@ -421,7 +422,7 @@ def _unresolved(old: Candidate, new: Candidate) -> bool:
     return similar_name or not old.local_anchors.isdisjoint(new.local_anchors)
 
 
-def predecessor(removed, added, target, callers=None, changes=()):
+def predecessor(removed, added, target, callers=None, changes=(), modules=()):
     """Return a source, the matching evidence and any unresolved boundary."""
     sources = []
     for old in removed:
@@ -441,6 +442,19 @@ def predecessor(removed, added, target, callers=None, changes=()):
         if imported:
             evidence += f" Import points to {target.path}."
         sources.append((old, Match("inferred_method_move", evidence=evidence, caller=location, imported=imported)))
+    conversions = [(old, shape) for old in removed if (shape := conversion(old, target))]
+    if conversions:
+        if sources or len(conversions) != 1:
+            return None, None, "Multiple possible predecessors."
+        old, shape = conversions[0]
+        proof = conversion_caller(shape, old, modules, changes, removed, added, _references)
+        if not proof:
+            return None, None, "Possible receiver change without a verified caller. Check the parent diff."
+        location, imported = proof
+        reason = ("A mapping lookup became an instance attribute. Verify defaults."
+                  if shape[2] else "Only an unused instance parameter differs in the executable definition.")
+        sources.append((old, Match("inferred_receiver_change", caller=location, imported=imported,
+                                   evidence=f"{reason} Matching call in {location}.")))
     if not sources and callers:
         for old in removed:
             caller = callers.get((old.path, old.key))
@@ -458,17 +472,26 @@ def predecessor(removed, added, target, callers=None, changes=()):
                 f"The new import points to {target.path}. Verify the edited body."
             ), caller=caller, imported=True)))
     if not sources:
+        # A rewrite or extraction can preserve a call and part of the body.
+        # This weaker combination only qualifies coverage.
+        if target.definition.owner:
+            for old in removed:
+                shape = conversion(old, target, allow_rewrite=True)
+                if (shape and _overlap(old, target, 0.60) is not None
+                        and len(old.local_anchors & target.local_anchors) >= 2
+                        and conversion_caller(shape, old, modules, changes, removed, added, _references)):
+                    return None, None, "Possible function-to-method rewrite. Check the parent diff."
         if any(_unresolved(old, target) for old in removed):
             return None, None, "Possible predecessor removed in the same commit. Check the parent diff."
         return None, None, None
     if len(sources) != 1:
         return None, None, "Multiple possible predecessors."
     source, match = sources[0]
-    if match.lineage in ("inferred_method_move", "inferred_move_rename") and match.score["points"] < 9:
+    if match.lineage in ("inferred_method_move", "inferred_move_rename", "inferred_receiver_change") and match.score["points"] < 9:
         return None, None, "Possible predecessor without a verified caller. Check the parent diff."
     for other in added:
         if other is target:
             continue
-        if _match(source, other, added) is not None or method_shape(source, other):
+        if _match(source, other, added) is not None or method_shape(source, other) or conversion(source, other):
             return None, None, "Multiple possible destinations."
     return source, match, None

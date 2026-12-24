@@ -232,6 +232,140 @@ BODY = """def current(text):
 EDITED = BODY.replace('split(",")', 'split(";")')
 
 
+def test_rewritten_function_and_method_call_only_qualify_coverage(project):
+    root, commit = project
+    old = ("def prepare(values):\n    parts = list(values)\n    result = sorted(parts)\n"
+           "    return list(reversed(result))\nclass View:\n    def run(self, x): return prepare(x)\n")
+    new = ("class View:\n    def run(self, x): return self.build(x)\n"
+           "    def build(self, values):\n        parts = list(values)\n        result = sorted(parts)\n"
+           "        return self.finish(result)\n    def finish(self, seq): return list(reversed(seq))\n")
+    commit({"module.py": old})
+    commit({"module.py": new})
+    rows, status = trace(root, "View.build")
+    assert status["status"] == "partial" and not status.get("inferred")
+    assert len(rows) == 1 and rows[0]["change"] == "added"
+
+
+@pytest.mark.parametrize("direction", ["to_function", "to_method"])
+@pytest.mark.parametrize("variant", [
+    "direct", "copy", "new_arg", "no_caller", "different_argument", "constant",
+    "wrong_object", "shadow", "two_targets", "body_edit", "decorator", "wrong_class",
+])
+def test_receiver_conversion(project, direction, variant):
+    root, commit = project
+    body = "return 42" if variant == "constant" else "return max(0, value)"
+    method = f"    def clamp(self, value):\n        {body}\n"
+    function = f"def normalize(value):\n    {body}\n"
+    caller = "    def run(self, arg):\n        return self.clamp(arg)\n"
+    updated = caller.replace("self.clamp(arg)", "normalize(arg)")
+    if variant == "different_argument":
+        updated = updated.replace("normalize(arg)", "normalize(other)")
+    if variant == "wrong_object":
+        caller = caller.replace("self.clamp", "other.clamp")
+    if variant == "no_caller":
+        caller = updated = "    pass\n"
+    if variant == "shadow":
+        updated = updated.replace("self, arg", "self, arg, normalize")
+    if variant == "decorator":
+        function = "@cache\n" + function
+    if variant == "body_edit":
+        function = function.replace("max(0", "max(5")
+    if variant == "new_arg":
+        function = function.replace("(value)", "(value, extra=None)")
+    owner = "class Store:\n"
+    if variant == "wrong_class":
+        caller = "class Other:\n" + caller
+        updated = "class Other:\n" + updated
+        owner += "    pass\n"
+    m = owner + method + caller
+    f = function + owner + updated
+    if direction == "to_function":
+        before, after, target = m, f, "normalize"
+        if variant == "copy":
+            after = function + owner + method + updated
+        if variant == "two_targets":
+            after += function.replace("normalize", "extra")
+    else:
+        before, after, target = f, m, "Store.clamp"
+        if variant == "copy":
+            after += function
+        if variant == "two_targets":
+            after += method.replace("clamp", "extra")
+    original = commit({"module.py": before})
+    commit({"module.py": after})
+    rows, status = trace(root, target)
+    if variant != "direct":
+        assert len(rows) == 1 and not status.get("inferred")
+        return
+    assert rows[0]["lineage"] == "inferred_receiver_change"
+    assert status["status"] == "partial" and rows[1]["commit_id"] == original
+    assert all(r["inferred"] for r in rows) and "Store.run" in rows[0]["lineage_evidence"]
+
+
+@pytest.mark.parametrize("variant", [
+    "match", "unrelated", "wrong_expression", "wrong_argument", "forward", "unverified", "wrong_forward",
+])
+def test_receiver_and_caller_move_together(project, variant):
+    root, commit = project
+    old = ("class Store:\n    def trim(self, text): return text.strip()\n"
+           "    def _process(self, arg):\n        data = arg.lower()\n"
+           "        result = self.trim(data)\n        return result.upper()\n")
+    new = ("def clean(text): return text.strip()\n"
+           "def process(arg):\n    data = arg.lower()\n"
+           "    result = clean(data)\n    return result.upper()\n")
+    if variant == "unrelated":
+        new = new.replace("process(arg)", "unrelated(arg)")
+    if variant == "wrong_expression":
+        new = new.replace("result = clean", "other = clean")
+    if variant == "wrong_argument":
+        new = new.replace("clean(data)", "clean(arg)")
+    commit({"old.py": old})
+    stub = None
+    if variant in ("forward", "unverified", "wrong_forward"):
+        stub = ("import module\nclass Store:\n    def _process(self, arg):\n"
+                "        return module.process(arg)\n")
+        if variant == "unverified":
+            stub = stub.replace("import module", "import unrelated")
+        if variant == "wrong_forward":
+            stub = stub.replace("module.process(arg)", "module.process(other)")
+    commit({"old.py": stub, "module.py": new})
+    rows, status = trace(root, "clean")
+    if variant in ("match", "forward"):
+        assert len(rows) == 2 and status["inferred"] and "process" in rows[0]["lineage_evidence"]
+    else:
+        assert len(rows) == 1 and not status.get("inferred")
+
+
+@pytest.mark.parametrize("variant", ["match", "conditional", "wrong_import", "unrelated_value", "different_option"])
+def test_receiver_replaces_trailing_configuration(project, variant):
+    root, commit = project
+    shared = ("    items = sorted(values)\n    if not items:\n        return []\n"
+              "    limit = len(items) - 1\n    result = [max(x, 0) for x in items]\n"
+              "    if options.get('reverse', False):\n        result.reverse()\n    return result[:limit]\n")
+    helper = "def sort_values(values, options):\n" + shared
+    before = ("class View:\n    def run(self, x):\n        from old import sort_values\n"
+              "        return sort_values(x, self.settings.mapping)\n")
+    if variant == "wrong_import":
+        before = before.replace("from old", "from unrelated")
+    if variant == "conditional":
+        before = before.replace("        from", "        if x:\n            from").replace(
+            "        return", "            return")
+    if variant == "unrelated_value":
+        before = before.replace("self.settings.mapping", "x")
+    method = shared.replace("options.get('reverse', False)", "self.settings.reverse")
+    if variant == "different_option":
+        method = method.replace("settings.reverse", "settings.hide")
+    after = ("class View:\n    def run(self, x):\n        return self.sort(x)\n"
+             "    def sort(self, values):\n" + "".join("    " + l for l in method.splitlines(True)))
+    commit({"old.py": helper, "module.py": before})
+    commit({"old.py": None, "module.py": after})
+    rows, status = trace(root, "View.sort")
+    if variant in ("match", "conditional"):
+        assert len(rows) == 2 and status["inferred"] and rows[0]["previous_name"] == "sort_values"
+    else:
+        assert len(rows) == 1 and not status.get("inferred")
+
+
 @pytest.mark.parametrize("variant", [
     "move", "local", "source_kept", "old_class_kept", "two_sources", "two_targets",
     "wrong_import", "unrelated", "no_witness", "different_base", "changed_method", "duplicate_import",

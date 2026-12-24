@@ -142,6 +142,7 @@ async def review_context(
     An inferred_move_rename also requires a changed call and matching import.
     An inferred_method_move follows a changed receiver with caller evidence.
     An inferred_class_move uses matching class headers, members and available imports.
+    An inferred_receiver_change follows a function and method conversion with a corresponding caller change.
     lineage_score lists rule-specific supporting points. Never interpret it as a probability.
     Check lineage_evidence manually. Partial history can also indicate
     a possible predecessor that could not be linked.

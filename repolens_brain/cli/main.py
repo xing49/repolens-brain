@@ -893,7 +893,7 @@ def timeline(
     engine = _load_query_engine(repo_path, data_dir)
     result = engine.trace_decision_chain(node_id, accessor, include_patch=True)
     if "error" in result or result.get("symbol_history") is None:
-        console.print(escape(result.get("error", "Timeline requires a Python function.")))
+        console.print(escape(result.get("error", "Timeline requires a Python function, method or top-level class.")))
         raise typer.Exit(code=1)
 
     from repolens_brain.core.timeline import write_timeline

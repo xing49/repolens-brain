@@ -348,8 +348,7 @@ def _predecessor(commit, parent, path, key, *, is_class=False):
                 return None, None, "Could not check every changed Python source for a predecessor."
             versions.append((definitions, conflicts, tree))
         (old, old_conflicts, before), (new, new_conflicts, after) = versions
-        if is_class or "." in key[0]:
-            modules.append((filename, before, after))
+        modules.append((filename, before, after))
         if is_class:
             continue
         if old.keys() & new.keys() and key[1] is None:
@@ -379,7 +378,7 @@ def _predecessor(commit, parent, path, key, *, is_class=False):
             and not direct_definition(target_tree, target.definition.node)):
         callers.clear()
         changes.clear()
-    return predecessor(removed, added, target, callers, changes)
+    return predecessor(removed, added, target, callers, changes, modules)
 
 
 def trace_python_function(
@@ -477,6 +476,7 @@ def trace_python_function(
                                 reason = {"inferred_move": "move with edits",
                                           "inferred_class_move": "class migration",
                                           "inferred_method_move": "method migration",
+                                          "inferred_receiver_change": "function and method conversion",
                                           "inferred_move_rename": "move with a rename and edits",
                                           "inferred_annotation_move": "move with annotation changes",
                                           "inferred_rename": "rename with a docstring change",
