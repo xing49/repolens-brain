@@ -139,6 +139,8 @@ async def review_context(
     Changes marked inferred may cross a move, rename or structural refactor.
     An inferred_annotation_move preserves the body but changes signature annotations.
     An inferred_move_rename also requires a changed call and matching import.
+    An inferred_method_move follows a changed receiver with caller evidence.
+    lineage_score lists rule-specific supporting points. Never interpret it as a probability.
     Check lineage_evidence manually. Partial history can also indicate
     a possible predecessor that could not be linked.
     """

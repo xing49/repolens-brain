@@ -92,6 +92,7 @@ function show(entry) {
     ? entry.date + " · " + entry.change + " · " +
       (entry.inferred ? "Inferred history · " : "") +
       (entry.lineage_evidence ? entry.lineage_evidence + " · " : "") +
+      (entry.lineage_score ? "Evidence " + entry.lineage_score.points + "/" + entry.lineage_score.possible + " points · " : "") +
       (entry.similarity ? "Body similarity " + (100 * entry.similarity).toFixed(1) + "% · " : "") +
       (entry.previous_name && entry.previous_name !== entry.name ? entry.previous_name + " → " : "") +
       (entry.name ? entry.name + " · " : "") +

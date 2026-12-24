@@ -184,6 +184,10 @@ def test_rename_across_files_in_review(project):
     latest, earlier = packet["changes"]
     assert latest["previous_path"] == "source.py" and latest["previous_name"] == "old"
     assert latest["change"] == "renamed" and latest["name"] == "current"
+    assert latest["lineage_score"] == {
+        "points": 6, "possible": 6,
+        "components": {"structure": 4, "parameters": 2, "caller": 0, "import": 0},
+    }
     assert earlier["commit_id"] == old and earlier["name"] == "old"
 
 
@@ -225,6 +229,131 @@ BODY = """def current(text):
     return [part.strip() for part in chunks]
 """
 EDITED = BODY.replace('split(",")', 'split(";")')
+
+
+def test_short_rename_and_annotations_only_qualify_coverage(project):
+    root, commit = project
+    commit({"module.py": "def prior(obj: Any) -> Any:\n    return (yield obj)\n"})
+    commit({"module.py": "def current(obj: T) -> Iterator[T]:\n    return (yield obj)\n"})
+    rows, history = trace(root)
+    assert len(rows) == 1 and rows[0]["change"] == "added"
+    assert history["status"] == "partial" and not history.get("inferred")
+
+
+@pytest.mark.parametrize("kind", ["match", "retained", "wrong_module", "two_destinations", "shadow"])
+def test_cross_file_method_to_function(project, kind):
+    root, commit = project
+    method = "class Buffer:\n    def size(self): return len(self.data)\n"
+    caller = "def run(buf): return buf.size()\n"
+    old = commit({"buffer.py": method, "reader.py": caller})
+    target = "def size(value): return len(value.data)\n"
+    updated = "from helpers import size\ndef run(buf): return size(buf)\n"
+    files = {"buffer.py": "class Buffer: pass\n", "helpers.py": target, "reader.py": updated}
+    if kind == "retained":
+        files["buffer.py"] = method
+    if kind == "wrong_module":
+        files["reader.py"] = updated.replace("helpers", "other")
+    if kind == "two_destinations":
+        files["other.py"] = target
+    if kind == "shadow":
+        files["helpers.py"] += "size = other\n"
+    commit(files)
+    rows, history = trace(root, "size", "helpers.py")
+    if kind != "match":
+        assert len(rows) == 1 and not history.get("inferred")
+        return
+    assert history["inferred"] and rows[1]["commit_id"] == old
+    assert rows[0]["previous_path"] == "buffer.py" and rows[0]["previous_name"] == "Buffer.size"
+
+
+@pytest.mark.parametrize("kind", [
+    "same_file", "relative", "wrong_module", "shadow", "no_call", "mismatched_call",
+    "different_body", "copied", "second_source", "second_target", "property",
+    "nested", "changed_default", "moved_caller", "wrong_guard", "different_receiver",
+])
+def test_method_becomes_function(project, kind):
+    root, commit = project
+    method = "    def count(self, factor=1):\n        return len(self.pending) * factor\n"
+    old = "class Queue:\n" + method
+    if kind == "property":
+        old = "class Queue:\n    @property\n" + method
+    if kind == "nested":
+        old = "def factory():\n" + method
+    if kind == "second_source":
+        old += "class Rival:\n" + method
+    new = ('def pending(q: Queue, factor=1) -> int:\n    """Size."""\n'
+           '    assert isinstance(q, Queue)\n    return len(q.pending) * factor\n')
+    if kind == "wrong_guard":
+        new = new.replace("isinstance(q, Queue)", "isinstance(q, Other)")
+    if kind == "different_body":
+        new = new.replace("q.pending", "q.available")
+    if kind == "changed_default":
+        new = new.replace("factor=1", "factor=2")
+    if kind == "second_target":
+        new += new.replace("def pending", "def another")
+    caller = "def read(job):\n    return job.count(3)\n"
+    updated = "def read(job):\n    return pending(job, 3)\n"
+    if kind == "mismatched_call":
+        updated = updated.replace("job, 3", "job, 4")
+    if kind == "different_receiver":
+        updated = updated.replace("job, 3", "other, 3")
+    if kind == "shadow":
+        updated = updated.replace("read(job)", "read(job, pending)")
+    if kind == "no_call":
+        caller = updated = ""
+    external = kind in ("relative", "wrong_module")
+    source = "model.py" if kind == "moved_caller" else "module.py"
+    initial = commit({source: old + ("" if external else caller), "reader.py": caller if external else ""})
+    files = {source: old if kind == "copied" else "class Queue: pass\n"}
+    files["module.py"] = files.get("module.py", "") + new
+    if external:
+        module = ".module" if kind == "relative" else "elsewhere"
+        files["reader.py"] = f"from {module} import pending\n" + updated
+    else:
+        files["module.py"] += updated
+    latest = commit(files)
+    rows, history = trace(root, "pending")
+    if kind not in ("same_file", "relative"):
+        assert len(rows) == 1 and not history.get("inferred")
+        assert rows[0]["change"] == "added"
+        return
+    row, earlier = rows
+    assert [row["commit_id"], earlier["commit_id"]] == [latest, initial]
+    assert row["lineage"] == "inferred_method_move" and row["previous_name"] == "Queue.count"
+    assert "read" in row["lineage_evidence"]
+    assert all(r["inferred"] for r in rows) and history["status"] == "partial"
+    assert row["lineage_score"]["points"] == (10 if external else 9)
+    assert row["lineage_score"]["components"]["caller"] == 3
+    assert row["lineage_score"]["components"]["import"] == int(external)
+
+
+@pytest.mark.parametrize("kind", ["lookup", "wrong_path", "changed_argument", "direct", "no_caller", "copy"])
+def test_method_changes_owner(project, kind):
+    root, commit = project
+    direct = kind in ("direct", "no_caller")
+    old = ("class Catalog:\n    def parts(self, name):\n"
+           "        item = getattr(self.hooks, name)\n        return item.first + item.last\n")
+    new = "class Hook:\n    def parts(self):\n        return self.first + self.last\n"
+    before = "def run(obj):\n    return obj.parts('item')\n"
+    after = "def run(obj):\n    return obj.hooks.item.parts()\n"
+    if direct:
+        old = new.replace("Hook", "Catalog")
+        before = "def run():\n    return Catalog().parts()\n"
+        after = before.replace("Catalog", "Hook") if kind == "direct" else before
+    if kind == "wrong_path":
+        after = after.replace("hooks.", "registry.")
+    if kind == "changed_argument":
+        before = before.replace("'item'", "'other'")
+    first = commit({"module.py": old + before})
+    commit({"module.py": new + after + (old if kind == "copy" else "")})
+    rows, status = trace(root, "Hook.parts")
+    if kind not in ("lookup", "direct"):
+        assert len(rows) == 1 and not status.get("inferred")
+        return
+    assert len(rows) == 2 and rows[1]["commit_id"] == first
+    assert rows[0]["previous_name"] == "Catalog.parts"
+    assert rows[0]["lineage"] == "inferred_method_move" and "run" in rows[0]["lineage_evidence"]
+    assert status["inferred"] and status["status"] == "partial"
 
 
 @pytest.mark.parametrize("kind", [
@@ -292,6 +421,8 @@ def test_moved_edited_rename_requires_verified_caller(project, kind):
     assert history["status"] == "partial" and history["inferred"]
     assert [r["commit_id"] for r in rows] == [moved, fix]
     assert rows[0]["lineage"] == "inferred_move_rename"
+    assert rows[0]["lineage_score"]["points"] == 9
+    assert rows[0]["lineage_score"]["components"]["import"] == 1
     assert rows[0]["previous_name"] == "prior" and rows[0]["previous_path"] == "old.py"
     assert "process" in rows[0]["lineage_evidence"] and "old.py" in rows[0]["lineage_evidence"]
     assert all(r["inferred"] for r in rows)

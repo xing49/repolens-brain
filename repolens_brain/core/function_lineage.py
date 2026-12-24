@@ -9,6 +9,8 @@ from io import StringIO
 import tokenize
 from typing import TYPE_CHECKING
 
+from repolens_brain.core.method_lineage import method_caller, method_shape
+
 if TYPE_CHECKING:
     from repolens_brain.core.history_evidence import Definition
 
@@ -76,6 +78,22 @@ class Match:
     lineage: str
     similarity: float | None = None
     evidence: str | None = None
+    caller: str | None = None
+    imported: bool = False
+
+    @property
+    def score(self):
+        """Points measure supporting checks within a rule, not a probability."""
+        edited = self.lineage in ("inferred_move", "inferred_refactor", "inferred_move_rename")
+        uses_calls = self.lineage in ("inferred_move_rename", "inferred_method_move")
+        parts = {
+            "structure": 3 if edited else 4,
+            "parameters": 1 if self.lineage == "inferred_annotation_move" else 2,
+            "caller": 3 if self.caller else 0,
+            "import": int(self.imported),
+        }
+        return {"points": sum(parts.values()), "possible": 6 + 3 * uses_calls + parts["import"],
+                "components": parts}
 
 
 def _without_docstring(node):
@@ -257,7 +275,8 @@ def _match(old: Candidate, new: Candidate, added) -> Match | None:
     if old.key[1] != new.key[1]:
         return None
     if old.definition.syntax == new.definition.syntax:
-        return Match("exact_move") if old.path != new.path else None
+        # An identical method under another owner still has a different receiver.
+        return Match("exact_move") if old.path != new.path and old.key == new.key else None
     left, right = old.definition.node, new.definition.node
     if left.name == right.name:
         # The full syntax comparison above already ruled out an exact move.
@@ -389,6 +408,9 @@ def _unresolved(old: Candidate, new: Candidate) -> bool:
     if same_file and (ast.dump(left.args) == ast.dump(right.args)
                       or not new.boundary_clues.isdisjoint(old.boundary_clues)):
         return True
+    if (same_file and max(len(old.definition.syntax), len(new.definition.syntax)) <= 60_000
+            and _without_annotations(with_name(old.definition, right.name).node) == _without_annotations(right)):
+        return True
     similar_name = left.name.replace("_", "") == right.name.replace("_", "")
     if _overlap(old, new, 0.65 if similar_name else 0.75) is None:
         return False
@@ -396,13 +418,26 @@ def _unresolved(old: Candidate, new: Candidate) -> bool:
     return similar_name or not old.local_anchors.isdisjoint(new.local_anchors)
 
 
-def predecessor(removed, added, target, callers=None):
+def predecessor(removed, added, target, callers=None, changes=()):
     """Return a source, the matching evidence and any unresolved boundary."""
     sources = []
     for old in removed:
         match = _match(old, target, added)
         if match is not None:
             sources.append((old, match))
+    methods = [(old, shape) for old in removed if (shape := method_shape(old, target))]
+    if methods:
+        if sources or len(methods) > 1:
+            return None, None, "Multiple possible predecessors."
+        old, shape = methods[0]
+        if any(other is not old and other.definition.syntax == old.definition.syntax for other in removed):
+            return None, None, "Multiple possible predecessors."
+        witness = method_caller(old, target, shape, changes, _references)
+        location, imported = witness or (None, False)
+        evidence = f"Matching receiver access and changed call in {location}." if location else None
+        if imported:
+            evidence += f" Import points to {target.path}."
+        sources.append((old, Match("inferred_method_move", evidence=evidence, caller=location, imported=imported)))
     if not sources and callers:
         for old in removed:
             caller = callers.get((old.path, old.key))
@@ -418,7 +453,7 @@ def predecessor(removed, added, target, callers=None):
             sources.append((old, Match("inferred_move_rename", score, (
                 f"Only the direct callee changed in {old.path} ({caller}). "
                 f"The new import points to {target.path}. Verify the edited body."
-            ))))
+            ), caller=caller, imported=True)))
     if not sources:
         if any(_unresolved(old, target) for old in removed):
             return None, None, "Possible predecessor removed in the same commit. Check the parent diff."
@@ -426,9 +461,11 @@ def predecessor(removed, added, target, callers=None):
     if len(sources) != 1:
         return None, None, "Multiple possible predecessors."
     source, match = sources[0]
+    if match.lineage in ("inferred_method_move", "inferred_move_rename") and match.score["points"] < 9:
+        return None, None, "Possible predecessor without a verified caller. Check the parent diff."
     for other in added:
         if other is target:
             continue
-        if _match(source, other, added) is not None:
+        if _match(source, other, added) is not None or method_shape(source, other):
             return None, None, "Multiple possible destinations."
     return source, match, None

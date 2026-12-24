@@ -28,6 +28,8 @@ class Definition:
     line: int
     last_line: int
     node: ast.FunctionDef | ast.AsyncFunctionDef = field(compare=False, repr=False)
+    owner: str | None = None
+    class_line: int | None = None
 
 
 def _accessor(node: ast.FunctionDef | ast.AsyncFunctionDef) -> str | None:
@@ -84,14 +86,31 @@ def python_definitions(source: bytes | str) -> dict[tuple[str, str | None], Defi
     return _definitions(ast.parse(source))
 
 
-def _definition(node):
+def _scopes(tree):
+    """Only direct declarations can prove a change of receiver."""
+    if tree is None:
+        return {}
+    scopes = {}
+    for item in tree.body:
+        if isinstance(item, ast.ClassDef):
+            for child in item.body:
+                if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    scopes[child] = (item.name, item.lineno)
+        elif isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            scopes[item] = ("", None)
+    return scopes
+
+
+def _definition(node, scopes):
     first = min([node.lineno, *(d.lineno for d in node.decorator_list)])
-    return Definition(ast.dump(node), first, node.lineno, node.end_lineno, node)
+    return Definition(ast.dump(node), first, node.lineno, node.end_lineno, node,
+                      *scopes.get(node, (None, None)))
 
 
 def _definitions(tree: ast.Module, name: str | None = None, *, strict: bool = False):
     nodes = python_function_nodes(tree, only_name=name, strict=strict)
-    return {key: _definition(node) for key, node in nodes.items()}
+    scopes = _scopes(tree)
+    return {key: _definition(node, scopes) for key, node in nodes.items()}
 
 
 def _without_legacy_sibling(source: bytes, name: str, error: SyntaxError) -> ast.Module:
@@ -213,13 +232,16 @@ def _diff_path(header: str) -> str | None:
 
 def _line_history(repo: Repo, revision: str, path: str, definition: Definition):
     """Return Git's range history with the old and new paths for each patch."""
+    # A class rename can leave every line of the method untouched.
+    owner = definition.class_line
+    header = ["-L", f"{owner},{owner}:{path}"] if owner is not None else []
     output = subprocess.run(
         [
             "git", "-C", str(repo.working_tree_dir), "-c", "core.quotePath=false",
             "log", "--patch", "--find-renames", "--no-color", "--no-ext-diff", "--no-textconv",
             "--no-relative", "--src-prefix=a/", "--dst-prefix=b/",
             "--format=%x00%H %P%x00%cs%x00%s%x00",
-            "-L", f"{definition.first_line},{definition.last_line}:{path}", revision,
+            *header, "-L", f"{definition.first_line},{definition.last_line}:{path}", revision,
         ],
         # Git must not inherit the MCP server's protocol input pipe on Windows.
         check=True, stdin=subprocess.DEVNULL, capture_output=True,
@@ -263,6 +285,7 @@ def _predecessor(commit, parent, path, key):
         return None, None, None
     removed, added = [], []
     callers = {}
+    changes = []
     target_tree = None
     budget = 4_000_000
     for diff in parent.diff(commit, no_renames=True):
@@ -292,6 +315,8 @@ def _predecessor(commit, parent, path, key):
                 return None, None, "Could not check every changed Python source for a predecessor."
             versions.append((definitions, conflicts, tree))
         (old, old_conflicts, before), (new, new_conflicts, after) = versions
+        if old.keys() & new.keys() and key[1] is None:
+            changes.append((filename, before, after, old, new))
         if filename == path:
             target_tree = after
         elif old.keys() - new.keys():
@@ -299,15 +324,19 @@ def _predecessor(commit, parent, path, key):
             if replaced:
                 origin, caller = replaced
                 callers[filename, origin] = caller
-        removed.extend(Candidate(filename, k, _definition(old[k]), frozenset(aliases.get(k[0], ())))
+        old_scopes, new_scopes = _scopes(before), _scopes(after)
+        removed.extend(Candidate(filename, k, _definition(old[k], old_scopes), frozenset(aliases.get(k[0], ())))
                        for k in old.keys() - new.keys() - new_conflicts)
-        added.extend(Candidate(filename, k, _definition(new[k])) for k in new.keys() - old.keys() - old_conflicts)
+        added.extend(Candidate(filename, k, _definition(new[k], new_scopes))
+                     for k in new.keys() - old.keys() - old_conflicts)
     target = next((c for c in added if c.path == path and c.key == key), None)
     if target is None:
         return None, None, "No unique new definition at the history boundary."
-    if callers and not direct_definition(target_tree, target.definition.node):
+    if (target.definition.owner == "" and (callers or any(c.definition.owner for c in removed))
+            and not direct_definition(target_tree, target.definition.node)):
         callers.clear()
-    return predecessor(removed, added, target, callers)
+        changes.clear()
+    return predecessor(removed, added, target, callers, changes)
 
 
 def trace_python_function(
@@ -365,8 +394,11 @@ def trace_python_function(
                     if before is not None and before.syntax == after.syntax:
                         # The same unique qualified name and accessor survived. Resume
                         # at its parent range without counting a layout-only change.
+                        # Git may merge an insertion with the adjacent class
+                        # header, obscuring the zero-length old hunk.
                         if (old_path == new_path and len(commit.parents) == 1
-                                and before.first_line != after.first_line and _inserted_range(patch, after)):
+                                and before.first_line != after.first_line
+                                and (after.class_line is not None or _inserted_range(patch, after))):
                             previous = (parent.hexsha, old_path, key, before)
                             break
                         continue
@@ -390,7 +422,7 @@ def trace_python_function(
                             renamed = source.definition.node.name != after.node.name
                             entry.update(change="renamed" if renamed else "moved",
                                          previous_name=source.key[0], previous_line=source.definition.line,
-                                         lineage=link.lineage)
+                                         lineage=link.lineage, lineage_score=link.score)
                             if source.path != new_path:
                                 entry["previous_path"] = source.path
                             if link.similarity is not None:
@@ -399,6 +431,7 @@ def trace_python_function(
                                 entry["lineage_evidence"] = link.evidence
                             if link.lineage.startswith("inferred_"):
                                 reason = {"inferred_move": "move with edits",
+                                          "inferred_method_move": "method migration",
                                           "inferred_move_rename": "move with a rename and edits",
                                           "inferred_annotation_move": "move with annotation changes",
                                           "inferred_rename": "rename with a docstring change",

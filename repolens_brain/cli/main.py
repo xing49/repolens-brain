@@ -461,6 +461,8 @@ def trace(
                 location += " (inferred history)"
             if c.get("lineage_evidence"):
                 location += " " + c["lineage_evidence"]
+            if score := c.get("lineage_score"):
+                location += f" · evidence {score['points']}/{score['possible']} points"
             if "similarity" in c:
                 location += f" · body similarity {c['similarity']:.1%}"
             console.print(
@@ -678,6 +680,9 @@ def review(
                 _print_evidence_text("Inferred history. Verify the proposed connection in Git.")
             if row.get("lineage_evidence"):
                 _print_evidence_text(row["lineage_evidence"])
+            if score := row.get("lineage_score"):
+                parts = ", ".join(f"{k} {v}" for k, v in score["components"].items())
+                _print_evidence_text(f"Evidence {score['points']}/{score['possible']} points ({parts})")
             if "similarity" in row:
                 _print_evidence_text(f"Body similarity {row['similarity']:.1%}")
             _print_evidence_text(
