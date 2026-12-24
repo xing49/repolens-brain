@@ -101,13 +101,17 @@ def build_review_context(
         return {"error": f"Unknown symbol: {node_id}. Find its qualified ID with 'repolens-brain ask'."}
     node = graph.nodes[node_id]
     path = (node.get("file") or "").replace("\\", "/")
-    if node.get("type") != "function" or not path.endswith(".py"):
-        return {"error": "Review requires a Python function or method ID."}
+    is_class = node.get("type") == "class"
+    if (node.get("type") not in ("function", "class") or not path.endswith(".py")
+            or (is_class and (accessor or include_paths))):
+        return {"error": "Use a Python function or method for accessors and paths, or a top-level class for history."}
 
     changes, history = trace_python_function(
         repo, path, node_id, accessor, limit=FOCUS_SCAN_LIMIT if match else limit,
-        include_patch=True, include_commit_message=True, include_revision=include_paths,
+        include_patch=True, include_commit_message=True, include_revision=include_paths, is_class=is_class,
     )
+    if is_class and history["status"] == "unavailable":
+        return {"error": "Cannot locate the class at HEAD. Use a Python function, method or unique top-level class."}
     focus = None
     if match:
         needle = match.casefold()

@@ -84,6 +84,9 @@ class Match:
     @property
     def score(self):
         """Points measure supporting checks within a rule, not a probability."""
+        if self.lineage == "inferred_class_move":
+            parts = {"class_header": 2, "members": 4, "import": int(self.imported)}
+            return {"points": sum(parts.values()), "possible": 7, "components": parts}
         edited = self.lineage in ("inferred_move", "inferred_refactor", "inferred_move_rename")
         uses_calls = self.lineage in ("inferred_move_rename", "inferred_method_move")
         parts = {

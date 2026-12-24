@@ -1,5 +1,6 @@
 """Follow unique Python renames and moves through committed source, including ambiguity."""
 
+import json
 from pathlib import Path
 
 import networkx as nx
@@ -229,6 +230,82 @@ BODY = """def current(text):
     return [part.strip() for part in chunks]
 """
 EDITED = BODY.replace('split(",")', 'split(";")')
+
+
+@pytest.mark.parametrize("variant", [
+    "move", "local", "source_kept", "old_class_kept", "two_sources", "two_targets",
+    "wrong_import", "unrelated", "no_witness", "different_base", "changed_method", "duplicate_import",
+])
+def test_class_rename_uses_siblings_and_imports(project, variant):
+    root, commit = project
+    body = ("class Old(Base):\n    def count(self): return len(self.items)\n"
+            "    def close(self): return self.stream.close()\n")
+    if variant == "local":
+        body += "    def ready(self): return bool(self.items)\n"
+    path = "module.py" if variant == "local" else "source.py"
+    before = {path: body, "client.py": "from source import Old\n"}
+    if variant == "two_sources":
+        before["other.py"] = body.replace("Old", "Other")
+    if variant == "local":
+        before.pop("client.py")
+    initial = commit(before)
+    changed = body.replace("Old", "New")
+    files = {path: None, "module.py": changed}
+    if variant != "local":
+        files["client.py"] = "from module import New\n"
+    if variant == "source_kept":
+        files[path] = body
+    if variant == "old_class_kept":
+        files[path] = "class Old(Base): pass\n"
+    if variant == "two_sources":
+        files["other.py"] = None
+    if variant == "two_targets":
+        files["extra.py"] = changed.replace("New", "Extra")
+    if variant == "wrong_import":
+        files["client.py"] = "from unrelated import New\n"
+    if variant == "duplicate_import":
+        files["client.py"] += "from other import New\n"
+    if variant == "unrelated":
+        files["module.py"] = changed.replace("self.stream.close()", "other()")
+    if variant == "no_witness":
+        files["client.py"] = ""
+    if variant == "different_base":
+        files["module.py"] = changed.replace("Base", "Mixin")
+    if variant == "changed_method":
+        files["module.py"] = changed.replace("self.items", "self.other")
+    latest = commit(files)
+    rows, history = trace(root, "New.count")
+    if variant not in ("move", "local"):
+        assert len(rows) == 1 and not history.get("inferred")
+        return
+    assert [r["commit_id"] for r in rows] == [latest, initial]
+    assert rows[0]["lineage"] == "inferred_class_move"
+    assert rows[0]["previous_name"] == "Old.count" and "close" in rows[0]["lineage_evidence"]
+    assert history["status"] == "partial" and all(r["inferred"] for r in rows)
+    graph = nx.DiGraph()
+    graph.add_node("module.New", file="module.py", type="class")
+    folder = root / "outputs/full/code"
+    folder.mkdir(parents=True)
+    (folder / "graph.json").write_text(json.dumps(nx.node_link_data(graph, edges="links")))
+    packet = build_review_context(root, "module.New")
+    assert packet["history"]["inferred"] and packet["changes"][0]["previous_name"] == "Old"
+    assert packet["changes"][1]["commit_id"] == initial
+    assert "error" in build_review_context(root, "module.New", accessor="getter")
+
+
+def test_class_history_tracks_member_edits_and_skips_other_classes(project):
+    root, commit = project
+    text = "class C:\n    def f(self): return 1\n"
+    first = commit({"module.py": text})
+    edit = commit({"module.py": text.replace("1", "2")})
+    commit({"module.py": text.replace("1", "2") + "\nclass Extra: pass\n"})
+    graph = nx.DiGraph()
+    graph.add_node("module.C", file="module.py", type="class")
+    folder = root / "outputs/full/code"
+    folder.mkdir(parents=True)
+    (folder / "graph.json").write_text(json.dumps(nx.node_link_data(graph, edges="links")))
+    packet = build_review_context(root, "module.C")
+    assert [r["commit_id"] for r in packet["changes"]] == [edit, first]
 
 
 def test_short_rename_and_annotations_only_qualify_coverage(project):

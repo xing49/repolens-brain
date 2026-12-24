@@ -510,9 +510,10 @@ class QueryEngine:
         commits.sort(key=lambda c: c["date"])
         symbol_changes = []
         symbol_history = None
-        if is_python_function:
+        is_class = node_attr.get("type") == "class" and node_file.endswith(".py")
+        if is_python_function or is_class:
             symbol_changes, symbol_history = trace_python_function(
-                self.repo_path, node_file, node_id, accessor, include_patch=include_patch,
+                self.repo_path, node_file, node_id, accessor, include_patch=include_patch, is_class=is_class,
             )
 
         # 2. Find decisions linked to these commits

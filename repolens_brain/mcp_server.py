@@ -128,7 +128,8 @@ async def review_context(
 ) -> dict:
     """Start a local Python review: static call neighbors, Git messages and patch previews.
 
-    Use a qualified function ID and 1-5 results. Optionally pass a short literal
+    Use a qualified function, method or top-level class ID and 1-5 results.
+    Accessors and source paths apply only to functions and methods. Optionally pass a short literal
     (such as an identifier) to search up to 20 verified change subjects and diffs.
     Set include_paths for bounded HEAD source, caller guards, exits and fallbacks.
     Optionally supply a coverage.py JSON object (files keyed by repo-relative path,
@@ -140,6 +141,7 @@ async def review_context(
     An inferred_annotation_move preserves the body but changes signature annotations.
     An inferred_move_rename also requires a changed call and matching import.
     An inferred_method_move follows a changed receiver with caller evidence.
+    An inferred_class_move uses matching class headers, members and available imports.
     lineage_score lists rule-specific supporting points. Never interpret it as a probability.
     Check lineage_evidence manually. Partial history can also indicate
     a possible predecessor that could not be linked.
@@ -156,7 +158,7 @@ async def review_context(
 
 @mcp.tool()
 def trace_decision_chain(node_id: str, accessor: str | None = None) -> dict:
-    """Trace Python function changes through Git and show indexed decisions.
+    """Trace Python function or top-level class changes through Git and show indexed decisions.
 
     A Python property defaults to its getter. Use accessor="setter" or
     accessor="deleter" for the other definitions. Pass a relevant commit ID

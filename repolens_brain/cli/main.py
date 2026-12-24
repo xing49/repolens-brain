@@ -450,7 +450,8 @@ def trace(
 
     if result["symbol_changes"]:
         console.print()
-        console.print("[bold]Python function history:[/bold]")
+        heading = "class" if node["type"] == "class" else "function"
+        console.print(f"[bold]Python {heading} history:[/bold]")
         for c in result["symbol_changes"][:10]:
             location = f"{c['path']}:{c['line']}"
             if c.get("previous_path"):
@@ -614,18 +615,18 @@ def _print_review_paths(paths: dict):
 
 @app.command()
 def review(
-    node_id: str = typer.Argument(..., help="Fully qualified Python function or method ID"),
+    node_id: str = typer.Argument(..., help="Qualified Python function, method or top-level class ID"),
     repo_path: Path = typer.Option(Path("."), "--repo", "-r", help="Git repository"),
     data_dir: Optional[Path] = typer.Option(None, "--data", "-d", help="Index directory"),
     accessor: Optional[str] = typer.Option(None, "--accessor", help="getter, setter, or deleter"),
-    limit: int = typer.Option(3, "--limit", "-n", help="Recent function changes (1-5)"),
+    limit: int = typer.Option(3, "--limit", "-n", help="Recent symbol changes (1-5)"),
     as_json: bool = typer.Option(False, "--json", help="Emit one machine-readable JSON object"),
     match: Optional[str] = typer.Option(None, "--match", help="Find a literal in Git subjects or changed lines"),
     include_paths: bool = typer.Option(False, "--paths", help="Inspect HEAD guards, exits and fallbacks"),
     coverage_file: Optional[Path] = typer.Option(None, "--coverage", help="Coverage JSON from an isolated test"),
     check_line: Optional[int] = typer.Option(None, "--check-line", help="Highlight a target body line at HEAD"),
 ):
-    """Review a Python function's Git evidence and static callers, entirely locally."""
+    """Review Git evidence for a Python function, method or top-level class locally."""
     from repolens_brain.core.review_context import build_review_context
 
     coverage = None
@@ -882,13 +883,13 @@ def visualize(
 
 @app.command()
 def timeline(
-    node_id: str = typer.Argument(..., help="Qualified Python function ID"),
+    node_id: str = typer.Argument(..., help="Qualified Python function, method or top-level class ID"),
     repo_path: str = typer.Option(".", "--repo", "-r", help="Path to the repository"),
     data_dir: Optional[Path] = typer.Option(None, "--data", "-d", help="Index directory (default: outputs/full in the repository)"),
     output: Optional[Path] = typer.Option(None, "--output", "-o", help="HTML file (default: timeline.html in the index)"),
     accessor: str = typer.Option(None, "--accessor", help="Property getter, setter, or deleter"),
 ):
-    """Export a standalone timeline of Python function changes with inference labels."""
+    """Export a standalone Python history timeline with inference labels."""
     engine = _load_query_engine(repo_path, data_dir)
     result = engine.trace_decision_chain(node_id, accessor, include_patch=True)
     if "error" in result or result.get("symbol_history") is None:

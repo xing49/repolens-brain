@@ -15,7 +15,8 @@ from git import Repo
 from git.exc import BadName, BadObject, GitCommandError, InvalidGitRepositoryError, NoSuchPathError
 
 from repolens_brain.core.git_log import _detect_type
-from repolens_brain.core.function_lineage import Candidate, direct_definition, predecessor, replaced_call, with_name
+from repolens_brain.core.class_lineage import classes, class_transition
+from repolens_brain.core.function_lineage import Candidate, Match, direct_definition, predecessor, replaced_call, with_name
 
 logger = logging.getLogger(__name__)
 ACCESSORS = ("getter", "setter", "deleter")
@@ -27,7 +28,7 @@ class Definition:
     first_line: int
     line: int
     last_line: int
-    node: ast.FunctionDef | ast.AsyncFunctionDef = field(compare=False, repr=False)
+    node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef = field(compare=False, repr=False)
     owner: str | None = None
     class_line: int | None = None
 
@@ -279,13 +280,45 @@ def _class_aliases(tree):
     return aliases
 
 
-def _predecessor(commit, parent, path, key):
+def _target_class(snapshot, commit, path, name, isolated=None):
+    if commit is None:
+        return {}
+    try:
+        blob = commit.tree / path
+    except KeyError:
+        return {}
+    node = classes(ast.parse(blob.data_stream.read())).get(name)
+    return {(name, None): _definition(node, {})} if node else {}
+
+
+def _class_link(modules, path, owner, removed, target):
+    transition, warning = class_transition(modules, path, owner)
+    if not transition:
+        return None, None, warning
+    previous_path, node, members, witness = transition
+    if target is None:
+        source = Candidate(previous_path, (node.name, None), _definition(node, {}))
+    else:
+        method = target.definition.node.name
+        previous_key = (f"{node.name}.{method}", target.key[1])
+        source = next((c for c in removed if c.path == previous_path and c.key == previous_key), None)
+        if source is None or method not in members or source.definition.syntax != target.definition.syntax:
+            return None, None, "Class changed with an unresolved member. Check the parent diff."
+        members = [name for name in members if name != method]
+    evidence = f"Class {node.name} → {owner}. Unchanged members include {', '.join(members[:4])}."
+    if witness:
+        evidence += f" Matching import change in {witness}."
+    return source, Match("inferred_class_move", evidence=evidence, imported=bool(witness)), None
+
+
+def _predecessor(commit, parent, path, key, *, is_class=False):
     """Collect both sides so a copy or split cannot silently inherit history."""
     if parent is None:
         return None, None, None
     removed, added = [], []
     callers = {}
     changes = []
+    modules = []
     target_tree = None
     budget = 4_000_000
     for diff in parent.diff(commit, no_renames=True):
@@ -315,6 +348,10 @@ def _predecessor(commit, parent, path, key):
                 return None, None, "Could not check every changed Python source for a predecessor."
             versions.append((definitions, conflicts, tree))
         (old, old_conflicts, before), (new, new_conflicts, after) = versions
+        if is_class or "." in key[0]:
+            modules.append((filename, before, after))
+        if is_class:
+            continue
         if old.keys() & new.keys() and key[1] is None:
             changes.append((filename, before, after, old, new))
         if filename == path:
@@ -329,9 +366,15 @@ def _predecessor(commit, parent, path, key):
                        for k in old.keys() - new.keys() - new_conflicts)
         added.extend(Candidate(filename, k, _definition(new[k], new_scopes))
                      for k in new.keys() - old.keys() - old_conflicts)
+    if is_class:
+        return _class_link(modules, path, key[0], removed, None)
     target = next((c for c in added if c.path == path and c.key == key), None)
     if target is None:
         return None, None, "No unique new definition at the history boundary."
+    if target.definition.owner and not any(c.key == key for c in removed):
+        link = _class_link(modules, path, target.definition.owner, removed, target)
+        if link[0] or link[2]:
+            return link
     if (target.definition.owner == "" and (callers or any(c.definition.owner for c in removed))
             and not direct_definition(target_tree, target.definition.node)):
         callers.clear()
@@ -343,9 +386,10 @@ def trace_python_function(
     repo_path, path: str, node_id: str, accessor: str | None, limit: int = 20,
     *, include_patch: bool = False, include_commit_message: bool = False,
     compare_edit: Callable[[Definition, Definition], dict | None] | None = None,
-    include_revision: bool = False, _snapshot: HistorySnapshot | None = None,
+    include_revision: bool = False, _snapshot: HistorySnapshot | None = None, is_class: bool = False,
 ):
-    """Trace a committed function on demand, independent of the repository index."""
+    """Trace a committed function or top-level class independent of the repository index."""
+    lookup = _target_class if is_class else _target_functions
     result = {"status": "complete", "accessor": accessor, "limit": limit, "has_more": False}
     changes = []
     try:
@@ -356,7 +400,7 @@ def trace_python_function(
                 result["revision"] = head.hexsha
             module = ".".join(PurePosixPath(path).with_suffix("").parts) + "."
             name = node_id.removeprefix(module)
-            definitions = _target_functions(snapshot, head, path, name)
+            definitions = lookup(snapshot, head, path, name)
             isolated = set()
             role = accessor or ("getter" if (name, "getter") in definitions else None)
             key = (name, role)
@@ -382,8 +426,8 @@ def trace_python_function(
                     # shallow boundary. Git's walk knows where to stop.
                     parent = commit.parents[0] if (not shallow or has_parent) and commit.parents else None
                     try:
-                        after = _target_functions(snapshot, commit, new_path, key[0], isolated).get(key)
-                        before = _target_functions(snapshot, parent, old_path or new_path, key[0], isolated).get(key)
+                        after = lookup(snapshot, commit, new_path, key[0], isolated).get(key)
+                        before = lookup(snapshot, parent, old_path or new_path, key[0], isolated).get(key)
                         if isolated:
                             result["isolated_revisions"] = len(isolated)
                     except (SyntaxError, UnicodeError, ValueError):
@@ -413,7 +457,7 @@ def trace_python_function(
                     }
                     entry["name"] = key[0]
                     if not shallow and (before is None or (old_path and old_path != new_path)):
-                        source, link, detail = _predecessor(commit, parent, new_path, key)
+                        source, link, detail = _predecessor(commit, parent, new_path, key, is_class=is_class)
                         if detail:
                             result.update(status="partial", detail=detail)
                             before = None
@@ -431,6 +475,7 @@ def trace_python_function(
                                 entry["lineage_evidence"] = link.evidence
                             if link.lineage.startswith("inferred_"):
                                 reason = {"inferred_move": "move with edits",
+                                          "inferred_class_move": "class migration",
                                           "inferred_method_move": "method migration",
                                           "inferred_move_rename": "move with a rename and edits",
                                           "inferred_annotation_move": "move with annotation changes",
