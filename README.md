@@ -103,6 +103,8 @@ When a function is renamed and its parameters change, a shared substantial assig
 
 For a cross-file rename with edits, `inferred_move_rename` identifies a similar module-level function with a matching signature and a changed direct call in the old file. Read `lineage_evidence` to find the caller. Verify the import and behavior manually. The inferred chain stays partial and cannot trigger rollback warnings. Overlapping bodies or an earlier class alias can also qualify coverage without extending the chain. See the [dev12 replay](benchmarks/lineage-dev12.md).
 
+When a method changes classes or becomes a module function, `inferred_method_move` means receiver access and a changed call agree. Inspect the named caller and verify the receiver type. Explicit links include a `lineage_score` with points for structure, parameters, caller and import evidence. Compare points only within the same rule. Even full points on an inferred link require manual review. See the [dev13 evidence guide and independent replay](benchmarks/lineage-dev13.md).
+
 For certain rewrites, `inferred_refactor` carries a `lineage_evidence` explanation. It can identify a wrapper replaced by a direct imported call with unchanged error handling, or a dispatcher that moved while some conditions went into a new helper. Inspect both sides of the diff. A matching structure does not prove identical behavior. See the [dev10 measurements and independent replay](benchmarks/lineage-dev10.md).
 
 When a plausible predecessor disappears in the same commit but cannot be linked, the history stops with `status: partial`. The last row may say `added`. Inspect the first-parent diff with `git diff <commit>~1 <commit> -- '*.py'`. Increasing the limit cannot resolve this uncertainty. A `complete` result describes the configured walk and can still miss rewrites with no recognizable predecessor. See the [dev9 replay and controls](benchmarks/lineage-dev9.md).
@@ -201,6 +203,8 @@ Run the [offline Python benchmarks](benchmarks/README.md) on pinned source histo
 函数改名同时改参数时，保留下来的关键赋值或返回语句可以提示历史不完整。跨文件迁移只改签名注解时，`inferred_annotation_move` 表示推断关联。注解可能影响运行时行为，仍需检查原始提交。
 
 跨文件迁移时同时改名和修改逻辑，如果签名一致、函数体相似，而且原文件中的调用方只改了被调用的名字并新增匹配的导入，可能出现 `inferred_move_rename`。可根据 `lineage_evidence` 回看调用方。推断历史仍标为 `partial`，不会触发回滚告警。
+
+方法换类或移到模块顶层时，`inferred_method_move` 表示接收对象的属性访问和调用改动相符。`lineage_score` 列出结构、参数、调用方和导入的证据分。分值仅适合同一规则内比较，不能换算成正确率。即使满分也需要核对推断关联。
 
 在 Python 仓库根目录执行 `repolens-brain check-edit 文件路径.py`，即可检查当前文件相对 Git HEAD 的变化是否可能撤销历史修复。无需建索引，也不调用模型。输出中的 `partial` 表示只查了部分历史或函数，`skipped` 表示没有可比较的函数。看到 `can_expand` 为真时，可加 `--deep` 扩大查询范围。自动钩子仍使用默认范围。
 

@@ -23,6 +23,7 @@ DEV9 = "9286fcb83909715793134151451b1fb339d22365"
 DEV10 = "713cfafe3fdec9d0a8b1d675f3a08d83977260d0"
 DEV11 = "9b47e7e8feb6b3e3a7a93011bae5105d29427613"
 DEV12 = "e9e902cdc015f6d6e8ec9e4a9805c62b24bee1c1"
+DEV13 = "f754951ac85073a85ec49619f639cc21b712bdf3"
 
 
 def fixtures(version):
@@ -46,6 +47,7 @@ def suite_options(parser):
     modes.add_argument("--dev10", dest="suite", action="store_const", const=10, help="Add 21 independent events")
     modes.add_argument("--dev11", dest="suite", action="store_const", const=11, help="51 regressions and 36 fresh cases")
     modes.add_argument("--dev12", dest="suite", action="store_const", const=12, help="87 regressions and 27 fresh cases")
+    modes.add_argument("--dev13", dest="suite", action="store_const", const=13, help="114 regressions and 36 fresh cases")
     parser.set_defaults(suite=8)
 
 
@@ -87,7 +89,7 @@ def score(case, revision, rows, coverage):
         path = event.get("previous_path", case["path"])
         name = event.get("previous_name", case["name"])
         link = event.get("lineage", "exact_move")
-        for field in ("similarity", "lineage_evidence"):
+        for field in ("similarity", "lineage_evidence", "lineage_score"):
             if field in event:
                 result[field] = event[field]
     elif earlier:
@@ -163,8 +165,9 @@ def main(suite):
         10: [("before", DEV9, 9), ("after", DEV10, 10)],
         11: [("before", DEV10, 10), ("after", DEV11, 11)],
         12: [("before", DEV11, 11), ("after", DEV12, 12)],
+        13: [("before", DEV12, 12), ("after", DEV13, 13)],
     }[suite]
-    count = {8: 18, 9: 30, 10: 51, 11: 87, 12: 114}[suite]
+    count = {8: 18, 9: 30, 10: 51, 11: 87, 12: 114, 13: 150}[suite]
     with tempfile.TemporaryDirectory(prefix="repolens-versions-") as tmp:
         for label, sha, version in versions:
             archive = Path(tmp) / f"{label}.zip"

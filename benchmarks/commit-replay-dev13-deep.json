@@ -1,0 +1,652 @@
+{
+  "version": "0.3.0rc2.dev13",
+  "per_project": 10,
+  "deep": true,
+  "status": {
+    "complete": 29,
+    "partial": 10,
+    "skipped": 1
+  },
+  "alerted": 3,
+  "reasons": {
+    "historical_fix": 3
+  },
+  "samples": {
+    "click": [
+      {
+        "commit": "a260ca6fa7675a87dc55c4c79cebad3de2d9ed6d",
+        "parent": "22b9b1ce7945518fa7838321d991f5e766bceb32",
+        "merge": true,
+        "path": "src/click/shell_completion.py",
+        "changed": [
+          "BashComplete._check_version"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "22b9b1ce7945518fa7838321d991f5e766bceb32",
+        "parent": "bb6a8727aa4aab62e5a388b15c4443fedf422622",
+        "merge": true,
+        "path": "src/click/shell_completion.py",
+        "changed": [
+          "ShellComplete.func_name"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "449d38f517845f39b0ffd4df64f90403933b0e0e",
+        "parent": "d17dbc2c0faee0017ea2c8d2260e72cb71848f2f",
+        "merge": false,
+        "path": "src/click/decorators.py",
+        "changed": [
+          "argument",
+          "confirmation_option",
+          "help_option",
+          "option",
+          "password_option",
+          "version_option"
+        ],
+        "status": "complete",
+        "checked": 6,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "b67fe5f70a8c88bf54d6c7058b1154a81d32815c",
+        "parent": "549947111c4af2191dd4b245e1de2c25d20c36d6",
+        "merge": true,
+        "path": "src/click/shell_completion.py",
+        "changed": [
+          "_is_incomplete_argument"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "549947111c4af2191dd4b245e1de2c25d20c36d6",
+        "parent": "9a536eebd958558c2cd24c17fb66fac112f1ac91",
+        "merge": true,
+        "path": "src/click/_compat.py",
+        "changed": [
+          "_make_cached_stream_func",
+          "_make_cached_stream_func.func"
+        ],
+        "status": "complete",
+        "checked": 2,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "af1e8d44d64181484a60dd63044da706bcc13439",
+        "parent": "0c8f301d2a28b67451eef872e327ef67e3993ec6",
+        "merge": true,
+        "path": "src/click/_compat.py",
+        "changed": [
+          "open_stream"
+        ],
+        "status": "partial",
+        "checked": 1,
+        "details": [
+          "get_filesystem_encoding has no unique proposed definition to compare.",
+          "open_stream \u2014 No unique new definition at the history boundary."
+        ],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "d3530d7fe6141fccb532d1ac211f1c13af6d063b",
+        "parent": "c77966e092edc9b8835e7327294b9177059fc90e",
+        "merge": true,
+        "path": "src/click/decorators.py",
+        "changed": [
+          "argument",
+          "argument.decorator",
+          "option",
+          "option.decorator"
+        ],
+        "status": "complete",
+        "checked": 4,
+        "details": [],
+        "can_expand": false,
+        "alerts": [
+          {
+            "node_id": "src.click.decorators.option.decorator",
+            "commit_id": "a17b544788256d59baae0352a90bdb9af2b8ed34",
+            "match": "historical_fix",
+            "risk": "medium",
+            "enclosing_functions": [
+              {
+                "node_id": "src.click.decorators.option",
+                "historical_line": 156
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "commit": "c77966e092edc9b8835e7327294b9177059fc90e",
+        "parent": "d34d31f6dde4350f9508f0327698f851c595d91c",
+        "merge": true,
+        "path": "src/click/core.py",
+        "changed": [
+          "Option.__init__"
+        ],
+        "status": "partial",
+        "checked": 1,
+        "details": [
+          "Option.__init__ \u2014 Possible move with edits. Verify the prior definition."
+        ],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "850bffe0b9db27f52f6f3f0a66eb6df432ce8bcd",
+        "parent": "a4f5450a2541e2f2f8cacf57f50435eb78422f99",
+        "merge": true,
+        "path": "src/click/core.py",
+        "changed": [
+          "Command.format_help_text"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "a825ebd79c124022da43694477e24534c46b4f59",
+        "parent": "6e704050f1149b00f3b3e7576e25b1e28c76ccf3",
+        "merge": true,
+        "path": "src/click/utils.py",
+        "changed": [
+          "_detect_program_name"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      }
+    ],
+    "packaging": [
+      {
+        "commit": "9c66f5c844bf3262f560c1521a0e6837079b16ff",
+        "parent": "4dc334c86d43f83371b194ca91618ed99e0e49ca",
+        "merge": false,
+        "path": "src/packaging/specifiers.py",
+        "changed": [
+          "Specifier.__init__"
+        ],
+        "status": "partial",
+        "checked": 1,
+        "details": [
+          "Specifier.__init__ \u2014 Possible predecessor without a verified caller. Check the parent diff."
+        ],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "4dc334c86d43f83371b194ca91618ed99e0e49ca",
+        "parent": "d1a9f938343de11f7322151c1f6de25cbb61718b",
+        "merge": false,
+        "path": "src/packaging/metadata.py",
+        "changed": [
+          "_get_payload"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "6c338a8425803476769151953cc5de5548e2befa",
+        "parent": "28e7da78f6f73b4856260e24051b35a4517c0149",
+        "merge": false,
+        "path": "src/packaging/utils.py",
+        "changed": [
+          "parse_sdist_filename",
+          "parse_wheel_filename"
+        ],
+        "status": "complete",
+        "checked": 2,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "eefade3de224a64117e14ddd91e5ab05289c6975",
+        "parent": "9cb29bfdc5459230278ac6991e44e29f5149255f",
+        "merge": false,
+        "path": "src/packaging/tags.py",
+        "changed": [
+          "_mac_binary_formats",
+          "mac_platforms",
+          "platform_tags"
+        ],
+        "status": "partial",
+        "checked": 3,
+        "details": [
+          "platform_tags \u2014 Possible predecessor removed in the same commit. Check the parent diff.",
+          "mac_platforms \u2014 Possible predecessor removed in the same commit. Check the parent diff.",
+          "New or renamed definitions have no matching original in this file."
+        ],
+        "can_expand": false,
+        "alerts": [
+          {
+            "node_id": "src.packaging.tags.mac_platforms",
+            "commit_id": "67c4a2820c549070bbfc4bfbf5e2a250075048da",
+            "match": "historical_fix",
+            "risk": "medium"
+          }
+        ]
+      },
+      {
+        "commit": "cf2cbe2aec28f87c6228a6fb136c27931c9af407",
+        "parent": "a716c52b5f3ca9b4a512f538b80ced8ee01b2775",
+        "merge": false,
+        "path": "src/packaging/specifiers.py",
+        "changed": [
+          "Specifier.prereleases"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "a716c52b5f3ca9b4a512f538b80ced8ee01b2775",
+        "parent": "2b06f90cbe2ffbde64ea23ca36c96c35e2aca05a",
+        "merge": false,
+        "path": "src/packaging/metadata.py",
+        "changed": [
+          "_Validator._process_dynamic"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "2b06f90cbe2ffbde64ea23ca36c96c35e2aca05a",
+        "parent": "680c31aa25d24f71f897717f84e3dac434a8c063",
+        "merge": false,
+        "path": "src/packaging/specifiers.py",
+        "changed": [
+          "SpecifierSet.__init__"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "680c31aa25d24f71f897717f84e3dac434a8c063",
+        "parent": "c385b58c4d0e4d66f5c8273ebb155801c92aadf3",
+        "merge": false,
+        "path": "src/packaging/utils.py",
+        "changed": [
+          "canonicalize_version"
+        ],
+        "status": "partial",
+        "checked": 1,
+        "details": [
+          "New or renamed definitions have no matching original in this file."
+        ],
+        "can_expand": false,
+        "alerts": [
+          {
+            "node_id": "src.packaging.utils.canonicalize_version",
+            "commit_id": "e99b37eae68da4016d8d015452a3c031e5d75e5d",
+            "match": "historical_fix",
+            "risk": "medium"
+          }
+        ]
+      },
+      {
+        "commit": "c385b58c4d0e4d66f5c8273ebb155801c92aadf3",
+        "parent": "ead9d34f9b6a5e504a4563d9246f76d37a112e85",
+        "merge": false,
+        "path": "src/packaging/markers.py",
+        "changed": [
+          "Marker.evaluate"
+        ],
+        "status": "partial",
+        "checked": 1,
+        "details": [
+          "New or renamed definitions have no matching original in this file."
+        ],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "2c885fe91a54559e2382902dce28428ad2887be5",
+        "parent": "6c5698aa127594f18bf795659db3e0c1a79fe013",
+        "merge": false,
+        "path": "src/packaging/markers.py",
+        "changed": [
+          "format_full_version"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      }
+    ],
+    "humanize": [
+      {
+        "commit": "19b43d3b8d80959d75097d8e145690be811465bd",
+        "parent": "4e1c96bfb3abf0550bec12b98758bcfe2e51a79c",
+        "merge": true,
+        "path": "src/humanize/i18n.py",
+        "changed": [
+          "_get_default_locale_path",
+          "activate"
+        ],
+        "status": "complete",
+        "checked": 2,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "56b4fa812b0961cddc528764b5e2508cfe68e6f1",
+        "parent": "922c5479ac42850e699b47e9e7de5f44a2a6e3bb",
+        "merge": true,
+        "path": "src/humanize/filesize.py",
+        "changed": [
+          "naturalsize"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "f8446221a31fa35a94a3e9bc0069ebe226508a41",
+        "parent": "c5dcf109d1bf358cf29ecda15f7f640e52ecf704",
+        "merge": true,
+        "path": "src/humanize/filesize.py",
+        "changed": [
+          "naturalsize"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "94fc781da2bb030ba359a12dd147171613c95b67",
+        "parent": "74dcc60756cdb32dc2694ff1dd1b0694a6451d70",
+        "merge": true,
+        "path": "src/humanize/number.py",
+        "changed": [
+          "fractional"
+        ],
+        "status": "partial",
+        "checked": 1,
+        "details": [
+          "fractional \u2014 Possible rename with a docstring change. Verify the prior definition."
+        ],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "2a141c7f5b51e09c8c4d6e00903101932aef4d11",
+        "parent": "b47d5eefcbdd70d10b9a2d377ef6bf6b6405438c",
+        "merge": true,
+        "path": "src/humanize/number.py",
+        "changed": [
+          "scientific"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "218a86ecf1e87802ec6ce31299c5933f0870c7d6",
+        "parent": "1399e049734bd7c779b38fa64dd02742b6aadb06",
+        "merge": true,
+        "path": "src/humanize/time.py",
+        "changed": [
+          "naturaldelta"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "1399e049734bd7c779b38fa64dd02742b6aadb06",
+        "parent": "584d47014702cdacc675792e19bc13da6d68c0cb",
+        "merge": true,
+        "path": "src/humanize/time.py",
+        "changed": [
+          "naturaldelta"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "b1e5d43c6fd44dbaf0ad86339f63bfa04982d707",
+        "parent": "c8a8d330d3465b45d5e67434f43b38aa78beba8d",
+        "merge": true,
+        "path": "src/humanize/time.py",
+        "changed": [
+          "naturaldelta"
+        ],
+        "status": "skipped",
+        "checked": 0,
+        "details": [
+          "No comparable Python function logic changed."
+        ],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "43d6dc611e5fa1176da04c2553ffbeea4d560ad0",
+        "parent": "5cb0323fa93ea9b70da385f521da8df70861963a",
+        "merge": true,
+        "path": "src/humanize/number.py",
+        "changed": [
+          "metric"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "c62340c23a94068081588db560256cb96708e10c",
+        "parent": "e7c75efa91dbdec0db33361549c8a9e544e2e2ba",
+        "merge": true,
+        "path": "src/humanize/time.py",
+        "changed": [
+          "precisedelta"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      }
+    ],
+    "more-itertools": [
+      {
+        "commit": "35f8e41dc6cad3310d8fbe9a618c121a2b8d379c",
+        "parent": "4f4217c164eb99df5c09a3882b8c7222d7c74d6c",
+        "merge": true,
+        "path": "more_itertools/recipes.py",
+        "changed": [
+          "all_equal"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "4f4217c164eb99df5c09a3882b8c7222d7c74d6c",
+        "parent": "390a3db74c62c206fdb2edcf49373fea25d50adc",
+        "merge": false,
+        "path": "more_itertools/more.py",
+        "changed": [
+          "circular_shifts"
+        ],
+        "status": "partial",
+        "checked": 1,
+        "details": [
+          "circular_shifts \u2014 Possible rename with a docstring change. Verify the prior definition."
+        ],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "390a3db74c62c206fdb2edcf49373fea25d50adc",
+        "parent": "935db916c76a66ba1190d1cf20d5ade341f62d14",
+        "merge": true,
+        "path": "more_itertools/recipes.py",
+        "changed": [
+          "all_equal"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "8256ce36ea313bc063347f6021e3f4cc2ae2f47a",
+        "parent": "2ff5c5a2df0ba40f4ec44cd91b9ffeef8ae67014",
+        "merge": true,
+        "path": "more_itertools/more.py",
+        "changed": [
+          "ilen"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "isolated_revisions": {
+          "more_itertools.more.ilen": 4
+        },
+        "alerts": []
+      },
+      {
+        "commit": "2ff5c5a2df0ba40f4ec44cd91b9ffeef8ae67014",
+        "parent": "1ae91eb4ff6ee9c326bc1ceb52e2d6edbdb0c3a8",
+        "merge": true,
+        "path": "more_itertools/more.py",
+        "changed": [
+          "sort_together"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "1ae91eb4ff6ee9c326bc1ceb52e2d6edbdb0c3a8",
+        "parent": "b87f67bbbfa488cf56bd86e7b64eb3e8118c34bc",
+        "merge": true,
+        "path": "more_itertools/recipes.py",
+        "changed": [
+          "triplewise"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "779bad66bde1c761db4d02e686141003d636615e",
+        "parent": "f52363c1cf5bcc49192e0bbf5cd3a284174bd931",
+        "merge": true,
+        "path": "more_itertools/more.py",
+        "changed": [
+          "set_partitions"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "fc5773f42805fa315e7f7500623f8765a847ccb8",
+        "parent": "612a009deeaebb36e34cfe5ace1b7f67c4f3af41",
+        "merge": false,
+        "path": "more_itertools/recipes.py",
+        "changed": [
+          "sliding_window"
+        ],
+        "status": "complete",
+        "checked": 1,
+        "details": [],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "612a009deeaebb36e34cfe5ace1b7f67c4f3af41",
+        "parent": "8927b5ccc52a16dfaca74af899acad43fd1679de",
+        "merge": false,
+        "path": "more_itertools/more.py",
+        "changed": [
+          "circular_shifts"
+        ],
+        "status": "partial",
+        "checked": 1,
+        "details": [
+          "circular_shifts \u2014 Possible rename with a docstring change. Verify the prior definition."
+        ],
+        "can_expand": false,
+        "alerts": []
+      },
+      {
+        "commit": "8927b5ccc52a16dfaca74af899acad43fd1679de",
+        "parent": "afd2e3b42c437049a286b2b915d9724253840507",
+        "merge": true,
+        "path": "more_itertools/recipes.py",
+        "changed": [
+          "sliding_window"
+        ],
+        "status": "partial",
+        "checked": 1,
+        "details": [
+          "New or renamed definitions have no matching original in this file."
+        ],
+        "can_expand": false,
+        "alerts": []
+      }
+    ]
+  }
+}

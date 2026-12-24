@@ -37,7 +37,8 @@ async def compare(client, directory, env, case, sha, expected):
     result = score(case, sha, rows, history)
     if expected["outcome"] in ("control", "miss") and result["status"] != expected["status"]:
         raise ValueError(f"{node}: unexpected boundary status")
-    for field in ("outcome", "link", "earlier_commit", "observed_name", "observed_path", "similarity", "lineage_evidence"):
+    for field in ("outcome", "link", "earlier_commit", "observed_name", "observed_path",
+                  "similarity", "lineage_evidence", "lineage_score"):
         if result.get(field) != expected.get(field):
             raise ValueError(f"{node}: unexpected {field} in {result}")
     inferred = False
