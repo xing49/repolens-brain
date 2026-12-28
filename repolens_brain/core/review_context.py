@@ -47,7 +47,7 @@ def _candidate(change: dict) -> dict:
         "patch": patch[:MAX_PATCH],
         "patch_truncated": change["patch_truncated"] or len(patch) > MAX_PATCH,
     }
-    for key in ("name", "previous_path", "previous_name", "previous_line", "lineage", "inferred",
+    for key in ("name", "previous_path", "previous_name", "previous_line", "previous_commit", "lineage", "inferred",
                 "similarity", "lineage_evidence", "lineage_score"):
         if key in change:
             row[key] = change[key]

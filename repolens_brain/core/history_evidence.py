@@ -472,6 +472,12 @@ def trace_python_function(
                                 entry["similarity"] = link.similarity
                             if link.evidence:
                                 entry["lineage_evidence"] = link.evidence
+                            if link.lineage == "inferred_receiver_change":
+                                # The parent contains the old definition even when older syntax blocks the walk.
+                                entry["previous_commit"] = parent.hexsha
+                                entry["lineage_evidence"] += (
+                                    f" Parent {parent.hexsha[:12]} at {source.path}:{source.definition.line}."
+                                )
                             if link.lineage.startswith("inferred_"):
                                 reason = {"inferred_move": "move with edits",
                                           "inferred_class_move": "class migration",

@@ -9,6 +9,7 @@ from io import StringIO
 import tokenize
 from typing import TYPE_CHECKING
 
+from repolens_brain.core.conversion_edits import assignment as prior_assignment
 from repolens_brain.core.conversion_edits import shape as edited_shape, witness as edited_caller
 from repolens_brain.core.method_lineage import method_caller, method_shape
 from repolens_brain.core.receiver_conversion import conversion, witness as conversion_caller
@@ -405,6 +406,9 @@ def _possible_conversion(old, new):
     if free.decorator_list or (member.decorator_list and not static):
         return False
     if member.name == free.name:
+        if a.owner and not static and not any(isinstance(n, ast.Name) and n.id == "self"
+                                               for n in _local_nodes(member)):
+            return False
         return _overlap(old, new, 0.70) is not None
     # A renamed static helper may also have dropped leading underscores on its argument.
     if not static or len(member.args.args) != 1 or len(free.args.args) != 1:
@@ -496,8 +500,12 @@ def predecessor(removed, added, target, callers=None, changes=(), modules=()):
         sources.append((old, Match("inferred_receiver_change", caller=location, imported=imported,
                                    evidence=f"{reason} Matching call in {location}.")))
     if not sources:
-        candidates = [(old, kind) for old in removed if _possible_conversion(old, target)
-                      and (kind := edited_shape(old, target))]
+        candidates = []
+        for old in removed:
+            if prior_assignment(old, target, modules):
+                candidates.append((old, "installed"))
+            elif _possible_conversion(old, target) and (kind := edited_shape(old, target)):
+                candidates.append((old, kind))
         if len(candidates) > 1:
             return None, None, "Multiple possible predecessors."
         if candidates:
@@ -505,11 +513,13 @@ def predecessor(removed, added, target, callers=None, changes=(), modules=()):
             proof = edited_caller(kind, old, target, removed, added, modules, changes, _references)
             if not proof:
                 return None, None, "Possible receiver conversion. Verify calls in the parent diff."
-            if any(other is not target and edited_shape(old, other) for other in added):
+            if any(other is not target and (edited_shape(old, other) or prior_assignment(old, other, modules))
+                   for other in added):
                 return None, None, "Multiple possible destinations."
             location, reason = proof
+            evidence = reason + (f" Binding in {location}." if kind == "installed" else f" Matching call in {location}.")
             sources.append((old, Match("inferred_receiver_change", caller=location, imported=old.path != target.path,
-                                       evidence=f"{reason} Matching call in {location}.")))
+                                       evidence=evidence)))
     if not sources and callers:
         for old in removed:
             caller = callers.get((old.path, old.key))

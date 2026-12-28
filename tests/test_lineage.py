@@ -36,6 +36,52 @@ def fn(name, value=1):
     return f"def {name}(x):\n    return max(x, {value})\n\n"
 
 
+@pytest.mark.parametrize("variant", ["match", "wrong_owner", "different_marker", "other_source", "missing_assignment",
+                                     "retained", "rebound", "different_field", "missing_marker"])
+def test_installed_function_becomes_declared_method(project, variant):
+    root, commit = project
+    (root / "pkg").mkdir()
+    old = """from pkg import nodes
+_unset = object()
+def _ready(self):
+    return self.value is not None and self.value is not _unset
+nodes.Job.ready = _ready
+"""
+    new = """from pkg.constants import MISSING
+class Job:
+    def ready(self) -> bool:
+        return self.value is not None and self.value is not MISSING
+"""
+    sentinel = "MISSING = object()\n"
+    if variant == "wrong_owner":
+        old = old.replace("nodes.Job", "nodes.Other")
+    if variant == "different_marker":
+        sentinel = "MISSING = None\n"
+    if variant == "other_source":
+        old = old.replace("from pkg", "from elsewhere")
+    if variant == "missing_assignment":
+        old = old.split("nodes.Job.ready")[0]
+    if variant == "rebound":
+        new += "MISSING = object()\n"
+    if variant == "different_field":
+        new = new.replace("self.value", "self.data")
+    if variant == "missing_marker":
+        sentinel = ""
+    origin = commit({"old.py": old})
+    commit({"old.py": old if variant == "retained" else "from pkg import nodes\nfrom pkg.constants import MISSING\n",
+            "pkg/nodes.py": new, "pkg/constants.py": sentinel})
+    rows, status = trace_python_function(root, "pkg/nodes.py", "pkg.nodes.Job.ready", None)
+    if variant != "match":
+        assert len(rows) == 1 and not status.get("inferred")
+        if variant == "other_source":
+            assert status["status"] == "partial"
+        return
+    assert status["status"] == "partial" and rows[1]["commit_id"] == origin
+    assert "nodes.Job.ready" in rows[0]["lineage_evidence"]
+    assert rows[0]["previous_commit"] == origin
+    assert origin[:12] in rows[0]["lineage_evidence"]
+
+
 @pytest.mark.parametrize("variant", ["match", "wrong_class", "other_caller", "argument", "rebind", "other_module"])
 def test_registered_caller_and_receiver_move(project, variant):
     root, commit = project

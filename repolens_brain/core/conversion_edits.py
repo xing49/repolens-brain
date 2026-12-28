@@ -300,6 +300,84 @@ def _precomputed(old, new, removed, after, changes, references):
     return None
 
 
+def assignment(old, new, modules):
+    """Match a former module-level method installation, even if the method was renamed."""
+    if (old.definition.owner != "" or not new.definition.owner or old.key[1] or new.key[1]
+            or max(len(old.definition.syntax), len(new.definition.syntax)) > 60_000):
+        return None
+    fn, method = old.definition.node, new.definition.node
+    if fn.name == method.name or fn.name.lstrip("_") != method.name.lstrip("_"):
+        return None
+    before = next((a for path, a, _ in modules if path == old.path), None)
+    if before is None:
+        return None
+    for stmt in before.body:
+        if not (isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 and _name(stmt.value, fn.name)):
+            continue
+        target = stmt.targets[0]
+        if (isinstance(target, ast.Attribute) and target.attr == method.name
+                and isinstance(target.value, ast.Attribute) and target.value.attr == new.definition.owner
+                and isinstance(target.value.value, ast.Name)):
+            return target
+    return None
+
+
+def _sentinel(tree, name, references):
+    for stmt in tree.body:
+        if (isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 and isinstance(stmt.targets[0], ast.Name)
+                and stmt.targets[0].id == name and _same(stmt.value, ast.parse("object()", mode="eval").body)):
+            return references(tree, name, stmt.targets[0]) is not None and references(tree, "object") is not None
+    return False
+
+
+def _installed(old, new, modules, before, after, references):
+    target = assignment(old, new, modules)
+    prior, current = old.definition.node, new.definition.node
+    if (not target or _args(prior, receiver=True) is None or _args(prior) != _args(current)
+            or not _single_arg(prior) or not isinstance(current.returns, ast.Name)
+            or current.returns.id != "bool" or references(after, "bool") is None or prior.returns
+            or len(_body(prior)) != 1 or len(_body(current)) != 1):
+        return None
+    namespace = target.value.value.id
+    prefix = new.path[:-3].replace("/", ".").removeprefix("src.")
+    bindings = [alias for stmt in before.body if isinstance(stmt, ast.ImportFrom) and not stmt.level
+                for alias in stmt.names if alias.name == namespace and not alias.asname
+                and (prefix + ".").startswith(f"{stmt.module}.{namespace}.")]
+    if len(bindings) != 1 or references(before, namespace, bindings[0]) is None:
+        return None
+    remaining = next(b for path, _, b in modules if path == old.path)
+    if not remaining or any(_same(n, target) for n in ast.walk(remaining)):
+        return None
+    # Only a sentinel used in an identity check may change. Verify its creation on both sides.
+    def marker(fn):
+        names = [n.comparators[0] for n in ast.walk(_block(fn))
+                 if isinstance(n, ast.Compare) and len(n.ops) == 1 and isinstance(n.ops[0], ast.IsNot)
+                 and isinstance(n.comparators[0], ast.Name) and isinstance(n.left, ast.Attribute)
+                 and _name(n.left.value, "self")]
+        return names[0] if len(names) == 1 else None
+
+    left, right = marker(prior), marker(current)
+    if (not left or not right or not _sentinel(before, left.id, references)
+            or _sentinel(remaining, left.id, references)):
+        return None
+    body = deepcopy(_block(prior))
+    for node in ast.walk(body):
+        if _name(node, left.id):
+            node.id = right.id
+    if not _same(body, _block(current)):
+        return None
+    for path, parent, tree in modules:
+        if tree is None or (parent and _sentinel(parent, right.id, references)):
+            continue
+        imported = _imported(after, new.path, path, right.id)
+        binding = _imported(remaining, old.path, path, right.id)
+        if (imported and binding and references(after, right.id, imported) and _sentinel(tree, right.id, references)
+                and references(remaining, right.id, binding) is not None):
+            return (f"{old.path} ({ast.unparse(target)} = {prior.name})",
+                    f"Former class assignment became a method. Identity marker now from {path}.")
+    return None
+
+
 def witness(kind, old, new, removed, added, modules, changes, references):
     before = next((a for path, a, _ in modules if path == old.path), None)
     after = next((b for path, _, b in modules if path == new.path), None)
@@ -310,6 +388,8 @@ def witness(kind, old, new, removed, added, modules, changes, references):
         return None
     if kind == "guarded":
         return _guarded(old, new, changes, after, references)
+    if kind == "installed":
+        return _installed(old, new, modules, before, after, references)
     if kind == "precomputed":
         return _precomputed(old, new, removed, after, changes, references)
     if kind == "registered":
