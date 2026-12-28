@@ -116,7 +116,7 @@ def _definitions(tree: ast.Module, name: str | None = None, *, strict: bool = Fa
 
 def _without_legacy_sibling(source: bytes, name: str, error: SyntaxError) -> ast.Module:
     """Exclude one unrelated top-level function containing a Python 2 tuple lambda."""
-    if error.msg != "Lambda expression parameters cannot be parenthesized" or not error.lineno:
+    if not error.lineno or b"lambda" not in source:
         raise error
     # Tree-sitter locates the scope only. Python must parse all remaining code,
     # including the original target, without relaxing any grammar rules.
@@ -138,6 +138,22 @@ def _without_legacy_sibling(source: bytes, name: str, error: SyntaxError) -> ast
         identifier = sibling.child_by_field_name("name")
         if identifier is None or normalize("NFKC", identifier.text.decode()) == name.split(".", 1)[0]:
             raise error
+        # Python 3.10 can report a generic syntax error. Locate the tuple pattern
+        # and require the entire module to parse after replacing only that pattern.
+        pending = [sibling]
+        patterns = []
+        while pending:
+            node = pending.pop()
+            if not node.start_point[0] <= row <= node.end_point[0]:
+                continue
+            if node.type == "lambda_parameters":
+                patterns.extend(part for part in node.named_children if part.type == "tuple_pattern"
+                                and part.start_point[0] <= row <= part.end_point[0])
+            pending.extend(node.named_children)
+        if len(patterns) != 1:
+            raise error
+        pattern, = patterns
+        ast.parse(source[:pattern.start_byte] + b"_tuple_argument" + source[pattern.end_byte:])
         segment = source[sibling.start_byte:sibling.end_byte]
         masked = source[:sibling.start_byte] + b"\n" * segment.count(b"\n") + source[sibling.end_byte:]
         return ast.parse(masked)

@@ -43,6 +43,22 @@ def engine_for(repo_path: Path, node_id: str, filename: str) -> QueryEngine:
     return engine
 
 
+def test_tuple_lambda_isolation_uses_structure_when_parser_reports_generic_error():
+    from repolens_brain.core.history_evidence import _without_legacy_sibling
+
+    source = b"def other():\n    return lambda (left, right): left\n\ndef count(): return 4\n"
+    generic = SyntaxError("invalid syntax", ("mod.py", 2, 19, source.splitlines()[1].decode()))
+    tree = _without_legacy_sibling(source, "count", generic)
+    assert [(n.name, n.lineno) for n in tree.body] == [("count", 4)]
+    # Ordinary lambdas, a second syntax error, and errors in the target must still fail.
+    for changed in (source.replace(b"(left, right)", b"left"), source.replace(b": left", b": left +"),
+                    source.replace(b"return 4", b"return +")):
+        with pytest.raises(SyntaxError):
+            _without_legacy_sibling(changed, "count", generic)
+    with pytest.raises(SyntaxError):
+        _without_legacy_sibling(source, "other", generic)
+
+
 def test_legacy_lambda_outside_function_preserves_original_lines(history_repo):
     root, commit = history_repo
     legacy = "def other():\n    return lambda (a, b): a\n\n"
