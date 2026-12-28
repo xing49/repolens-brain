@@ -295,19 +295,25 @@ def _class_link(modules, path, owner, removed, target):
     transition, warning = class_transition(modules, path, owner)
     if not transition:
         return None, None, warning
-    previous_path, node, members, witness = transition
+    previous_path, node, members, witness, normalized, binding = transition
     if target is None:
         source = Candidate(previous_path, (node.name, None), _definition(node, {}))
     else:
         method = target.definition.node.name
         previous_key = (f"{node.name}.{method}", target.key[1])
         source = next((c for c in removed if c.path == previous_path and c.key == previous_key), None)
-        if source is None or method not in members or source.definition.syntax != target.definition.syntax:
+        if (source is None or method not in members
+                or (method not in normalized and source.definition.syntax != target.definition.syntax)):
             return None, None, "Class changed with an unresolved member. Check the parent diff."
         members = [name for name in members if name != method]
     evidence = f"Class {node.name} → {owner}. Unchanged members include {', '.join(members[:4])}."
     if witness:
         evidence += f" Matching import change in {witness}."
+    if normalized:
+        evidence = (f"Class {node.name} → {owner}. Matching members include {', '.join(members[:4])}. "
+                    "Checked explicit class references in super or constructor calls.")
+    if binding:
+        evidence += f" The old name now binds to the new {binding}."
     return source, Match("inferred_class_move", evidence=evidence, imported=bool(witness)), None
 
 

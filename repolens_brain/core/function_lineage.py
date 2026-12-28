@@ -432,17 +432,64 @@ def _possible_conversion(old, new):
     return SequenceMatcher(None, normalized(x), normalized(y), autojunk=False).ratio() >= 0.75
 
 
-def _unresolved(old: Candidate, new: Candidate) -> bool:
+def _has_receiver_call(method, receiver, changes, side):
+    """Check that the hook was used from its own class on this side of the diff."""
+    for path, _, _, prior, current in changes:
+        if path != method.path:
+            continue
+        for (name, _), fn in (prior if side == "before" else current).items():
+            if name.rpartition(".")[0] != method.definition.owner or fn is method.definition.node:
+                continue
+            if any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                   and n.func.attr == method.definition.node.name and isinstance(n.func.value, ast.Name)
+                   and n.func.value.id == receiver for n in _local_nodes(fn)):
+                return True
+    return False
+
+
+def _possible_method_rewrite(old, new, changes):
+    """Flag an edited scope or descriptor boundary without linking the definitions."""
+    a, b = old.definition, new.definition
+    if not a.owner or not b.owner or max(len(a.syntax), len(b.syntax)) > 60_000:
+        return False
+    left, right = a.node, b.node
+    same_class = old.path == new.path and a.owner == b.owner
+    if same_class:
+        # A concrete class hook can become a required abstract method.
+        if (len(left.decorator_list) == len(right.decorator_list) == 1
+                and isinstance(left.decorator_list[0], ast.Name) and left.decorator_list[0].id == "classmethod"
+                and isinstance(right.decorator_list[0], (ast.Name, ast.Attribute))
+                and ast.unparse(right.decorator_list[0]).split(".")[-1] == "abstractmethod"
+                and left.args.args and left.args.args[0].arg == "cls"
+                and right.args.args and right.args.args[0].arg == "self"
+                and len(right.body) == len(left.body) == 1 and isinstance(left.body[0], ast.Raise)
+                and ast.dump(left.body[0]) == ast.dump(right.body[0])
+                and _has_receiver_call(old, "cls", changes, "before")
+                and _has_receiver_call(new, "self", changes, "after")):
+            return True
+        return (any(isinstance(d, ast.Name) and d.id == "property" for d in right.decorator_list)
+                and not left.decorator_list and not old.boundary_clues.isdisjoint(new.boundary_clues)
+                and len(old.local_anchors & new.local_anchors) >= 2)
+    # Common returns and the same signature across unrelated classes are insufficient.
+    return (len(old.local_anchors & new.local_anchors) >= 2
+            and _overlap(old, new, 0.78) is not None)
+
+
+def _unresolved(old: Candidate, new: Candidate, changes=()) -> bool:
     """Weak evidence can qualify coverage, but must never extend the chain."""
     if old.key == new.key:
         return True
     if old.key[1] != new.key[1]:
-        return False
+        return (old.key[1] is None and new.key[1] == "getter"
+                and type(old.definition.node) is type(new.definition.node)
+                and _possible_method_rewrite(old, new, changes))
     same_scope = old.key[0].rpartition(".")[0] == new.key[0].rpartition(".")[0]
     same_file = old.path == new.path
     left, right = old.definition.node, new.definition.node
     if type(left) is not type(right):
         return False
+    if _possible_method_rewrite(old, new, changes):
+        return True
     if not same_scope and _possible_conversion(old, new):
         return True
     if not same_scope and (same_file or left.name != right.name):
@@ -546,7 +593,7 @@ def predecessor(removed, added, target, callers=None, changes=(), modules=()):
                         and len(old.local_anchors & target.local_anchors) >= 2
                         and conversion_caller(shape, old, modules, changes, removed, added, _references)):
                     return None, None, "Possible function-to-method rewrite. Check the parent diff."
-        if any(_unresolved(old, target) for old in removed):
+        if any(_unresolved(old, target, changes) for old in removed):
             return None, None, "Possible predecessor removed in the same commit. Check the parent diff."
         return None, None, None
     if len(sources) != 1:

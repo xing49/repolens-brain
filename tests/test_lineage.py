@@ -36,6 +36,74 @@ def fn(name, value=1):
     return f"def {name}(x):\n    return max(x, {value})\n\n"
 
 
+@pytest.mark.parametrize("variant", ["provider", "static", "sibling", "protocol", "bare_stub", "unrelated", "ambiguous"])
+def test_edited_method_boundary(project, variant):
+    root, commit = project
+    before = ("class Source:\n    def work(self):\n        total = sum(self.items)\n"
+              "        result = compute(total, self.limit)\n        return max(result, 0)\n")
+    after = before.replace("Source", "Sink").replace("work", "_work").replace("self.limit", "self.source.limit")
+    if variant == "static":
+        before = before.replace("def work(self)", "@staticmethod\n    def work(items)").replace("self.items", "items")
+        before = before.replace("self.limit", "items.limit")
+        before, after = (s.replace("return max(result, 0)", "fallback = config.lookup('fallback')\n        return max(result, fallback)")
+                         for s in (before, after))
+        after = after.replace("def _work", "@property\n    def value")
+    if variant == "sibling":
+        after = before.replace("def work", "@property\n    def values").replace("max(result, 0)", "min(result, 10)")
+    if variant == "unrelated":
+        after = "class Sink:\n    def _work(self):\n        return max(self.errors, 0)\n"
+    if variant in {"protocol", "bare_stub"}:
+        before = "class Source:\n    @classmethod\n    def work(cls, entry): raise NotImplementedError\n"
+        after = "class Source:\n    @abstractmethod\n    def choose(self): raise NotImplementedError\n"
+        if variant == "protocol":
+            before += "    @classmethod\n    def build(cls, entry): return cls.work(entry)\n"
+            after += "    def build(self): return self.choose()\n"
+    if variant == "ambiguous":
+        before += before.replace("Source", "Other")
+    commit({"module.py": before})
+    commit({"module.py": after})
+    method = {"static": "Sink.value", "sibling": "Source.values", "protocol": "Source.choose"}.get(variant, "Sink._work")
+    if variant == "bare_stub":
+        method = "Source.choose"
+    rows, status = trace(root, method, role="getter" if variant in {"static", "sibling"} else None)
+    assert status["status"] == ("complete" if variant in {"unrelated", "bare_stub"} else "partial")
+    assert len(rows) == 1 and not status.get("inferred")
+
+
+@pytest.mark.parametrize("variant", ["alias", "instance", "private", "shadow", "stale", "other_base", "ambiguous", "rebound"])
+def test_owner_references_and_binding_at_class_transition(project, variant):
+    root, commit = project
+    src = ("class Old(Base):\n    def run(self, x):\n        return super(Old, self).run(x)\n"
+           "    def next(self):\n        return self.stream.read()\n")
+    dst = src.replace("Old", "New")
+    if variant == "instance":
+        dst += "Old: Final = New()\n"
+    elif variant == "private":
+        src = src.replace("return self.stream.read()", "return super(Old, self).read()")
+        src += "    def close(self): return super(Old, self).close()\n"
+        dst = src.replace("Old", "_Old")
+    else:
+        dst += "Old = New\n"
+    if variant == "shadow":
+        src, dst = (f.replace("self, x", "self, x, Old") for f in (src, dst))
+    if variant == "stale":
+        dst = dst.replace("super(New", "super(Old")
+    if variant == "other_base":
+        dst = dst.replace("(Base)", "(Other)")
+    if variant == "ambiguous":
+        dst += src.replace("Old", "Clone")
+    if variant == "rebound":
+        dst += "New = Other\n"
+    origin = commit({"module.py": src})
+    commit({"module.py": dst})
+    rows, status = trace(root, "_Old.run" if variant == "private" else "New.run")
+    if variant not in {"alias", "instance", "private"}:
+        assert len(rows) == 1 and not status.get("inferred")
+        return
+    assert status["status"] == "partial" and rows[1]["commit_id"] == origin
+    assert rows[0]["previous_name"] == "Old.run" and rows[0]["lineage"] == "inferred_class_move"
+
+
 @pytest.mark.parametrize("variant", ["match", "wrong_owner", "different_marker", "other_source", "missing_assignment",
                                      "retained", "rebound", "different_field", "missing_marker"])
 def test_installed_function_becomes_declared_method(project, variant):
