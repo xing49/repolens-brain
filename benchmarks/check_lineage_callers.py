@@ -108,7 +108,7 @@ def main():
         checkout(project, CACHE)
     output = ROOT / "outputs/benchmark/lineage-callers.json"
     if methods:
-        output = output.with_name("lineage-callers-dev13.json")
+        output = output.with_name(f"lineage-callers-{__version__.rsplit('.', 1)[-1]}.json")
     output.write_text(json.dumps(dict(version=__version__, cases=results), indent=2) + "\n",
                       encoding="utf-8", newline="\n")
     print(f"Verified {len(results)} caller checks in {output}")

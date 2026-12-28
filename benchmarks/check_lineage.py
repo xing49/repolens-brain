@@ -24,6 +24,7 @@ DEV10 = "713cfafe3fdec9d0a8b1d675f3a08d83977260d0"
 DEV11 = "9b47e7e8feb6b3e3a7a93011bae5105d29427613"
 DEV12 = "e9e902cdc015f6d6e8ec9e4a9805c62b24bee1c1"
 DEV13 = "f754951ac85073a85ec49619f639cc21b712bdf3"
+DEV14 = "41259271d1a5485f5979184d76800d84eb295d6a"
 
 
 def fixtures(version):
@@ -48,6 +49,7 @@ def suite_options(parser):
     modes.add_argument("--dev11", dest="suite", action="store_const", const=11, help="51 regressions and 36 fresh cases")
     modes.add_argument("--dev12", dest="suite", action="store_const", const=12, help="87 regressions and 27 fresh cases")
     modes.add_argument("--dev13", dest="suite", action="store_const", const=13, help="114 regressions and 36 fresh cases")
+    modes.add_argument("--dev14", dest="suite", action="store_const", const=14, help="150 regressions and 27 fixed cases")
     parser.set_defaults(suite=8)
 
 
@@ -61,14 +63,17 @@ def _declarations(body):
             yield child
 
 
-def definition(commit, path, name):
+def definition(commit, path, name, *, is_class=False):
     node = ast.parse((commit.tree / path).data_stream.read())
     for part in name.split("."):
         matches = [child for child in _declarations(node.body) if child.name == part]
         if not matches:
             raise KeyError(f"Missing {name} in {path}")
         node, = matches
-    if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+    if is_class:
+        if not isinstance(node, ast.ClassDef):
+            raise ValueError(f"Expected class {name}")
+    elif not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
         raise ValueError(f"Not a function: {name}")
     return node
 
@@ -104,13 +109,20 @@ def score(case, revision, rows, coverage):
                 observed_path=path, observed_name=name)
 
 
-def worker(source, suite):
-    sys.path.insert(0, source)
-    from repolens_brain import __version__
+def class_cases(items):
+    """Query enclosing classes separately from method scores."""
+    for item in items:
+        if item.get("group") == "class_rename" or (item["repo"], item["revision"]) in {
+            ("virtualenv", "0b8b304"), ("poetry", "be8e09ce")
+        }:
+            yield dict(item, name=item["name"].split(".")[0], old_name=item["old_name"].split(".")[0],
+                       is_class=True)
+
+
+def collect(projects, cases, suite):
     from repolens_brain.core.history_evidence import trace_python_function
 
     results = []
-    projects, cases = fixtures(suite)
     for name, project in projects.items():
         if not (CACHE / name).is_dir():
             raise FileNotFoundError(f"Prepare {name} before replay")
@@ -126,7 +138,8 @@ def worker(source, suite):
                     repo.git.update_ref("--no-deref", "HEAD", commit.hexsha)
                     if repo.head.commit.hexsha != commit.hexsha:
                         raise ValueError("Fixture revision mismatch")
-                    node = definition(commit, case["path"], case["name"])
+                    is_class = case.get("is_class", False)
+                    node = definition(commit, case["path"], case["name"], is_class=is_class)
                     if suite >= 9 and case["kind"] == "new":
                         try:
                             definition(commit.parents[0], case["path"], case["name"])
@@ -135,17 +148,78 @@ def worker(source, suite):
                         else:
                             raise ValueError(f"Control already existed: {case['name']}")
                     if "old_name" in case:
-                        definition(commit.parents[0], case["old_path"], case["old_name"])
+                        definition(commit.parents[0], case["old_path"], case["old_name"], is_class=is_class)
                     role = "getter" if any(isinstance(d, ast.Name) and d.id == "property"
                                            for d in node.decorator_list) else None
                     symbol = case["path"][:-3].replace("/", ".") + "." + case["name"]
-                    rows, history = trace_python_function(tmp, case["path"], symbol, role, limit=20)
+                    if is_class:
+                        rows, history = trace_python_function(tmp, case["path"], symbol, None, limit=5, is_class=True)
+                    else:
+                        rows, history = trace_python_function(tmp, case["path"], symbol, role, limit=20)
                     result = score(case, commit.hexsha, rows, history)
                     if result.get("earlier_commit"):
                         repo.git.merge_base("--is-ancestor", result["earlier_commit"], commit.parents[0].hexsha)
                     results.append(dict(repo=name, event=commit.hexsha, name=case["name"],
                                         kind=case["kind"], **result))
         checkout(project, CACHE)
+    return results
+
+
+def regression_reason(old, current):
+    if current["outcome"] in {"wrong", "unavailable"}:
+        return current["outcome"]
+    if old["outcome"] == "hit" and current["outcome"] != "hit":
+        return "lost predecessor"
+    if old.get("earlier") and not current.get("earlier"):
+        return "lost earlier commit"
+    if old["outcome"] == "control" and current["outcome"] != "control":
+        return "lost control"
+    if current["outcome"] == "miss" and current["status"] == "complete" and old["status"] != "complete":
+        return "new complete miss"
+    return None
+
+
+def fixed_check():
+    """Compare working sources with dev14 using only three full-history clones."""
+    sys.path.insert(0, str(ROOT))
+    from repolens_brain import __version__
+
+    def read(filename):
+        return json.loads(Path(__file__).with_name(filename).read_bytes())
+
+    fixed = read("lineage-heldout-dev14.json")
+    projects, cases = fixed["projects"], fixed["cases"]
+    functions = read("lineage-dev14.json")["after"]["cases"]
+    classes = read("lineage-classes-dev14.json")["cases"]
+    report = dict(version=__version__, regressions=[])
+    for label, targets, previous, count in [
+        ("functions", cases, functions, 27), ("classes", list(class_cases(cases)), classes, 9)
+    ]:
+        baseline = {(r["repo"], r["event"], r.get("name") or r["symbol"].split(".")[-1]): r
+                    for r in previous if r["repo"] in projects}
+        rows = collect(projects, targets, 14)
+        if len(baseline) != count or len(rows) != count:
+            raise ValueError(f"Unexpected {label} count")
+        for row in rows:
+            old = baseline.pop((row["repo"], row["event"], row["name"]))
+            reason = regression_reason(old, row)
+            if reason:
+                report["regressions"].append(dict(reason=reason, event=row["event"], name=row["name"]))
+        counts = Counter(r["outcome"] for r in rows)
+        misses = Counter(r["status"] for r in rows if r["outcome"] == "miss")
+        report[label] = dict(counts=counts, miss_coverage=misses, cases=rows)
+        print(label, dict(counts), "miss coverage", dict(misses))
+    output = ROOT / "outputs/benchmark/lineage-fixed-working.json"
+    output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
+    if report["regressions"]:
+        raise SystemExit(f"History regressions: {report['regressions']}")
+
+
+def worker(source, suite):
+    sys.path.insert(0, source)
+    from repolens_brain import __version__
+
+    results = collect(*fixtures(suite), suite)
     report = dict(version=__version__, counts=Counter(r["outcome"] for r in results), cases=results)
     if suite >= 10:
         previous, _ = fixtures(suite - 1)
@@ -154,6 +228,16 @@ def worker(source, suite):
             report[label] = Counter(r["outcome"] for r in group)
             if suite >= 11:
                 report[label + "_miss_coverage"] = Counter(r["status"] for r in group if r["outcome"] == "miss")
+    if suite >= 14:
+        fixed = json.loads(Path(__file__).with_name("lineage-heldout-dev14.json").read_bytes())
+        report["fixed_groups"] = {}
+        for case in fixed["cases"]:
+            row, = (r for r in results if r["repo"] == case["repo"] and r["name"] == case["name"]
+                    and r["event"].startswith(case["revision"]))
+            counts = report["fixed_groups"].setdefault(case["group"], Counter())
+            counts[row["outcome"]] += 1
+            if row["outcome"] == "miss" and row["status"] == "complete":
+                counts["complete_misses"] += 1
     print(json.dumps(report))
 
 
@@ -166,8 +250,9 @@ def main(suite):
         11: [("before", DEV10, 10), ("after", DEV11, 11)],
         12: [("before", DEV11, 11), ("after", DEV12, 12)],
         13: [("before", DEV12, 12), ("after", DEV13, 13)],
+        14: [("before", DEV13, 13), ("after", DEV14, 14)],
     }[suite]
-    count = {8: 18, 9: 30, 10: 51, 11: 87, 12: 114, 13: 150}[suite]
+    count = {8: 18, 9: 30, 10: 51, 11: 87, 12: 114, 13: 150, 14: 177}[suite]
     with tempfile.TemporaryDirectory(prefix="repolens-versions-") as tmp:
         for label, sha, version in versions:
             archive = Path(tmp) / f"{label}.zip"
@@ -189,9 +274,14 @@ def main(suite):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--worker", help=argparse.SUPPRESS)
+    parser.add_argument("--fixed", action="store_true", help="Compare working sources with dev14 on three repos")
     suite_options(parser)
     args = parser.parse_args()
-    if args.worker:
+    if args.fixed:
+        if args.worker or args.suite != 8:
+            parser.error("Use --fixed alone")
+        fixed_check()
+    elif args.worker:
         worker(args.worker, args.suite)
     else:
         main(args.suite)

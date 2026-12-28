@@ -1,6 +1,8 @@
 # Reproduce the offline evidence checks
 
-Start with the [dev13 comparison and scoring guide](lineage-dev13.md). The two targeted method migrations now link to their predecessors. On four additional projects both versions found nine of 24 transitions. Neither recovered any of the eight changes of enclosing scope. The report includes the missed cases, evidence breakdown and 16 synthetic checks.
+Start with the [dev14 history comparison](lineage-dev14.md). Run `python benchmarks/check_lineage.py --fixed` with the three pinned clones to check 27 method and function cases and nine class queries against dev14. The full comparison covers 177 events across 20 projects.
+
+The [dev13 comparison and scoring guide](lineage-dev13.md) covers two targeted method migrations and four additional projects. Both versions found nine of 24 transitions on those projects. Neither recovered any of the eight changes of enclosing scope. The report includes the missed cases, evidence breakdown and 16 synthetic checks.
 
 The [dev12 history comparison](lineage-dev12.md) covers AnyIO, Pluggy and Trio. Both versions recovered 10 of 18 predecessors there. Three independent misses still looked complete. The report includes eight synthetic checks on caller evidence.
 
@@ -45,7 +47,7 @@ See [direct caller accuracy](caller-accuracy.md) for the 32 selected targets, [r
 Use the Click and Packaging clones above and the two extra [transfer study clones](transfer.md#replay-the-recorded-study). Install the project dependencies and build a wheel from the same checkout with `python -m build`. Run the following from the repository root, substituting the wheel filename for other versions.
 
 ```sh
-python benchmarks/check_interfaces.py --wheel dist/repolens_brain-0.3.0rc2.dev13-py3-none-any.whl
+python benchmarks/check_interfaces.py --wheel dist/repolens_brain-0.3.0rc2.dev14-py3-none-any.whl
 ```
 
 The runner installs the wheel in a temporary directory without downloading dependencies. It uses the current interpreter's dependencies and runs the CLI, stdio MCP server and advisory hook in separate processes. The first six edits are the last drafts from the warning arm in [the paired trials](edit-pair-answers.json). The other six are [fixed reference edits](transfer_cases.py). The runner never executes drafts or contacts a model.

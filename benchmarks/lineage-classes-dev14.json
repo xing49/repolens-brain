@@ -1,0 +1,190 @@
+{
+  "wheel": "repolens_brain-0.3.0rc2.dev14-py3-none-any.whl",
+  "sha256": "be0bea9da5048566f6c7cf48d93a865708cf40e155cd2974dfe640a14e69c2bf",
+  "cases": [
+    {
+      "repo": "virtualenv",
+      "event": "0b8b30482e178dbb66e594bbe5fc228cc184bf77",
+      "symbol": "src.virtualenv.activation.xonsh.__init__.XonshActivator",
+      "cli_mcp_equal": true,
+      "inferred_rows": 3,
+      "status": "partial",
+      "changes": 3,
+      "earlier": true,
+      "detail": "Possible class migration. Verify the prior definition.",
+      "lineage_evidence": "Class XonoshActivator \u2192 XonshActivator. Unchanged members include supports, templates. Matching import change in src/virtualenv/activation/__init__.py.",
+      "lineage_score": {
+        "points": 7,
+        "possible": 7,
+        "components": {
+          "class_header": 2,
+          "members": 4,
+          "import": 1
+        }
+      },
+      "earlier_commit": "2d4718106b60940e85821a20fb845b9ea637b2c7",
+      "outcome": "hit",
+      "link": "inferred_class_move",
+      "observed_path": "src/virtualenv/activation/xonosh/__init__.py",
+      "observed_name": "XonoshActivator"
+    },
+    {
+      "repo": "poetry",
+      "event": "be8e09ce39daa860bffac62e427889fea5ea6a66",
+      "symbol": "src.poetry.repositories.repository_pool.RepositoryPool",
+      "cli_mcp_equal": true,
+      "inferred_rows": 5,
+      "status": "partial",
+      "changes": 5,
+      "earlier": true,
+      "detail": "Result limit reached.",
+      "lineage_evidence": "Class Pool \u2192 RepositoryPool. Unchanged members include _contains_priority, find_packages, has_default, has_primary_repositories. Matching import change in src/poetry/console/commands/debug/resolve.py.",
+      "lineage_score": {
+        "points": 7,
+        "possible": 7,
+        "components": {
+          "class_header": 2,
+          "members": 4,
+          "import": 1
+        }
+      },
+      "earlier_commit": "b144f02d6c41a5faa7c9e4228e73ce0c9f7863a8",
+      "outcome": "hit",
+      "link": "inferred_class_move",
+      "observed_path": "src/poetry/repositories/pool.py",
+      "observed_name": "Pool"
+    },
+    {
+      "repo": "tornado",
+      "event": "55c440d6ef8fe3cae5526356a0eb98266bc85647",
+      "symbol": "tornado.httpclient.HTTPClientError",
+      "cli_mcp_equal": true,
+      "inferred_rows": 0,
+      "status": "complete",
+      "changes": 1,
+      "earlier": false,
+      "outcome": "miss"
+    },
+    {
+      "repo": "tornado",
+      "event": "1d8c0617d7535972f4f6fd2005000e690ae30ebf",
+      "symbol": "tornado.web._ApplicationRouter",
+      "cli_mcp_equal": true,
+      "inferred_rows": 0,
+      "status": "complete",
+      "changes": 1,
+      "earlier": false,
+      "outcome": "miss"
+    },
+    {
+      "repo": "tornado",
+      "event": "addabd5190d4dc52d8695c7e2270511b5d5c21e1",
+      "symbol": "tornado.gen.MultiYieldPoint",
+      "cli_mcp_equal": true,
+      "inferred_rows": 5,
+      "status": "partial",
+      "changes": 5,
+      "earlier": true,
+      "detail": "Result limit reached.",
+      "lineage_evidence": "Class Multi \u2192 MultiYieldPoint. Unchanged members include __init__, get_result, is_ready, start.",
+      "lineage_score": {
+        "points": 6,
+        "possible": 7,
+        "components": {
+          "class_header": 2,
+          "members": 4,
+          "import": 0
+        }
+      },
+      "earlier_commit": "91f3f0fe1f95bf032c1b258da21900988cb92153",
+      "outcome": "hit",
+      "link": "inferred_class_move",
+      "observed_path": "tornado/gen.py",
+      "observed_name": "Multi"
+    },
+    {
+      "repo": "astroid",
+      "event": "eb711d20a4ed5f9e8ff8e7ad797d27adc43d8ccd",
+      "symbol": "astroid.util.UninferableBase",
+      "cli_mcp_equal": true,
+      "inferred_rows": 0,
+      "status": "complete",
+      "changes": 1,
+      "earlier": false,
+      "outcome": "miss"
+    },
+    {
+      "repo": "astroid",
+      "event": "39fdd0de8bca4264c7329aa3de947bbc99432a0d",
+      "symbol": "astroid.interpreter._import.spec.PathSpecFinder",
+      "cli_mcp_equal": true,
+      "inferred_rows": 0,
+      "status": "partial",
+      "changes": 1,
+      "earlier": false,
+      "detail": "Possible class predecessor without a matching import change.",
+      "outcome": "miss"
+    },
+    {
+      "repo": "astroid",
+      "event": "d3d9bcbc91dfb60ee88b1a6667db92fd00172d67",
+      "symbol": "astroid.util.Uninferable",
+      "cli_mcp_equal": true,
+      "inferred_rows": 0,
+      "status": "partial",
+      "changes": 1,
+      "earlier": false,
+      "detail": "Possible class predecessor without a matching import change.",
+      "outcome": "miss"
+    },
+    {
+      "repo": "aiohttp",
+      "event": "b348e0f47c8ad16f898fd0dffa00c814b259131e",
+      "symbol": "aiohttp.http_writer.StreamWriter",
+      "cli_mcp_equal": true,
+      "inferred_rows": 0,
+      "status": "complete",
+      "changes": 1,
+      "earlier": false,
+      "outcome": "miss"
+    },
+    {
+      "repo": "aiohttp",
+      "event": "bf9bf42b9ffd2045814f3b64e29bb6f40c6c64ef",
+      "symbol": "aiohttp.web_server.Server",
+      "cli_mcp_equal": true,
+      "inferred_rows": 3,
+      "status": "partial",
+      "changes": 3,
+      "earlier": true,
+      "detail": "Possible class predecessor without a matching import change.",
+      "lineage_evidence": "Class WebServer \u2192 Server. Unchanged members include __call__, _make_request, connection_lost, connection_made.",
+      "lineage_score": {
+        "points": 6,
+        "possible": 7,
+        "components": {
+          "class_header": 2,
+          "members": 4,
+          "import": 0
+        }
+      },
+      "earlier_commit": "6130824bcbae9f33a5b8d63a84c4338797e9936f",
+      "outcome": "hit",
+      "link": "inferred_class_move",
+      "observed_path": "aiohttp/web_server.py",
+      "observed_name": "WebServer"
+    },
+    {
+      "repo": "aiohttp",
+      "event": "f2f0637eec0a09261d682d1f68b7b0030dd9b179",
+      "symbol": "aiohttp.resolver.ThreadedResolver",
+      "cli_mcp_equal": true,
+      "inferred_rows": 0,
+      "status": "partial",
+      "changes": 1,
+      "earlier": false,
+      "detail": "Possible class predecessor without a matching import change.",
+      "outcome": "miss"
+    }
+  ]
+}
