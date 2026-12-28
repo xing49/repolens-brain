@@ -1,8 +1,9 @@
 """Tests for GitLogParser."""
 
+from datetime import datetime
 from pathlib import Path
 
-import pytest
+from git import Actor, Repo
 
 from repolens_brain.core.git_log import GitLogParser, cluster_commits, _detect_type
 from repolens_brain.storage.models import ChangeEvent
@@ -75,6 +76,11 @@ class TestClusterCommits:
         clusters = cluster_commits([a, b, c])
         assert len(clusters) == 1
 
+    def test_cluster_order_uses_instants_across_timezones(self):
+        earlier = self._make_event("a", "2026-12-15T21:18:55+08:00", ["a.py"])
+        later = self._make_event("b", "2026-12-15T07:07:08-08:00", ["b.py"])
+        assert cluster_commits([later, earlier]) == [[earlier], [later]]
+
 
 class TestGitLogParser:
     def test_parse_repolens(self):
@@ -84,11 +90,24 @@ class TestGitLogParser:
         assert all(isinstance(e, ChangeEvent) for e in events)
         assert all(len(e.commit_id) == 8 for e in events)
 
-    def test_parse_chronological_order(self):
-        parser = GitLogParser()
-        events = parser.parse(Path("."))
-        timestamps = [e.timestamp for e in events]
-        assert timestamps == sorted(timestamps)
+    def test_parse_chronological_order(self, tmp_path):
+        actor = Actor("History Test", "history@example.invalid")
+        dates = [
+            "2026-12-15T21:18:55+08:00",
+            "2026-12-15T07:07:08-08:00",
+        ]
+        with Repo.init(tmp_path) as repo:
+            for date in dates:
+                (tmp_path / "example.txt").write_text(date)
+                repo.index.add(["example.txt"])
+                repo.index.commit(
+                    date, author=actor, committer=actor,
+                    author_date=datetime.fromisoformat(date),
+                    commit_date=datetime.fromisoformat(date),
+                )
+        events = GitLogParser().parse(tmp_path)
+        timestamps = [datetime.fromisoformat(e.timestamp) for e in events]
+        assert timestamps == sorted(datetime.fromisoformat(date) for date in dates)
 
     def test_types_detected(self):
         parser = GitLogParser()

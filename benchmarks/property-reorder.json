@@ -1,0 +1,106 @@
+{
+  "head": "d8e3b31b734926ebbcaff654279f6855a73e052f",
+  "symbol": "src.packaging.specifiers.Specifier.prereleases",
+  "reorder": "4e393c9e270b0639515e244558d9ab4a0643e258",
+  "baseline": "07287438177ec1962e7bf9d3b99c37551941175a",
+  "git": {
+    "getter": [
+      "cf2cbe2aec28f87c6228a6fb136c27931c9af407",
+      "1b9da4420e9e23046dc095a3779f2607ae6e4d62",
+      "4e393c9e270b0639515e244558d9ab4a0643e258"
+    ],
+    "setter": [
+      "4e393c9e270b0639515e244558d9ab4a0643e258"
+    ]
+  },
+  "before": {
+    "version": "0.3.0rc2.dev6",
+    "getter": [
+      {
+        "commit_id": "cf2cbe2aec28f87c6228a6fb136c27931c9af407",
+        "path": "src/packaging/specifiers.py",
+        "line": 249,
+        "accessor": "getter",
+        "change": "modified"
+      }
+    ],
+    "setter": []
+  },
+  "after": {
+    "version": "0.3.0rc2.dev7",
+    "getter": [
+      {
+        "commit_id": "cf2cbe2aec28f87c6228a6fb136c27931c9af407",
+        "path": "src/packaging/specifiers.py",
+        "line": 249,
+        "accessor": "getter",
+        "change": "modified"
+      },
+      {
+        "commit_id": "237ff3aa348486cf835a980592af3a59fccd6101",
+        "path": "packaging/specifiers.py",
+        "line": 448,
+        "accessor": "getter",
+        "change": "modified"
+      },
+      {
+        "commit_id": "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313",
+        "path": "packaging/specifiers.py",
+        "line": 569,
+        "accessor": "getter",
+        "change": "modified"
+      },
+      {
+        "commit_id": "24c4e96bbe581675c7b36932e3348434da3bf023",
+        "path": "packaging/specifiers.py",
+        "line": 519,
+        "accessor": "getter",
+        "change": "modified"
+      },
+      {
+        "commit_id": "892f42afb5bb99be32eb74b983bc2b76c078e8e3",
+        "path": "packaging/specifiers.py",
+        "line": 479,
+        "accessor": "getter",
+        "change": "modified"
+      },
+      {
+        "commit_id": "9270fb4ce5f4e050205573871ca13331e2d9599a",
+        "path": "packaging/specifiers.py",
+        "line": 284,
+        "accessor": "getter",
+        "change": "moved"
+      },
+      {
+        "commit_id": "5ab95ca070eb3f273cb99045766ee8f444a0cc3e",
+        "path": "packaging/version.py",
+        "line": 681,
+        "accessor": "getter",
+        "change": "added"
+      }
+    ],
+    "setter": [
+      {
+        "commit_id": "ae891fd74d6dd4c6063bb04f2faeadaac6fc6313",
+        "path": "packaging/specifiers.py",
+        "line": 594,
+        "accessor": "setter",
+        "change": "modified"
+      },
+      {
+        "commit_id": "9270fb4ce5f4e050205573871ca13331e2d9599a",
+        "path": "packaging/specifiers.py",
+        "line": 308,
+        "accessor": "setter",
+        "change": "moved"
+      },
+      {
+        "commit_id": "5ab95ca070eb3f273cb99045766ee8f444a0cc3e",
+        "path": "packaging/version.py",
+        "line": 705,
+        "accessor": "setter",
+        "change": "added"
+      }
+    ]
+  }
+}

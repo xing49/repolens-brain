@@ -1,0 +1,330 @@
+{
+  "projects": {
+    "jinja": {
+      "name": "jinja",
+      "repo": "pallets/jinja",
+      "tag": "3.1.5",
+      "commit": "877f6e51be8e1765b06d911cfaa9033775f051d1"
+    },
+    "attrs": {
+      "name": "attrs",
+      "repo": "python-attrs/attrs",
+      "tag": "24.3.0",
+      "commit": "598494a618410490cfbe0c896b7a544f6d23e0d9"
+    },
+    "black": {
+      "name": "black",
+      "repo": "psf/black",
+      "tag": "24.10.0",
+      "commit": "1b2427a2b785cc4aac97c19bb4b9a0de063f9547"
+    },
+    "starlette": {
+      "name": "starlette",
+      "repo": "encode/starlette",
+      "tag": "0.41.3",
+      "commit": "1a8efba9c802c0631c827ce431af9b0546e34ccd"
+    }
+  },
+  "cases": [
+    {
+      "repo": "jinja",
+      "revision": "be15556",
+      "kind": "rename",
+      "path": "src/jinja2/environment.py",
+      "name": "_environment_config_check",
+      "old_path": "src/jinja2/environment.py",
+      "old_name": "_environment_sanity_check"
+    },
+    {
+      "repo": "jinja",
+      "revision": "1932ce3",
+      "kind": "move",
+      "path": "src/jinja2/async_utils.py",
+      "name": "auto_await",
+      "old_path": "src/jinja2/asyncsupport.py",
+      "old_name": "auto_await"
+    },
+    {
+      "repo": "jinja",
+      "revision": "1932ce3",
+      "kind": "move",
+      "path": "src/jinja2/filters.py",
+      "name": "async_select_or_reject",
+      "old_path": "src/jinja2/asyncfilters.py",
+      "old_name": "async_select_or_reject"
+    },
+    {
+      "repo": "jinja",
+      "revision": "1932ce3",
+      "kind": "move_rename",
+      "path": "src/jinja2/async_utils.py",
+      "name": "auto_to_list",
+      "old_path": "src/jinja2/asyncfilters.py",
+      "old_name": "auto_to_seq"
+    },
+    {
+      "repo": "jinja",
+      "revision": "788d8bc",
+      "kind": "rename",
+      "path": "src/jinja2/asyncfilters.py",
+      "name": "dual_filter",
+      "old_path": "src/jinja2/asyncfilters.py",
+      "old_name": "dualfilter"
+    },
+    {
+      "repo": "jinja",
+      "revision": "148a191",
+      "kind": "rename",
+      "path": "src/jinja2/runtime.py",
+      "name": "Undefined.__bool__",
+      "old_path": "src/jinja2/runtime.py",
+      "old_name": "Undefined.__nonzero__"
+    },
+    {
+      "repo": "jinja",
+      "revision": "1c036ca",
+      "kind": "new",
+      "path": "src/jinja2/filters.py",
+      "name": "do_items"
+    },
+    {
+      "repo": "jinja",
+      "revision": "8c97ae5",
+      "kind": "new",
+      "path": "src/jinja2/compiler.py",
+      "name": "CodeGenerator.choose_async"
+    },
+    {
+      "repo": "jinja",
+      "revision": "6c73360",
+      "kind": "new",
+      "path": "src/jinja2/tests.py",
+      "name": "test_filter"
+    },
+    {
+      "repo": "attrs",
+      "revision": "62bdbf2",
+      "kind": "move",
+      "path": "src/attr/_make.py",
+      "name": "evolve",
+      "old_path": "src/attr/_funcs.py",
+      "old_name": "evolve"
+    },
+    {
+      "repo": "attrs",
+      "revision": "ae51f34",
+      "kind": "rename",
+      "path": "src/attr/_make.py",
+      "name": "Attribute.evolve",
+      "old_path": "src/attr/_make.py",
+      "old_name": "Attribute.assoc"
+    },
+    {
+      "repo": "attrs",
+      "revision": "0eae613",
+      "kind": "rename",
+      "path": "src/attr/_make.py",
+      "name": "Attribute.assoc",
+      "old_path": "src/attr/_make.py",
+      "old_name": "Attribute._assoc"
+    },
+    {
+      "repo": "attrs",
+      "revision": "3aa497d",
+      "kind": "move",
+      "path": "src/attr/_funcs.py",
+      "name": "resolve_types",
+      "old_path": "src/attr/_make.py",
+      "old_name": "resolve_types"
+    },
+    {
+      "repo": "attrs",
+      "revision": "05e930c",
+      "kind": "rename",
+      "path": "src/attr/_make.py",
+      "name": "pipe",
+      "old_path": "src/attr/_make.py",
+      "old_name": "chain"
+    },
+    {
+      "repo": "attrs",
+      "revision": "7b49d37",
+      "kind": "move",
+      "path": "src/attr/_version_info.py",
+      "name": "VersionInfo._from_version_string",
+      "old_path": "src/attr/_version.py",
+      "old_name": "VersionInfo._from_version_string"
+    },
+    {
+      "repo": "attrs",
+      "revision": "4fcd15b",
+      "kind": "new",
+      "path": "src/attr/_compat.py",
+      "name": "get_generic_base"
+    },
+    {
+      "repo": "attrs",
+      "revision": "ee3ecb1",
+      "kind": "new",
+      "path": "src/attr/_make.py",
+      "name": "_default_init_alias_for"
+    },
+    {
+      "repo": "attrs",
+      "revision": "597c3a8",
+      "kind": "new",
+      "path": "src/attr/_make.py",
+      "name": "_make_cached_property_getattr"
+    },
+    {
+      "repo": "black",
+      "revision": "8d9d18c",
+      "kind": "move",
+      "path": "src/black/handle_ipynb_magics.py",
+      "name": "validate_cell",
+      "old_path": "src/black/__init__.py",
+      "old_name": "validate_cell"
+    },
+    {
+      "repo": "black",
+      "revision": "f4b644b",
+      "kind": "move_rename",
+      "path": "src/black/nodes.py",
+      "name": "fstring_to_string",
+      "old_path": "src/black/linegen.py",
+      "old_name": "_fstring_to_string"
+    },
+    {
+      "repo": "black",
+      "revision": "d919746",
+      "kind": "rename",
+      "path": "src/black/parsing.py",
+      "name": "_parse_single_version",
+      "old_path": "src/black/parsing.py",
+      "old_name": "parse_single_version"
+    },
+    {
+      "repo": "black",
+      "revision": "db9c592",
+      "kind": "rename",
+      "path": "src/black/lines.py",
+      "name": "Line._is_triple_quoted_string",
+      "old_path": "src/black/lines.py",
+      "old_name": "Line.is_triple_quoted_string"
+    },
+    {
+      "repo": "black",
+      "revision": "fb5e5d2",
+      "kind": "rename",
+      "path": "src/black/linegen.py",
+      "name": "_prefer_split_rhs_oop_over_rhs",
+      "old_path": "src/black/linegen.py",
+      "old_name": "_prefer_split_rhs_oop"
+    },
+    {
+      "repo": "black",
+      "revision": "2593af2",
+      "kind": "rename",
+      "path": "src/black/files.py",
+      "name": "_path_is_ignored",
+      "old_path": "src/black/files.py",
+      "old_name": "path_is_ignored"
+    },
+    {
+      "repo": "black",
+      "revision": "058da5f",
+      "kind": "new",
+      "path": "src/black/__init__.py",
+      "name": "_black_info"
+    },
+    {
+      "repo": "black",
+      "revision": "98a580b",
+      "kind": "new",
+      "path": "src/black/mode.py",
+      "name": "TargetVersion.pretty"
+    },
+    {
+      "repo": "black",
+      "revision": "7b5a657",
+      "kind": "new",
+      "path": "src/black/ranges.py",
+      "name": "sanitized_lines"
+    },
+    {
+      "repo": "starlette",
+      "revision": "7349c60",
+      "kind": "move_rename",
+      "path": "starlette/_utils.py",
+      "name": "collapse_excgroups",
+      "old_path": "starlette/middleware/base.py",
+      "old_name": "_convert_excgroups"
+    },
+    {
+      "repo": "starlette",
+      "revision": "e99738b",
+      "kind": "move_rename",
+      "path": "starlette/_exception_handler.py",
+      "name": "_lookup_exception_handler",
+      "old_path": "starlette/middleware/exceptions.py",
+      "old_name": "ExceptionMiddleware._lookup_exception_handler"
+    },
+    {
+      "repo": "starlette",
+      "revision": "3453fd6",
+      "kind": "move",
+      "path": "starlette/middleware/exceptions.py",
+      "name": "ExceptionMiddleware.add_exception_handler",
+      "old_path": "starlette/exceptions.py",
+      "old_name": "ExceptionMiddleware.add_exception_handler"
+    },
+    {
+      "repo": "starlette",
+      "revision": "070d749",
+      "kind": "rename",
+      "path": "starlette/templating.py",
+      "name": "Jinja2Templates._create_env",
+      "old_path": "starlette/templating.py",
+      "old_name": "Jinja2Templates.get_env"
+    },
+    {
+      "repo": "starlette",
+      "revision": "bc7f4bd",
+      "kind": "move",
+      "path": "starlette/datastructures.py",
+      "name": "State.__getattr__",
+      "old_path": "starlette/requests.py",
+      "old_name": "State.__getattr__"
+    },
+    {
+      "repo": "starlette",
+      "revision": "5355003",
+      "kind": "rename",
+      "path": "starlette/datastructures.py",
+      "name": "URL.include_query_params",
+      "old_path": "starlette/datastructures.py",
+      "old_name": "URL.add_query_params"
+    },
+    {
+      "repo": "starlette",
+      "revision": "93e74a4",
+      "kind": "new",
+      "path": "starlette/websockets.py",
+      "name": "WebSocket.send_denial_response"
+    },
+    {
+      "repo": "starlette",
+      "revision": "ec417f7",
+      "kind": "new",
+      "path": "starlette/testclient.py",
+      "name": "WebSocketTestSession.should_close"
+    },
+    {
+      "repo": "starlette",
+      "revision": "3ae161e",
+      "kind": "new",
+      "path": "starlette/testclient.py",
+      "name": "WebSocketTestSession._notify_close"
+    }
+  ]
+}

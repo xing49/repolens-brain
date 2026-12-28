@@ -1,0 +1,98 @@
+[
+  {
+    "repo": "flask",
+    "revision": "fdab801f",
+    "kind": "new",
+    "path": "src/flask/app.py",
+    "name": "Flask.redirect",
+    "note": "New method alongside a same-name module helper."
+  },
+  {
+    "repo": "flask",
+    "revision": "6979265f",
+    "kind": "new",
+    "path": "src/flask/helpers.py",
+    "name": "run_async",
+    "note": "New adapter alongside Scaffold.ensure_sync."
+  },
+  {
+    "repo": "flask",
+    "revision": "3351a867",
+    "kind": "new",
+    "path": "tests/typing/typing_error_handler.py",
+    "name": "handle_400",
+    "note": "Similar sibling handlers are added together."
+  },
+  {
+    "repo": "flask",
+    "revision": "2f1d1d62",
+    "kind": "new",
+    "path": "tests/typing/typing_app_decorators.py",
+    "name": "after_sync",
+    "note": "Similar sync and async callbacks enter together."
+  },
+  {
+    "repo": "httpx",
+    "revision": "59914c7",
+    "kind": "new",
+    "path": "httpx/_auth.py",
+    "name": "NetRCAuth._build_auth_header",
+    "note": "BasicAuth keeps its own matching method while NetRCInfo methods disappear."
+  },
+  {
+    "repo": "httpx",
+    "revision": "392dbe4",
+    "kind": "new",
+    "path": "httpx/_decoders.py",
+    "name": "ZStandardDecoder.decode",
+    "note": "Sibling decoder classes retain their decode methods."
+  },
+  {
+    "repo": "httpx",
+    "revision": "15d09a3",
+    "kind": "new",
+    "path": "httpx/_utils.py",
+    "name": "is_ipv6_hostname",
+    "note": "IPv4 and IPv6 helpers enter together."
+  },
+  {
+    "repo": "httpx",
+    "revision": "88e8431",
+    "kind": "new",
+    "path": "tests/test_auth.py",
+    "name": "set_cookies",
+    "note": "A supporting test helper arrives with a new auth test."
+  },
+  {
+    "repo": "requests",
+    "revision": "10915e3b",
+    "kind": "new",
+    "path": "requests/cookies.py",
+    "name": "RequestsCookieJar.get_policy",
+    "note": "New policy reader on the existing cookie jar."
+  },
+  {
+    "repo": "requests",
+    "revision": "9e27326d",
+    "kind": "new",
+    "path": "tests/test_testserver.py",
+    "name": "TestTestServer.test_json_bom_response",
+    "note": "Similar JSON and text tests arrive together."
+  },
+  {
+    "repo": "requests",
+    "revision": "4ab2550d",
+    "kind": "new",
+    "path": "tests/test_lowlevel.py",
+    "name": "echo_response_handler",
+    "note": "New handler accompanies a new test."
+  },
+  {
+    "repo": "requests",
+    "revision": "4d6871d91",
+    "kind": "new",
+    "path": "requests/cookies.py",
+    "name": "RequestsCookieJar.__getstate__",
+    "note": "New serialization hook amid cookie method moves and removals."
+  }
+]

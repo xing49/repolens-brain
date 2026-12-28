@@ -1,0 +1,28 @@
+{
+  "system": "Windows",
+  "python": "3.12.4",
+  "versions": {
+    "baseline": "0.3.0rc2.dev5",
+    "current": "0.3.0rc2.dev6"
+  },
+  "neighbors": 1000,
+  "commits": 16,
+  "ms": {
+    "baseline": [
+      1668.66,
+      1622.16,
+      1616.08,
+      1578.57
+    ],
+    "current": [
+      666.94,
+      703.61,
+      671.19,
+      672.45
+    ]
+  },
+  "median_ms": {
+    "baseline": 1619.12,
+    "current": 671.82
+  }
+}

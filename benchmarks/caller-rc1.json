@@ -1,0 +1,350 @@
+{
+  "python_source_sha256": "e2a5ec9316d9a8cd24ddeb84527e5bdbe4d1a37a24b1d52b2811274b2b8449e0",
+  "metrics": {
+    "targets": 32,
+    "true_positive": 36,
+    "false_positive": 0,
+    "false_negative": 14,
+    "exact_sets": 23,
+    "precision": 1.0,
+    "recall": 0.72,
+    "f1": 0.8372
+  },
+  "projects": {
+    "click": {
+      "revision": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+      "metrics": {
+        "targets": 16,
+        "true_positive": 16,
+        "false_positive": 0,
+        "false_negative": 8,
+        "exact_sets": 12,
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1": 0.8
+      },
+      "cases": [
+        {
+          "target": "_compat._get_windows_console_stream",
+          "indexed": true,
+          "correct": [],
+          "missed": [
+            "_compat.get_text_stderr",
+            "_compat.get_text_stdin",
+            "_compat.get_text_stdout"
+          ],
+          "extra": []
+        },
+        {
+          "target": "_winconsole._get_windows_console_stream",
+          "indexed": true,
+          "correct": [],
+          "missed": [
+            "_compat.get_text_stderr",
+            "_compat.get_text_stdin",
+            "_compat.get_text_stdout"
+          ],
+          "extra": []
+        },
+        {
+          "target": "_compat.open_stream",
+          "indexed": true,
+          "correct": [
+            "_termui_impl._tempfilepager",
+            "types.File.convert",
+            "utils.LazyFile.__init__",
+            "utils.LazyFile.open",
+            "utils.open_file"
+          ],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "_compat._find_binary_reader",
+          "indexed": true,
+          "correct": [
+            "_compat.get_binary_stdin",
+            "testing.make_input_stream"
+          ],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "_compat._get_argv_encoding",
+          "indexed": true,
+          "correct": [],
+          "missed": [
+            "types.StringParamType.convert"
+          ],
+          "extra": []
+        },
+        {
+          "target": "_termui_impl._tempfilepager",
+          "indexed": true,
+          "correct": [
+            "_termui_impl.pager"
+          ],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "_termui_impl._pipepager",
+          "indexed": true,
+          "correct": [
+            "_termui_impl.pager"
+          ],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "_termui_impl._nullpager",
+          "indexed": true,
+          "correct": [
+            "_termui_impl.pager"
+          ],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "shell_completion._is_incomplete_argument",
+          "indexed": true,
+          "correct": [
+            "shell_completion._resolve_incomplete"
+          ],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "shell_completion._is_incomplete_option",
+          "indexed": true,
+          "correct": [
+            "shell_completion._resolve_incomplete"
+          ],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "shell_completion.BashComplete._check_version",
+          "indexed": true,
+          "correct": [
+            "shell_completion.BashComplete.source"
+          ],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "shell_completion.ShellComplete.complete",
+          "indexed": true,
+          "correct": [],
+          "missed": [
+            "shell_completion.shell_complete"
+          ],
+          "extra": []
+        },
+        {
+          "target": "shell_completion.ShellComplete.get_completions",
+          "indexed": true,
+          "correct": [
+            "shell_completion.ShellComplete.complete"
+          ],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "utils.make_str",
+          "indexed": true,
+          "correct": [
+            "core.MultiCommand.resolve_command"
+          ],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "utils._detect_program_name",
+          "indexed": true,
+          "correct": [
+            "core.BaseCommand.main"
+          ],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "testing.CliRunner.isolated_filesystem",
+          "indexed": true,
+          "correct": [],
+          "missed": [],
+          "extra": []
+        }
+      ]
+    },
+    "packaging": {
+      "revision": "d8e3b31b734926ebbcaff654279f6855a73e052f",
+      "metrics": {
+        "targets": 16,
+        "true_positive": 20,
+        "false_positive": 0,
+        "false_negative": 6,
+        "exact_sets": 11,
+        "precision": 1.0,
+        "recall": 0.7692,
+        "f1": 0.8696
+      },
+      "cases": [
+        {
+          "target": "specifiers._version_split",
+          "indexed": true,
+          "correct": [
+            "specifiers.Specifier._compare_compatible",
+            "specifiers.Specifier._compare_equal"
+          ],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "specifiers._pad_version",
+          "indexed": true,
+          "correct": [
+            "specifiers.Specifier._compare_equal"
+          ],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "specifiers._coerce_version",
+          "indexed": true,
+          "correct": [
+            "specifiers.Specifier.contains",
+            "specifiers.Specifier.filter",
+            "specifiers.SpecifierSet.filter"
+          ],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "specifiers.Specifier._compare_equal",
+          "indexed": true,
+          "correct": [
+            "specifiers.Specifier._compare_not_equal"
+          ],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "specifiers.Specifier.contains",
+          "indexed": true,
+          "correct": [
+            "specifiers.Specifier.__contains__",
+            "specifiers.Specifier.filter"
+          ],
+          "missed": [
+            "markers._eval_op",
+            "specifiers.SpecifierSet.contains"
+          ],
+          "extra": []
+        },
+        {
+          "target": "specifiers.SpecifierSet.contains",
+          "indexed": true,
+          "correct": [
+            "specifiers.SpecifierSet.__contains__"
+          ],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "_parser.parse_marker",
+          "indexed": true,
+          "correct": [],
+          "missed": [
+            "markers.Marker.__init__"
+          ],
+          "extra": []
+        },
+        {
+          "target": "_parser.parse_requirement",
+          "indexed": true,
+          "correct": [],
+          "missed": [
+            "requirements.Requirement.__init__"
+          ],
+          "extra": []
+        },
+        {
+          "target": "_parser._parse_marker",
+          "indexed": true,
+          "correct": [
+            "_parser._parse_full_marker",
+            "_parser._parse_marker_atom",
+            "_parser._parse_requirement_marker"
+          ],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "markers._normalize_extra_values",
+          "indexed": true,
+          "correct": [
+            "markers.Marker.__init__"
+          ],
+          "missed": [
+            "requirements.Requirement.__init__"
+          ],
+          "extra": []
+        },
+        {
+          "target": "markers._evaluate_markers",
+          "indexed": true,
+          "correct": [
+            "markers.Marker.evaluate",
+            "markers._evaluate_markers"
+          ],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "tags.parse_tag",
+          "indexed": true,
+          "correct": [],
+          "missed": [
+            "utils.parse_wheel_filename"
+          ],
+          "extra": []
+        },
+        {
+          "target": "tags._get_config_var",
+          "indexed": true,
+          "correct": [
+            "tags._cpython_abis",
+            "tags._generic_abi",
+            "tags.interpreter_version"
+          ],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "version._parse_letter_version",
+          "indexed": true,
+          "correct": [
+            "version.Version.__init__"
+          ],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "utils.parse_wheel_filename",
+          "indexed": true,
+          "correct": [],
+          "missed": [],
+          "extra": []
+        },
+        {
+          "target": "utils.parse_sdist_filename",
+          "indexed": true,
+          "correct": [],
+          "missed": [],
+          "extra": []
+        }
+      ]
+    }
+  }
+}

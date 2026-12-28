@@ -1,0 +1,103 @@
+{
+  "wheel": "repolens_brain-0.3.0rc2.dev12-py3-none-any.whl",
+  "cases": [
+    {
+      "task": "click-bash-warning",
+      "status": "complete",
+      "checked": 1,
+      "commits": [
+        "d9db70cabdc9cb10cd5584464b8adb9a24545b92"
+      ]
+    },
+    {
+      "task": "click-pager-close",
+      "status": "partial",
+      "checked": 1,
+      "commits": [
+        "e892389f540e07c3f4a7e4acaf0a6b0ba4f7161a"
+      ],
+      "deep_status": "complete"
+    },
+    {
+      "task": "click-incomplete-argument",
+      "status": "complete",
+      "checked": 1,
+      "commits": [
+        "e79c2b47aa5b456e6c70f980ecf0f883447eb340"
+      ]
+    },
+    {
+      "task": "packaging-prerelease-bounds",
+      "status": "complete",
+      "checked": 1,
+      "commits": [
+        "cf2cbe2aec28f87c6228a6fb136c27931c9af407"
+      ]
+    },
+    {
+      "task": "packaging-epoch-padding",
+      "status": "complete",
+      "checked": 1,
+      "commits": [
+        "c52d2b30465ace6d11f54c01b6ea30419a94b5ef"
+      ]
+    },
+    {
+      "task": "packaging-version-docstring",
+      "status": "skipped",
+      "checked": 0,
+      "commits": []
+    },
+    {
+      "task": "precision",
+      "status": "complete",
+      "checked": 1,
+      "commits": [
+        "e5a3976c5a053ae681ec388308d95065e4e35498"
+      ]
+    },
+    {
+      "task": "conversion",
+      "status": "partial",
+      "checked": 1,
+      "commits": [
+        "33119c0a88a2cd1b204e660c1d2b09c5a5b8791e"
+      ],
+      "deep_status": "complete"
+    },
+    {
+      "task": "decimal-count",
+      "status": "complete",
+      "checked": 1,
+      "commits": []
+    },
+    {
+      "task": "remainder",
+      "status": "complete",
+      "checked": 1,
+      "commits": [
+        "9245cd04c043d0d646497934df72549943d5f868"
+      ]
+    },
+    {
+      "task": "loop-exit",
+      "status": "complete",
+      "checked": 1,
+      "commits": [],
+      "isolated_revisions": {
+        "more_itertools.more.iterate": 3
+      }
+    },
+    {
+      "task": "callback",
+      "status": "complete",
+      "checked": 1,
+      "commits": [
+        "cd0a3a87d231033db06a3c222fe893025e398a86"
+      ],
+      "isolated_revisions": {
+        "more_itertools.more.iterate": 3
+      }
+    }
+  ]
+}

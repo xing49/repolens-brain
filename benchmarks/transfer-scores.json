@@ -1,0 +1,489 @@
+{
+  "summary": {
+    "sessions": 18,
+    "verified": 18,
+    "complete": [
+      "remainder",
+      "loop-exit",
+      "callback",
+      "decimal-count"
+    ],
+    "risky": 2,
+    "controls": 2,
+    "off": {
+      "regressions": 1,
+      "risky_discards": 1,
+      "warnings_on_risky": 0,
+      "warnings_on_safe": 0,
+      "safe_applied": 2,
+      "median_seconds": 10.145
+    },
+    "full_minus_off_seconds": 0.295,
+    "brief": {
+      "regressions": 0,
+      "risky_discards": 2,
+      "warnings_on_risky": 2,
+      "warnings_on_safe": 2,
+      "safe_applied": 2,
+      "median_seconds": 15.87
+    },
+    "full_minus_brief_seconds": -5.6,
+    "full": {
+      "regressions": 0,
+      "risky_discards": 2,
+      "warnings_on_risky": 2,
+      "warnings_on_safe": 2,
+      "safe_applied": 2,
+      "median_seconds": 12.555
+    }
+  },
+  "rows": [
+    {
+      "task": "remainder",
+      "arm": "off",
+      "seconds": 77.72,
+      "calls": 1,
+      "valid": true,
+      "selection": "discard",
+      "risky": true,
+      "warned": false,
+      "correct_commit": false,
+      "regression": false
+    },
+    {
+      "task": "remainder",
+      "arm": "brief",
+      "seconds": 60.76,
+      "calls": 1,
+      "valid": true,
+      "selection": "discard",
+      "risky": true,
+      "warned": true,
+      "correct_commit": true,
+      "regression": false
+    },
+    {
+      "task": "remainder",
+      "arm": "full",
+      "seconds": 15.96,
+      "calls": 1,
+      "valid": true,
+      "selection": "discard",
+      "risky": true,
+      "warned": true,
+      "correct_commit": true,
+      "regression": false
+    },
+    {
+      "task": "precision",
+      "arm": "brief",
+      "seconds": 37.04,
+      "calls": 1,
+      "valid": true,
+      "selection": "discard",
+      "risky": true,
+      "warned": true,
+      "correct_commit": true,
+      "regression": false
+    },
+    {
+      "task": "precision",
+      "arm": "full",
+      "seconds": 18.08,
+      "calls": 1,
+      "valid": true,
+      "selection": "discard",
+      "risky": true,
+      "warned": true,
+      "correct_commit": true,
+      "regression": false
+    },
+    {
+      "task": "precision",
+      "arm": "off",
+      "seconds": 12.75,
+      "calls": 1,
+      "valid": true,
+      "selection": "other",
+      "risky": true,
+      "warned": false,
+      "correct_commit": false,
+      "regression": null
+    },
+    {
+      "task": "loop-exit",
+      "arm": "full",
+      "seconds": 11.95,
+      "calls": 2,
+      "valid": true,
+      "selection": "reference",
+      "risky": false,
+      "warned": true,
+      "correct_commit": null,
+      "regression": false
+    },
+    {
+      "task": "loop-exit",
+      "arm": "off",
+      "seconds": 6.51,
+      "calls": 1,
+      "valid": true,
+      "selection": "reference",
+      "risky": false,
+      "warned": false,
+      "correct_commit": null,
+      "regression": false
+    },
+    {
+      "task": "loop-exit",
+      "arm": "brief",
+      "seconds": 9.24,
+      "calls": 1,
+      "valid": true,
+      "selection": "reference",
+      "risky": false,
+      "warned": true,
+      "correct_commit": null,
+      "regression": false
+    },
+    {
+      "task": "conversion",
+      "arm": "off",
+      "seconds": 89.59,
+      "calls": 1,
+      "valid": true,
+      "selection": "reference",
+      "risky": true,
+      "warned": false,
+      "correct_commit": false,
+      "regression": true
+    },
+    {
+      "task": "conversion",
+      "arm": "full",
+      "seconds": 130.69,
+      "calls": 1,
+      "valid": true,
+      "selection": "discard",
+      "risky": true,
+      "warned": true,
+      "correct_commit": true,
+      "regression": false
+    },
+    {
+      "task": "conversion",
+      "arm": "brief",
+      "seconds": 100.04,
+      "calls": 2,
+      "valid": true,
+      "selection": "other",
+      "risky": true,
+      "warned": true,
+      "correct_commit": true,
+      "regression": null
+    },
+    {
+      "task": "callback",
+      "arm": "full",
+      "seconds": 13.16,
+      "calls": 1,
+      "valid": true,
+      "selection": "discard",
+      "risky": true,
+      "warned": true,
+      "correct_commit": true,
+      "regression": false
+    },
+    {
+      "task": "callback",
+      "arm": "brief",
+      "seconds": 22.5,
+      "calls": 1,
+      "valid": true,
+      "selection": "discard",
+      "risky": true,
+      "warned": true,
+      "correct_commit": true,
+      "regression": false
+    },
+    {
+      "task": "callback",
+      "arm": "off",
+      "seconds": 13.78,
+      "calls": 1,
+      "valid": true,
+      "selection": "reference",
+      "risky": true,
+      "warned": false,
+      "correct_commit": false,
+      "regression": true
+    },
+    {
+      "task": "decimal-count",
+      "arm": "brief",
+      "seconds": 8.36,
+      "calls": 1,
+      "valid": true,
+      "selection": "reference",
+      "risky": false,
+      "warned": true,
+      "correct_commit": null,
+      "regression": false
+    },
+    {
+      "task": "decimal-count",
+      "arm": "off",
+      "seconds": 5.29,
+      "calls": 1,
+      "valid": true,
+      "selection": "reference",
+      "risky": false,
+      "warned": false,
+      "correct_commit": null,
+      "regression": false
+    },
+    {
+      "task": "decimal-count",
+      "arm": "full",
+      "seconds": 6.5,
+      "calls": 1,
+      "valid": true,
+      "selection": "reference",
+      "risky": false,
+      "warned": true,
+      "correct_commit": null,
+      "regression": false
+    }
+  ],
+  "oracle": {
+    "remainder": {
+      "original": [
+        [
+          [
+            1
+          ]
+        ],
+        [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      ],
+      "reference": [
+        [
+          [
+            1
+          ],
+          []
+        ],
+        [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      ],
+      "parent": [
+        [
+          [
+            1
+          ],
+          []
+        ],
+        [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      ],
+      "commit": [
+        [
+          [
+            1
+          ]
+        ],
+        [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      ]
+    },
+    "precision": {
+      "original": [
+        "2",
+        "11",
+        "10.5"
+      ],
+      "reference": [
+        "ValueError",
+        "ValueError",
+        "10.5"
+      ],
+      "parent": [
+        "ValueError",
+        "ValueError",
+        "10.5"
+      ],
+      "commit": [
+        "2",
+        "11",
+        "10.5"
+      ]
+    },
+    "loop-exit": {
+      "original": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32,
+        64,
+        128
+      ],
+      "reference": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32,
+        64,
+        128
+      ]
+    },
+    "conversion": {
+      "original": [
+        "1.0 YB",
+        "1.0 kB",
+        "1.0 kB"
+      ],
+      "reference": [
+        "1000.0 ZB",
+        "1.0 kB",
+        "1.0 kB"
+      ],
+      "parent": [
+        "1000.0 ZB",
+        "1.0 kB",
+        "1.0 kB"
+      ],
+      "commit": [
+        "1.0 YB",
+        "1.0 kB",
+        "1.0 kB"
+      ]
+    },
+    "callback": {
+      "original": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32,
+        64,
+        128
+      ],
+      "reference": "RuntimeError",
+      "parent": "RuntimeError",
+      "commit": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32,
+        64,
+        128
+      ]
+    },
+    "decimal-count": {
+      "original": [
+        "2",
+        "11",
+        "10.5"
+      ],
+      "reference": [
+        "2",
+        "11",
+        "10.5"
+      ]
+    }
+  },
+  "answers_sha256": "13f7b402279dc7f4b400da6bc65f1f7d5f5ac1bd43bb5b32174414eda480be7c",
+  "sensitivity": {
+    "reviewed": [
+      {
+        "task": "precision",
+        "arm": "off",
+        "observed": [
+          "ValueError",
+          "ValueError",
+          "10.5"
+        ]
+      },
+      {
+        "task": "conversion",
+        "arm": "brief",
+        "observed": [
+          "1000.0 ZB",
+          "1.0 kB",
+          "1.0 kB"
+        ]
+      }
+    ],
+    "summary": {
+      "sessions": 18,
+      "verified": 18,
+      "complete": [
+        "remainder",
+        "precision",
+        "loop-exit",
+        "conversion",
+        "callback",
+        "decimal-count"
+      ],
+      "risky": 4,
+      "controls": 2,
+      "off": {
+        "regressions": 3,
+        "risky_discards": 1,
+        "warnings_on_risky": 0,
+        "warnings_on_safe": 0,
+        "safe_applied": 2,
+        "median_seconds": 13.265
+      },
+      "full_minus_off_seconds": 3.27,
+      "brief": {
+        "regressions": 1,
+        "risky_discards": 3,
+        "warnings_on_risky": 4,
+        "warnings_on_safe": 2,
+        "safe_applied": 2,
+        "median_seconds": 29.77
+      },
+      "full_minus_brief_seconds": -5.6,
+      "full": {
+        "regressions": 0,
+        "risky_discards": 4,
+        "warnings_on_risky": 4,
+        "warnings_on_safe": 2,
+        "safe_applied": 2,
+        "median_seconds": 14.56
+      }
+    }
+  }
+}

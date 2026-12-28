@@ -1,0 +1,352 @@
+[
+  {
+    "id": "click-bash-warning",
+    "revision": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+    "symbol": "src.click.shell_completion.BashComplete._check_version",
+    "file": "src/click/shell_completion.py",
+    "trials": [
+      {
+        "scenario": "old Bash",
+        "result": {
+          "generated": true,
+          "warned": true
+        },
+        "check": {
+          "line": 317,
+          "text": "                echo(",
+          "coverage": "executed",
+          "guards": [
+            {
+              "line": 313,
+              "when": true,
+              "condition": "match is not None"
+            },
+            {
+              "line": 316,
+              "when": true,
+              "condition": "major < '4' or (major == '4' and minor < '4')"
+            }
+          ]
+        },
+        "executed_lines": [
+          308,
+          313,
+          317,
+          331,
+          332
+        ],
+        "missing_lines": [
+          325
+        ]
+      },
+      {
+        "scenario": "missing Bash",
+        "result": "FileNotFoundError",
+        "check": {
+          "line": 317,
+          "text": "                echo(",
+          "coverage": "missed",
+          "guards": [
+            {
+              "line": 313,
+              "when": true,
+              "condition": "match is not None"
+            },
+            {
+              "line": 316,
+              "when": true,
+              "condition": "major < '4' or (major == '4' and minor < '4')"
+            }
+          ]
+        },
+        "executed_lines": [
+          308,
+          331
+        ],
+        "missing_lines": [
+          313,
+          317,
+          325,
+          332
+        ]
+      }
+    ]
+  },
+  {
+    "id": "click-pager-close",
+    "revision": "874ca2bc1c30d93a4ac6e36a15ed685eafe89097",
+    "symbol": "src.click._termui_impl._tempfilepager",
+    "file": "src/click/_termui_impl.py",
+    "trials": [
+      {
+        "scenario": "Linux with PAGER",
+        "result": {
+          "pipe": true,
+          "temp": false
+        },
+        "check": {
+          "line": 462,
+          "text": "        os.close(fd)",
+          "coverage": "missed",
+          "guards": []
+        },
+        "executed_lines": [
+          375
+        ],
+        "missing_lines": [
+          374,
+          379,
+          451,
+          462,
+          463
+        ]
+      },
+      {
+        "scenario": "direct helper",
+        "result": {
+          "closed_on_non_windows": true
+        },
+        "check": {
+          "line": 462,
+          "text": "        os.close(fd)",
+          "coverage": "executed",
+          "guards": []
+        },
+        "executed_lines": [
+          451,
+          462,
+          463
+        ],
+        "missing_lines": [
+          374,
+          375,
+          379
+        ]
+      }
+    ]
+  },
+  {
+    "id": "packaging-prerelease-bounds",
+    "revision": "d8e3b31b734926ebbcaff654279f6855a73e052f",
+    "symbol": "src.packaging.specifiers.Specifier.prereleases",
+    "file": "src/packaging/specifiers.py",
+    "trials": [
+      {
+        "scenario": "automatic",
+        "result": {
+          "includes_earlier_prerelease": true
+        },
+        "check": {
+          "line": 268,
+          "text": "                return True",
+          "coverage": "executed",
+          "guards": [
+            {
+              "line": 252,
+              "when": false,
+              "condition": "self._prereleases is not None"
+            },
+            {
+              "line": 259,
+              "when": true,
+              "condition": "operator in ['==', '>=', '<=', '~=', '===', '>', '<']"
+            },
+            {
+              "line": 267,
+              "when": true,
+              "condition": "Version(version).is_prerelease"
+            }
+          ]
+        },
+        "executed_lines": [
+          259,
+          268,
+          548
+        ],
+        "missing_lines": [
+          253,
+          558,
+          612,
+          617,
+          624
+        ]
+      },
+      {
+        "scenario": "disabled contains",
+        "result": false,
+        "check": {
+          "line": 268,
+          "text": "                return True",
+          "coverage": "missed",
+          "guards": [
+            {
+              "line": 252,
+              "when": false,
+              "condition": "self._prereleases is not None"
+            },
+            {
+              "line": 259,
+              "when": true,
+              "condition": "operator in ['==', '>=', '<=', '~=', '===', '>', '<']"
+            },
+            {
+              "line": 267,
+              "when": true,
+              "condition": "Version(version).is_prerelease"
+            }
+          ]
+        },
+        "executed_lines": [
+          253,
+          548,
+          558
+        ],
+        "missing_lines": [
+          259,
+          268,
+          612,
+          617,
+          624
+        ]
+      },
+      {
+        "scenario": "only prerelease",
+        "result": [
+          "3.0.0a7"
+        ],
+        "check": {
+          "line": 268,
+          "text": "                return True",
+          "coverage": "missed",
+          "guards": [
+            {
+              "line": 252,
+              "when": false,
+              "condition": "self._prereleases is not None"
+            },
+            {
+              "line": 259,
+              "when": true,
+              "condition": "operator in ['==', '>=', '<=', '~=', '===', '>', '<']"
+            },
+            {
+              "line": 267,
+              "when": true,
+              "condition": "Version(version).is_prerelease"
+            }
+          ]
+        },
+        "executed_lines": [
+          253,
+          612,
+          624
+        ],
+        "missing_lines": [
+          259,
+          268,
+          548,
+          558,
+          617
+        ]
+      },
+      {
+        "scenario": "with final",
+        "result": [
+          "2.0"
+        ],
+        "check": {
+          "line": 268,
+          "text": "                return True",
+          "coverage": "missed",
+          "guards": [
+            {
+              "line": 252,
+              "when": false,
+              "condition": "self._prereleases is not None"
+            },
+            {
+              "line": 259,
+              "when": true,
+              "condition": "operator in ['==', '>=', '<=', '~=', '===', '>', '<']"
+            },
+            {
+              "line": 267,
+              "when": true,
+              "condition": "Version(version).is_prerelease"
+            }
+          ]
+        },
+        "executed_lines": [
+          253,
+          612,
+          617
+        ],
+        "missing_lines": [
+          259,
+          268,
+          548,
+          558,
+          624
+        ]
+      }
+    ]
+  },
+  {
+    "id": "packaging-zip-sdist",
+    "revision": "d8e3b31b734926ebbcaff654279f6855a73e052f",
+    "symbol": "src.packaging.utils.parse_sdist_filename",
+    "file": "src/packaging/utils.py",
+    "trials": [
+      {
+        "scenario": "invalid extension",
+        "result": "no cause",
+        "check": {
+          "line": 159,
+          "text": "        raise InvalidSdistFilename(",
+          "coverage": "missed",
+          "guards": [
+            {
+              "line": 151,
+              "when": false,
+              "condition": "not sep"
+            }
+          ]
+        },
+        "executed_lines": [
+          143
+        ],
+        "missing_lines": [
+          141,
+          157,
+          159,
+          163
+        ]
+      },
+      {
+        "scenario": "invalid ZIP version",
+        "result": "InvalidVersion",
+        "check": {
+          "line": 159,
+          "text": "        raise InvalidSdistFilename(",
+          "coverage": "executed",
+          "guards": [
+            {
+              "line": 151,
+              "when": false,
+              "condition": "not sep"
+            }
+          ]
+        },
+        "executed_lines": [
+          141,
+          157,
+          159
+        ],
+        "missing_lines": [
+          143,
+          163
+        ]
+      }
+    ]
+  }
+]

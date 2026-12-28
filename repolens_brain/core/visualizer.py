@@ -2,6 +2,7 @@
 
 import json
 import logging
+from html import escape
 from pathlib import Path
 from typing import Optional
 
@@ -72,8 +73,8 @@ const EDGE_COLORS = {{
 }};
 
 // ══ prep ════════════════════════════════════════════════════════════════════
-const nodes = DATA.nodes.map(n => ({...n}));
-const links = DATA.links.map(l => ({source: l.source, target: l.target, type: l.type}));
+const nodes = DATA.nodes.map(n => ({{...n}}));
+const links = DATA.links.map(l => ({{source: l.source, target: l.target, type: l.type}}));
 
 // build lookup
 const nodeById = new Map();
@@ -131,11 +132,14 @@ node.append("text")
 // ══ tooltip ═════════════════════════════════════════════════════════════════
 const tip = d3.select("#tooltip");
 node.on("mouseenter", (e, d) => {{
-  tip.style("display", "block")
-    .html(`<div class="tt-title">${{d.name || d.id}}</div>
-           <div class="tt-row"><span class="tt-label">type</span><span class="tt-val">${{d.type}}</span></div>
-           <div class="tt-row"><span class="tt-label">id</span><span class="tt-val">${{d.id}}</span></div>
-           ${{d.file ? `<div class="tt-row"><span class="tt-label">file</span><span class="tt-val">${{d.file}}</span></div>` : ""}}`);
+  tip.style("display", "block").text("");
+  tip.append("div").attr("class", "tt-title").text(d.name || d.id);
+  for (const key of ["type", "id", "file"]) {{
+    if (!d[key]) continue;
+    const row = tip.append("div").attr("class", "tt-row");
+    row.append("span").attr("class", "tt-label").text(key);
+    row.append("span").attr("class", "tt-val").text(d[key]);
+  }}
 }});
 node.on("mousemove", e => tip.style("left", (e.pageX + 14) + "px").style("top", (e.pageY - 14) + "px"));
 node.on("mouseleave", () => tip.style("display", "none"));
@@ -215,10 +219,10 @@ def generate_html(
     if not graph_json_path.exists():
         raise FileNotFoundError(f"graph.json not found: {graph_json_path}")
 
-    data = graph_json_path.read_text(encoding="utf-8")
-    t = title or graph_json_path.parent.name
-
-    html = _HTML.replace("{title}", t).replace("{graph_data}", data)
+    graph = json.loads(graph_json_path.read_text(encoding="utf-8"))
+    # HTML parses script end tags before JavaScript parses string literals.
+    data = json.dumps(graph, ensure_ascii=True).replace("<", "\\u003c")
+    html = _HTML.format(title=escape(title or graph_json_path.parent.name), graph_data=data)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(html, encoding="utf-8")
     logger.info("Visualization → %s", output_path)

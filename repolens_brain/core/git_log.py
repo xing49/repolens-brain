@@ -66,13 +66,17 @@ def cluster_commits(
         return []
 
     # Parse timestamps once
-    from datetime import datetime, timedelta
+    from datetime import datetime, timedelta, timezone
     timestamps: List[datetime] = []
     for e in events:
         try:
-            timestamps.append(datetime.fromisoformat(e.timestamp))
+            timestamp = datetime.fromisoformat(e.timestamp)
+            # Older cached events can omit the offset. Treat those as UTC.
+            if timestamp.tzinfo is None:
+                timestamp = timestamp.replace(tzinfo=timezone.utc)
         except (ValueError, TypeError):
-            timestamps.append(datetime.min)
+            timestamp = datetime.min.replace(tzinfo=timezone.utc)
+        timestamps.append(timestamp)
 
     window = timedelta(days=window_days)
 
@@ -106,15 +110,13 @@ def cluster_commits(
                     union(a, b)
 
     # Collect clusters
-    clusters: Dict[int, List[ChangeEvent]] = defaultdict(list)
-    for i, e in enumerate(events):
-        clusters[find(i)].append(e)
+    clusters: Dict[int, List[int]] = defaultdict(list)
+    for i in range(n):
+        clusters[find(i)].append(i)
 
-    # Sort clusters by earliest timestamp in each
-    result = sorted(clusters.values(), key=lambda c: min(
-        e.timestamp for e in c
-    ))
-    return result
+    # Compare instants, preserving the recorded offsets on the original events.
+    ordered = sorted(clusters.values(), key=lambda indices: min(timestamps[i] for i in indices))
+    return [[events[i] for i in indices] for indices in ordered]
 
 
 # ── GitLogParser ─────────────────────────────────────────────────────────────

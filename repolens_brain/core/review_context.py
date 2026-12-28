@@ -4,6 +4,7 @@ from pathlib import Path
 
 from repolens_brain.core.history_evidence import ACCESSORS, trace_python_function
 from repolens_brain.core.query_engine import QueryEngine
+from repolens_brain.core.review_paths import review_paths
 
 
 MAX_NEIGHBORS = 5
@@ -46,8 +47,10 @@ def _candidate(change: dict) -> dict:
         "patch": patch[:MAX_PATCH],
         "patch_truncated": change["patch_truncated"] or len(patch) > MAX_PATCH,
     }
-    if "previous_path" in change:
-        row["previous_path"] = change["previous_path"]
+    for key in ("name", "previous_path", "previous_name", "previous_line", "previous_commit", "lineage", "inferred",
+                "similarity", "lineage_evidence", "lineage_score"):
+        if key in change:
+            row[key] = change[key]
     return row
 
 
@@ -69,12 +72,16 @@ def _matching_fields(change: dict, needle: str) -> list[str]:
 def build_review_context(
     repo: Path, node_id: str, *, data_dir: Path | None = None,
     accessor: str | None = None, limit: int = 3, match: str | None = None,
+    include_paths: bool = False, coverage: dict | None = None, check_line: int | None = None,
 ) -> dict:
-    """Return verified function changes, original evidence and indexed call neighbors."""
+    """Return function changes, inference labels, original evidence and indexed call neighbors."""
     if not 1 <= limit <= 5:
         return {"error": "Choose a limit from 1 to 5."}
     if accessor is not None and accessor not in ACCESSORS:
         return {"error": "Use getter, setter, or deleter with a Python property."}
+    if check_line is not None and (type(check_line) is not int or check_line < 1):
+        return {"error": "Use a positive line number at Git HEAD."}
+    include_paths = include_paths or coverage is not None or check_line is not None
 
     if match is not None:
         match = match.strip()
@@ -94,20 +101,25 @@ def build_review_context(
         return {"error": f"Unknown symbol: {node_id}. Find its qualified ID with 'repolens-brain ask'."}
     node = graph.nodes[node_id]
     path = (node.get("file") or "").replace("\\", "/")
-    if node.get("type") != "function" or not path.endswith(".py"):
-        return {"error": "Review requires a Python function or method ID."}
+    is_class = node.get("type") == "class"
+    if (node.get("type") not in ("function", "class") or not path.endswith(".py")
+            or (is_class and (accessor or include_paths))):
+        return {"error": "Use a Python function or method for accessors and paths, or a top-level class for history."}
 
     changes, history = trace_python_function(
         repo, path, node_id, accessor, limit=FOCUS_SCAN_LIMIT if match else limit,
-        include_patch=True, include_commit_message=True,
+        include_patch=True, include_commit_message=True, include_revision=include_paths, is_class=is_class,
     )
+    if is_class and history["status"] == "unavailable":
+        return {"error": "Cannot locate the class at HEAD. Use a Python function, method or unique top-level class."}
     focus = None
     if match:
         needle = match.casefold()
         matches = [(change, _matching_fields(change, needle)) for change in changes]
         matching = [(change, fields) for change, fields in matches if fields]
         focus = {
-            "term": match, "verified_changes_searched": len(changes), "scan_limit": FOCUS_SCAN_LIMIT,
+            "term": match, "verified_changes_searched": sum(not c.get("inferred") for c in changes),
+            "scan_limit": FOCUS_SCAN_LIMIT,
             "matching_changes_found": len(matching),
             "patches_truncated": sum(change["patch_truncated"] for change in changes),
             "more_history_outside_scan": history["has_more"],
@@ -115,6 +127,8 @@ def build_review_context(
                 change["patch_truncated"] for change in changes
             ),
         }
+        if history.get("inferred"):
+            focus["inferred_changes_searched"] = sum(bool(c.get("inferred")) for c in changes)
         if len(matching) > limit:
             history.update(status="partial", has_more=True)
             history.setdefault("detail", "Display limit reached; more matches in the scanned history.")
@@ -125,7 +139,7 @@ def build_review_context(
         ]
     else:
         rows = [_candidate(change) for change in changes]
-    return {
+    packet = {
         "node": {"id": node_id, "file": path},
         "scope": SCOPE,
         "history": history,
@@ -134,3 +148,11 @@ def build_review_context(
         "changes": rows,
         **({"focus": focus} if focus else {}),
     }
+    if include_paths:
+        try:
+            packet["paths"] = review_paths(
+                repo, path, node_id, history, packet["callers"], coverage, check_line,
+            )
+        except ValueError as error:
+            return {"error": str(error)}
+    return packet

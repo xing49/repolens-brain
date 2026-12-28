@@ -8,12 +8,30 @@ cd click-pager-demo
 git rev-parse HEAD
 ```
 
-The expected revision is `874ca2bc1c30d93a4ac6e36a15ed685eafe89097`. Stop if it differs. Use an environment that already has the candidate wheel installed. Write the graph outside Click’s checkout so the example leaves its source tree untouched:
+The expected revision is `874ca2bc1c30d93a4ac6e36a15ed685eafe89097`. Stop if it differs. Install the local development build (0.3.0rc2.dev3 or later) first.
+
+### Preview the change without an index
+
+Keep the eight leading spaces inside both strings so the command selects the close in the cleanup block.
+
+```sh
+repolens-brain check-edit src/click/_termui_impl.py --old "        os.close(fd)" --new "        if WIN: os.close(fd)"
+```
+
+Look for a high-risk warning citing `e892389f`. History is marked `partial` because the search stops at 12 changes to the function. The preview leaves the file unchanged. Add `--json` to inspect the evidence and coverage details.
+
+On dev5 or later, add `--deep` to follow up when `can_expand` is true. This searches up to 50 changes per function. The automatic hook keeps its original limits.
+
+### Inspect the callers
+
+Write the graph outside Click’s checkout to keep the source tree clean.
 
 ```sh
 repolens-brain scan . --lang python --output ../click-pager-index
 repolens-brain review src.click._termui_impl._tempfilepager --data ../click-pager-index
 ```
+
+With the newer local build, add `--paths` to show both calls at lines 374 and 379 and their guard conditions. Add `--check-line 462` to highlight the actual close. The [isolated line traces](../benchmarks/review-paths.md) include one test that bypasses that line and one that reaches it.
 
 ### Read what the packet establishes
 

@@ -1,17 +1,10 @@
-"""Incremental scanning — re-parse only changed files using git diff.
-
-On the first scan a state file (``state.json``) is written into the output
-directory recording the current HEAD commit and a hash of every scanned file.
-Subsequent ``--incremental`` scans diff against the recorded commit, re-parse
-only the changed files, and merge their contributions back into the existing
-graph.
-"""
+"""Cache per-file parse results before cross-file symbol resolution."""
 
 import hashlib
 import json
 import logging
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import List, Optional, Tuple
 
 from git import Repo
 
@@ -19,35 +12,67 @@ from repolens_brain.storage.models import Edge, Node
 
 logger = logging.getLogger(__name__)
 
-# ── Scan state ──────────────────────────────────────────────────────────────
-
 
 class ScanState:
-    """Persisted metadata about the last scan for incremental updates."""
+    """A snapshot of the exact files contributing to a scan."""
 
     def __init__(self, state_file: Path):
         self.state_file = state_file
-        self.last_commit: str = ""
-        self.file_hashes: Dict[str, str] = {}  # rel_path → sha256 hex
+        self.last_commit = ""
+        self.file_hashes: dict[str, str] = {}
+        self.parses: dict[str, dict] = {}
 
     def load(self) -> "ScanState":
-        if self.state_file.exists():
+        if not self.state_file.is_file():
+            return self
+        try:
             data = json.loads(self.state_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            logger.warning("Unreadable scan state, rebuilding the index")
+            return self
+        if isinstance(data, dict):
             self.last_commit = data.get("last_commit", "")
-            self.file_hashes = data.get("file_hashes", {})
+            if isinstance(data.get("file_hashes"), dict):
+                self.file_hashes = data["file_hashes"]
+            # Older state files have hashes but no reusable parse data.
+            if data.get("version") == 2 and isinstance(data.get("parses"), dict):
+                self.parses = data["parses"]
         return self
+
+    def lookup(
+        self, path: str, digest: str, language: str,
+    ) -> tuple[list[Node], list[Edge]] | None:
+        cached = self.parses.get(path)
+        if self.file_hashes.get(path) != digest or not isinstance(cached, dict):
+            return None
+        if cached.get("language") != language:
+            return None
+        try:
+            nodes = [Node(**node) for node in cached["nodes"]]
+            edges = [Edge(**edge) for edge in cached["edges"]]
+        except (KeyError, TypeError):
+            return None
+        return nodes, edges
+
+    def record(
+        self, path: str, digest: str, language: str, nodes: list[Node], edges: list[Edge],
+    ) -> None:
+        self.file_hashes[path] = digest
+        self.parses[path] = {
+            "language": language,
+            "nodes": [vars(node) for node in nodes],
+            "edges": [vars(edge) for edge in edges],
+        }
 
     def save(self) -> None:
         self.state_file.parent.mkdir(parents=True, exist_ok=True)
-        self.state_file.write_text(
-            json.dumps(
-                {"last_commit": self.last_commit, "file_hashes": self.file_hashes},
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
-
-    # ── helpers ────────────────────────────────────────────────────────
+        data = {
+            "version": 2,
+            "last_commit": self.last_commit,
+            "file_hashes": self.file_hashes,
+            "parses": self.parses,
+        }
+        self.state_file.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
 
     @staticmethod
     def hash_file(path: Path) -> str:
@@ -58,9 +83,9 @@ class ScanState:
     def current_commit(repo_path: Path) -> Optional[str]:
         """Return the SHA of HEAD, or None if there are no commits."""
         try:
-            repo = Repo(str(repo_path))
-            if repo.head.is_valid():
-                return repo.head.commit.hexsha
+            with Repo(str(repo_path)) as repo:
+                if repo.head.is_valid():
+                    return repo.head.commit.hexsha
         except Exception:
             pass
         return None
@@ -91,46 +116,24 @@ def changed_files(repo_path: Path, since_commit: str) -> list[Path]:
         logger.warning("No git repository found — cannot determine changed files")
         return []
 
-    repo = Repo(str(git_root))
-    changed: set[Path] = set()
+    with Repo(str(git_root)) as repo:
+        # Disabling rename detection includes both sides of a rename. NUL
+        # delimiters keep whitespace and non-ASCII path names intact.
+        changed = set()
+        for revision in (f"{since_commit}..HEAD", "HEAD"):
+            try:
+                diff = repo.git.diff("--name-only", "--no-renames", "-z", revision)
+                changed.update(diff.split("\0"))
+            except Exception:
+                logger.debug("Could not diff %s", revision, exc_info=True)
+        others = repo.git.ls_files("--others", "--exclude-standard", "-z")
+        changed.update(others.split("\0"))
 
-    # 1. Git diff between recorded commit and HEAD
-    try:
-        diff = repo.git.diff("--name-only", f"{since_commit}..HEAD")
-        for line in diff.split("\n"):
-            line = line.strip()
-            if line:
-                changed.add(git_root / line)
-    except Exception:
-        logger.debug("Could not diff %s..HEAD", since_commit[:8])
-
-    # 2. Uncommitted changes (staged + unstaged)
-    try:
-        diff = repo.git.diff("--name-only", "HEAD")
-        for line in diff.split("\n"):
-            line = line.strip()
-            if line:
-                changed.add(git_root / line)
-    except Exception:
-        pass
-
-    # 3. Untracked files
-    try:
-        others = repo.git.ls_files("--others", "--exclude-standard")
-        for line in others.split("\n"):
-            line = line.strip()
-            if line:
-                changed.add(git_root / line)
-    except Exception:
-        pass
-
-    # Filter to files that actually exist and match the repo_path scope
-    resolved = repo_path.resolve()
-    result = []
-    for f in sorted(changed):
-        if f.exists() and f.resolve().is_relative_to(resolved):
-            result.append(f)
-    return result
+    root = repo_path.resolve()
+    return [
+        git_root / name for name in sorted(changed)
+        if name and (git_root / name).resolve().is_relative_to(root)
+    ]
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -178,7 +181,7 @@ def remove_file_contributions(
 
     kept_edges = [
         e for e in edges
-        if e.from_node not in removed_ids
+        if e.from_node not in removed_ids and e.to_node not in removed_ids
     ]
 
     return kept_nodes, kept_edges

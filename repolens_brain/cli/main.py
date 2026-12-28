@@ -450,11 +450,22 @@ def trace(
 
     if result["symbol_changes"]:
         console.print()
-        console.print("[bold]Verified Python function changes:[/bold]")
+        heading = "class" if node["type"] == "class" else "function"
+        console.print(f"[bold]Python {heading} history:[/bold]")
         for c in result["symbol_changes"][:10]:
             location = f"{c['path']}:{c['line']}"
             if c.get("previous_path"):
                 location = f"{c['previous_path']} → {location}"
+            if c.get("previous_name") and c["previous_name"] != c["name"]:
+                location += f" ({c['previous_name']} → {c['name']})"
+            if c.get("inferred"):
+                location += " (inferred history)"
+            if c.get("lineage_evidence"):
+                location += " " + c["lineage_evidence"]
+            if score := c.get("lineage_score"):
+                location += f" · evidence {score['points']}/{score['possible']} points"
+            if "similarity" in c:
+                location += f" · body similarity {c['similarity']:.1%}"
             console.print(
                 f"  {c['commit_id'][:12]}  {c['change']} at {escape(location)}  {escape(c['message'])}"
             )
@@ -512,21 +523,125 @@ def _print_evidence_text(text: str) -> None:
     typer.echo(safe_text, nl=not safe_text.endswith("\n"))
 
 
+@app.command("check-edit")
+def check_edit(
+    file_path: str = typer.Argument(..., help="Python file relative to --repo"),
+    repo_path: Path = typer.Option(Path("."), "--repo", "-r", help="Git working directory"),
+    old: Optional[str] = typer.Option(None, "--old", help="Exact text in the working file"),
+    new: Optional[str] = typer.Option(None, "--new", help="Proposed replacement, including indentation"),
+    replace_all: bool = typer.Option(False, "--replace-all", help="Replace every exact occurrence"),
+    include_related: bool = typer.Option(False, "--include-related", help="Also list low-risk history leads"),
+    deep: bool = typer.Option(False, "--deep", help="Inspect up to 12 functions and 50 changes each"),
+    as_json: bool = typer.Option(False, "--json", help="Print the structured inspection result"),
+):
+    """Check a working file against HEAD, or preview --old and --new without editing it."""
+    from repolens_brain.edit_hook import format_warnings, inspect_edit
+
+    if (old is None) != (new is None) or (old is None and replace_all):
+        message = "Use --old and --new together. --replace-all requires this pair."
+        typer.echo(json.dumps({"error": message}) if as_json else message)
+        raise typer.Exit(code=2)
+    event = {
+        "cwd": str(repo_path), "tool_name": "Edit",
+        "tool_input": {"file_path": file_path, "old_string": old, "new_string": new,
+                       "replace_all": replace_all},
+    }
+    report = inspect_edit(event, include_related=include_related, from_head=old is None, deep=deep)
+    if as_json:
+        typer.echo(json.dumps(report))
+    else:
+        mode = "HEAD to working file" if old is None else "Proposed replacement"
+        _print_evidence_text(f"{mode} [{report['status']}] · {report['checked']} function(s) checked")
+        for detail in report["details"]:
+            _print_evidence_text(detail)
+        for node_id, count in report.get("isolated_revisions", {}).items():
+            _print_evidence_text(f"{node_id} · excluded unrelated Python 2 syntax in {count} revision(s).")
+        if report["can_expand"]:
+            _print_evidence_text("Run again with --deep to check more functions or older changes.")
+        findings = report["historical_fixes"]
+        message = format_warnings(findings)
+        if message:
+            _print_evidence_text(message)
+        elif report["checked"] and report["status"] != "unavailable":
+            _print_evidence_text("No warning in the inspected history. Verify behavior with tests.")
+        for item in findings:
+            if item["risk"] == "low":
+                _print_evidence_text(f"[low] {item['node_id']} · {item['commit_id']}")
+    if report["status"] == "unavailable":
+        raise typer.Exit(code=1)
+
+
+def _print_review_paths(paths: dict):
+    _print_evidence_text(f"\nSource paths ({paths['status']})")
+    if paths["status"] == "unavailable":
+        _print_evidence_text(paths["detail"])
+        return
+    _print_evidence_text(f"Git {paths['revision']}\n{paths['scope']}")
+    if paths.get("coverage_scope"):
+        _print_evidence_text(paths["coverage_scope"])
+    for row in [paths["target"], *paths["uses"]]:
+        kind = paths["kind"] if "sites" in row else "target"
+        _print_evidence_text(f"\n{kind} {row['id']}  ({row['file']}:{row['line']})")
+        for op in row.get("operations", []):
+            handlers = ", ".join(map(str, op["handlers"])) or "none"
+            cleanup = ", ".join(map(str, op["cleanup"])) or "none"
+            _print_evidence_text(
+                f"  L{op['line']} {op['operation']}  (except: {handlers}, finally body: {cleanup})"
+            )
+        if row.get("operations_truncated"):
+            _print_evidence_text("  [Operation preview truncated]")
+        for site in ([row["check"]] if "check" in row else row.get("sites", [])):
+            label = "Check" if "check" in row else "Site"
+            _print_evidence_text(f"  {label} L{site['line']}")
+            for guard in site.get("guards", []):
+                suffix = "..." if guard.get("truncated") else ""
+                _print_evidence_text(f"    L{guard['line']} {guard['condition']}{suffix} -> {guard['when']}")
+            if site.get("guards_truncated"):
+                _print_evidence_text("    [Earlier guards omitted]")
+        if row.get("total_sites", 0) > len(row.get("sites", [])):
+            _print_evidence_text("  [More sites omitted]")
+        for line in row["lines"]:
+            marker = ">" if line["line"] == row.get("check", {}).get("line") else " "
+            status = f" [{line['coverage']}]" if "coverage" in line else ""
+            suffix = "..." if line.get("truncated") else ""
+            _print_evidence_text(f"{marker}{line['line']:5}{status}  {line['text']}{suffix}")
+        if row["truncated"]:
+            _print_evidence_text("  [Source preview truncated]")
+    for name in paths["unresolved"]:
+        _print_evidence_text(f"  Unresolved site: {name}")
+    if paths["omitted_uses"]:
+        _print_evidence_text(f"  Additional uses omitted: {paths['omitted_uses']}")
+
+
 @app.command()
 def review(
-    node_id: str = typer.Argument(..., help="Fully qualified Python function or method ID"),
+    node_id: str = typer.Argument(..., help="Qualified Python function, method or top-level class ID"),
     repo_path: Path = typer.Option(Path("."), "--repo", "-r", help="Git repository"),
     data_dir: Optional[Path] = typer.Option(None, "--data", "-d", help="Index directory"),
     accessor: Optional[str] = typer.Option(None, "--accessor", help="getter, setter, or deleter"),
-    limit: int = typer.Option(3, "--limit", "-n", help="Recent function changes (1-5)"),
+    limit: int = typer.Option(3, "--limit", "-n", help="Recent symbol changes (1-5)"),
     as_json: bool = typer.Option(False, "--json", help="Emit one machine-readable JSON object"),
     match: Optional[str] = typer.Option(None, "--match", help="Find a literal in Git subjects or changed lines"),
+    include_paths: bool = typer.Option(False, "--paths", help="Inspect HEAD guards, exits and fallbacks"),
+    coverage_file: Optional[Path] = typer.Option(None, "--coverage", help="Coverage JSON from an isolated test"),
+    check_line: Optional[int] = typer.Option(None, "--check-line", help="Highlight a target body line at HEAD"),
 ):
-    """Review a Python function's Git evidence and static callers, entirely locally."""
+    """Review Git evidence for a Python function, method or top-level class locally."""
     from repolens_brain.core.review_context import build_review_context
 
+    coverage = None
+    if coverage_file is not None:
+        try:
+            coverage = json.loads(coverage_file.read_text(encoding="utf-8-sig"))
+            if not isinstance(coverage, dict):
+                raise ValueError
+        except (OSError, ValueError, RecursionError):
+            message = "Cannot read coverage JSON. Supply a valid coverage report."
+            typer.echo(json.dumps({"error": message}) if as_json else message)
+            raise typer.Exit(code=1)
     packet = build_review_context(
         repo_path, node_id, data_dir=data_dir, accessor=accessor, limit=limit, match=match,
+        include_paths=include_paths, coverage=coverage, check_line=check_line,
     )
     if as_json:
         typer.echo(json.dumps(packet))
@@ -544,6 +659,8 @@ def review(
             _print_evidence_text(f"\nStatic {label} ({len(rows)}/{group['total']})")
             for row in rows:
                 _print_evidence_text(f"  {row['id']}  ({row['file'] or 'unresolved'})")
+        if paths := packet.get("paths"):
+            _print_review_paths(paths)
         role = f" ({history['accessor']})" if history["accessor"] else ""
         _print_evidence_text(f"\nGit changes{role}: {history['status']}")
         if history.get("detail"):
@@ -555,14 +672,27 @@ def review(
             )
             if focus["search_incomplete"]:
                 _print_evidence_text("Search may be incomplete. Inspect Git history for earlier or omitted evidence.")
+            if focus.get("inferred_changes_searched"):
+                _print_evidence_text(f"Also searched {focus['inferred_changes_searched']} inferred change(s).")
             if not focus["matching_changes_found"]:
                 _print_evidence_text("No literal match. Try another token or inspect unfiltered history.")
         for row in packet["changes"]:
+            if row.get("inferred"):
+                _print_evidence_text("Inferred history. Verify the proposed connection in Git.")
+            if row.get("lineage_evidence"):
+                _print_evidence_text(row["lineage_evidence"])
+            if score := row.get("lineage_score"):
+                parts = ", ".join(f"{k} {v}" for k, v in score["components"].items())
+                _print_evidence_text(f"Evidence {score['points']}/{score['possible']} points ({parts})")
+            if "similarity" in row:
+                _print_evidence_text(f"Body similarity {row['similarity']:.1%}")
             _print_evidence_text(
                 f"\n{row['commit_id']}  {row['date']}  {row['change']}  {row['path']}:{row['line']}"
             )
             if row.get("previous_path"):
                 _print_evidence_text(f"Moved from {row['previous_path']}")
+            if row.get("previous_name") and row["previous_name"] != row["name"]:
+                _print_evidence_text(f"Name: {row['previous_name']} → {row['name']}")
             _print_evidence_text(row["message"])
             _print_evidence_text(row["patch"])
             if row["message_truncated"] or row["patch_truncated"]:
@@ -753,17 +883,17 @@ def visualize(
 
 @app.command()
 def timeline(
-    node_id: str = typer.Argument(..., help="Qualified Python function ID"),
+    node_id: str = typer.Argument(..., help="Qualified Python function, method or top-level class ID"),
     repo_path: str = typer.Option(".", "--repo", "-r", help="Path to the repository"),
     data_dir: Optional[Path] = typer.Option(None, "--data", "-d", help="Index directory (default: outputs/full in the repository)"),
     output: Optional[Path] = typer.Option(None, "--output", "-o", help="HTML file (default: timeline.html in the index)"),
     accessor: str = typer.Option(None, "--accessor", help="Property getter, setter, or deleter"),
 ):
-    """Export a standalone interactive timeline of verified Python function changes."""
+    """Export a standalone Python history timeline with inference labels."""
     engine = _load_query_engine(repo_path, data_dir)
     result = engine.trace_decision_chain(node_id, accessor, include_patch=True)
     if "error" in result or result.get("symbol_history") is None:
-        console.print(escape(result.get("error", "Timeline requires a Python function.")))
+        console.print(escape(result.get("error", "Timeline requires a Python function, method or top-level class.")))
         raise typer.Exit(code=1)
 
     from repolens_brain.core.timeline import write_timeline

@@ -1,0 +1,330 @@
+{
+  "projects": {
+    "virtualenv": {
+      "name": "virtualenv",
+      "repo": "pypa/virtualenv",
+      "tag": "20.28.0",
+      "commit": "bfc04e3616d66edc55a31b9627bc5ef35efdf62a"
+    },
+    "poetry": {
+      "name": "poetry",
+      "repo": "python-poetry/poetry",
+      "tag": "1.8.5",
+      "commit": "19a2f7bddb9bdf931a229ea0913a84021f3f9b93"
+    },
+    "pydantic": {
+      "name": "pydantic",
+      "repo": "pydantic/pydantic",
+      "tag": "v2.10.4",
+      "commit": "5bd3a6507b749fcd4833173fba88b3690ff77170"
+    },
+    "wheel": {
+      "name": "wheel",
+      "repo": "pypa/wheel",
+      "tag": "0.45.1",
+      "commit": "7855525de4093257e7bfb434877265e227356566"
+    }
+  },
+  "cases": [
+    {
+      "repo": "virtualenv",
+      "revision": "63e80ff",
+      "kind": "rename",
+      "path": "src/virtualenv/create/via_global_ref/builtin/cpython/mac_os.py",
+      "name": "CPythonmacOsFramework.desired_mach_o_image_path",
+      "old_path": "src/virtualenv/create/via_global_ref/builtin/cpython/mac_os.py",
+      "old_name": "CPythonmacOsFramework.image_ref"
+    },
+    {
+      "repo": "virtualenv",
+      "revision": "96013a8",
+      "kind": "rename",
+      "path": "src/virtualenv/interpreters/create/venv.py",
+      "name": "Venv._proxy_builtin_way",
+      "old_path": "src/virtualenv/interpreters/create/venv.py",
+      "old_name": "Venv._delegate_to_builtin_way"
+    },
+    {
+      "repo": "virtualenv",
+      "revision": "0b8b304",
+      "kind": "move_rename",
+      "path": "src/virtualenv/activation/xonsh/__init__.py",
+      "name": "XonshActivator.templates",
+      "old_path": "src/virtualenv/activation/xonosh/__init__.py",
+      "old_name": "XonoshActivator.templates"
+    },
+    {
+      "repo": "virtualenv",
+      "revision": "7928094",
+      "kind": "rename",
+      "path": "src/virtualenv/interpreters/discovery/py_info.py",
+      "name": "PythonInfo.find_exe_based_of",
+      "old_path": "src/virtualenv/interpreters/discovery/py_info.py",
+      "old_name": "PythonInfo.find_exe"
+    },
+    {
+      "repo": "virtualenv",
+      "revision": "cbbf465",
+      "kind": "new",
+      "path": "src/virtualenv/info.py",
+      "name": "fs_path_id"
+    },
+    {
+      "repo": "virtualenv",
+      "revision": "9bc1f9f",
+      "kind": "new",
+      "path": "src/virtualenv/activation/via_template.py",
+      "name": "read_binary"
+    },
+    {
+      "repo": "virtualenv",
+      "revision": "8856f51",
+      "kind": "new",
+      "path": "src/virtualenv/discovery/cached_py_info.py",
+      "name": "gen_cookie"
+    },
+    {
+      "repo": "poetry",
+      "revision": "2234d714",
+      "kind": "move_rename",
+      "path": "src/poetry/config/config.py",
+      "name": "Config.installer_max_workers",
+      "old_path": "src/poetry/installation/executor.py",
+      "old_name": "Executor._get_max_workers"
+    },
+    {
+      "repo": "poetry",
+      "revision": "f6913202",
+      "kind": "rename",
+      "path": "src/poetry/console/commands/check.py",
+      "name": "CheckCommand._validate_classifiers",
+      "old_path": "src/poetry/console/commands/check.py",
+      "old_name": "CheckCommand.validate_classifiers"
+    },
+    {
+      "repo": "poetry",
+      "revision": "36ca3271",
+      "kind": "move_rename",
+      "path": "src/poetry/utils/cache.py",
+      "name": "ArtifactCache.get_cached_archive_for_link",
+      "old_path": "src/poetry/installation/chef.py",
+      "old_name": "Chef.get_cached_archive_for_link"
+    },
+    {
+      "repo": "poetry",
+      "revision": "55127c89",
+      "kind": "rename",
+      "path": "src/poetry/factory.py",
+      "name": "Factory.create_pool",
+      "old_path": "src/poetry/factory.py",
+      "old_name": "Factory.configure_sources"
+    },
+    {
+      "repo": "poetry",
+      "revision": "f57cdc31",
+      "kind": "rename",
+      "path": "src/poetry/utils/env.py",
+      "name": "EnvManager.get_python_version",
+      "old_path": "src/poetry/utils/env.py",
+      "old_name": "EnvManager._get_python_version"
+    },
+    {
+      "repo": "poetry",
+      "revision": "be8e09ce",
+      "kind": "move_rename",
+      "path": "src/poetry/repositories/repository_pool.py",
+      "name": "RepositoryPool.has_default",
+      "old_path": "src/poetry/repositories/pool.py",
+      "old_name": "Pool.has_default"
+    },
+    {
+      "repo": "poetry",
+      "revision": "0af83a46",
+      "kind": "move",
+      "path": "src/poetry/repositories/cached_repository.py",
+      "name": "CachedRepository.get_release_info",
+      "old_path": "src/poetry/repositories/cached.py",
+      "old_name": "CachedRepository.get_release_info"
+    },
+    {
+      "repo": "poetry",
+      "revision": "cf213245",
+      "kind": "move_rename",
+      "path": "src/poetry/puzzle/solver.py",
+      "name": "Solver._progress",
+      "old_path": "src/poetry/puzzle/provider.py",
+      "old_name": "Provider.progress"
+    },
+    {
+      "repo": "poetry",
+      "revision": "d354f833",
+      "kind": "new",
+      "path": "src/poetry/utils/setup_reader.py",
+      "name": "string_list_values"
+    },
+    {
+      "repo": "poetry",
+      "revision": "a67c0ec2",
+      "kind": "new",
+      "path": "src/poetry/utils/helpers.py",
+      "name": "get_highest_priority_hash_type"
+    },
+    {
+      "repo": "poetry",
+      "revision": "f310a592",
+      "kind": "new",
+      "path": "src/poetry/console/commands/check.py",
+      "name": "CheckCommand._validate_dependencies_source"
+    },
+    {
+      "repo": "pydantic",
+      "revision": "12f89bee",
+      "kind": "move",
+      "path": "pydantic/_internal/_utils.py",
+      "name": "can_be_positional",
+      "old_path": "pydantic/_internal/_decorators.py",
+      "old_name": "can_be_positional"
+    },
+    {
+      "repo": "pydantic",
+      "revision": "07e2b729",
+      "kind": "rename",
+      "path": "pydantic/json_schema.py",
+      "name": "GenerateJsonSchema.sort",
+      "old_path": "pydantic/json_schema.py",
+      "old_name": "_sort_json_schema"
+    },
+    {
+      "repo": "pydantic",
+      "revision": "9bcb120c",
+      "kind": "move_rename",
+      "path": "pydantic/_internal/_generate_schema.py",
+      "name": "GenerateSchema._enum_schema",
+      "old_path": "pydantic/_internal/_std_types_schema.py",
+      "old_name": "get_enum_core_schema"
+    },
+    {
+      "repo": "pydantic",
+      "revision": "28ab4f3c",
+      "kind": "rename",
+      "path": "pydantic/_internal/_decorators.py",
+      "name": "count_positional_required_params",
+      "old_path": "pydantic/_internal/_decorators.py",
+      "old_name": "count_positional_params"
+    },
+    {
+      "repo": "pydantic",
+      "revision": "af41c8e7",
+      "kind": "rename",
+      "path": "pydantic/_internal/_discriminated_union.py",
+      "name": "set_discriminator_in_metadata",
+      "old_path": "pydantic/_internal/_discriminated_union.py",
+      "old_name": "set_discriminator"
+    },
+    {
+      "repo": "pydantic",
+      "revision": "a8bb201e",
+      "kind": "move",
+      "path": "pydantic/annotated_handlers.py",
+      "name": "GetCoreSchemaHandler.generate_schema",
+      "old_path": "pydantic/_internal/_annotated_handlers.py",
+      "old_name": "GetCoreSchemaHandler.generate_schema"
+    },
+    {
+      "repo": "pydantic",
+      "revision": "7814fde8",
+      "kind": "new",
+      "path": "pydantic/networks.py",
+      "name": "_BaseUrl.__len__"
+    },
+    {
+      "repo": "pydantic",
+      "revision": "fa69b4c0",
+      "kind": "new",
+      "path": "pydantic/fields.py",
+      "name": "FieldInfo.default_factory_takes_validated_data"
+    },
+    {
+      "repo": "pydantic",
+      "revision": "00bbb913",
+      "kind": "new",
+      "path": "pydantic/type_adapter.py",
+      "name": "TypeAdapter._fetch_parent_frame"
+    },
+    {
+      "repo": "wheel",
+      "revision": "59976ab",
+      "kind": "rename",
+      "path": "wheel/bdist_wheel.py",
+      "name": "bdist_wheel.license_paths",
+      "old_path": "wheel/bdist_wheel.py",
+      "old_name": "bdist_wheel.license_file"
+    },
+    {
+      "repo": "wheel",
+      "revision": "f211d9a",
+      "kind": "move",
+      "path": "wheel/install.py",
+      "name": "get_install_paths",
+      "old_path": "wheel/paths.py",
+      "old_name": "get_install_paths"
+    },
+    {
+      "repo": "wheel",
+      "revision": "d3b897e",
+      "kind": "move",
+      "path": "wheel/install.py",
+      "name": "reify.__get__",
+      "old_path": "wheel/decorator.py",
+      "old_name": "reify.__get__"
+    },
+    {
+      "repo": "wheel",
+      "revision": "a082b9d",
+      "kind": "move_rename",
+      "path": "wheel/metadata.py",
+      "name": "requires_to_requires_dist",
+      "old_path": "wheel/bdist_wheel.py",
+      "old_name": "bdist_wheel._to_requires_dist"
+    },
+    {
+      "repo": "wheel",
+      "revision": "24ddb40",
+      "kind": "rename",
+      "path": "wheel/install.py",
+      "name": "WheelFile.compatible",
+      "old_path": "wheel/install.py",
+      "old_name": "WheelFile.supported"
+    },
+    {
+      "repo": "wheel",
+      "revision": "3965ea7",
+      "kind": "move",
+      "path": "wheel/util.py",
+      "name": "open_for_csv",
+      "old_path": "wheel/bdist_wheel.py",
+      "old_name": "open_for_csv"
+    },
+    {
+      "repo": "wheel",
+      "revision": "2008f0b",
+      "kind": "new",
+      "path": "src/wheel/bdist_wheel.py",
+      "name": "_is_32bit_interpreter"
+    },
+    {
+      "repo": "wheel",
+      "revision": "f2af601",
+      "kind": "new",
+      "path": "src/wheel/bdist_wheel.py",
+      "name": "remove_readonly_exc"
+    },
+    {
+      "repo": "wheel",
+      "revision": "3b203dc",
+      "kind": "new",
+      "path": "src/wheel/cli/__init__.py",
+      "name": "parse_build_tag"
+    }
+  ]
+}

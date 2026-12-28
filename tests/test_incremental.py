@@ -1,12 +1,19 @@
 """Tests for incremental analysis helpers."""
 
+import json
 from pathlib import Path
+
+import pytest
+from git import Actor, Repo
 
 from repolens_brain.core.incremental import (
     _matches_stem,
+    changed_files,
     remove_file_contributions,
 )
 from repolens_brain.storage.models import Edge, Node
+from repolens_brain.core.parser import ASTParser
+from repolens_brain.pipelines.scan_pipeline import ScanPipeline
 
 
 class TestMatchesStem:
@@ -27,6 +34,11 @@ class TestMatchesStem:
 
 
 class TestRemoveFileContributions:
+    def test_removes_incoming_edges(self, tmp_path):
+        nodes = [Node("a.run", "function", "run", "a.py")]
+        edges = [Edge("b.call", "a.run", "CALLS")]
+        assert remove_file_contributions(nodes, edges, [tmp_path / "a.py"], tmp_path) == ([], [])
+
     def test_removes_file_and_children(self):
         nodes = [
             Node(id="core.parser", type="file", name="parser.py", file="core/parser.py"),
@@ -81,3 +93,89 @@ class TestRemoveFileContributions:
         assert "x.parser_v2.func" in kept_ids
         assert "x.parser" not in kept_ids
         assert "x.parser.func" not in kept_ids
+
+
+@pytest.fixture
+def indexed_project(tmp_path):
+    root = tmp_path / "source"
+    actor = Actor("Scan Test", "scan@example.invalid")
+    with Repo.init(root) as repo:
+        (root / "helper.py").write_text("def helper(): pass\n")
+        (root / "main.py").write_text("from helper import helper\ndef run(): helper()\n")
+        repo.index.add(["helper.py", "main.py"])
+        repo.index.commit("initial", author=actor, committer=actor)
+        scan = ScanPipeline(root, tmp_path / "index", language="python")
+        scan.run(incremental=True)
+        yield scan, repo
+
+
+def compare_full_scan(scan):
+    actual = scan.run(incremental=True)
+    clean = ScanPipeline(scan.repo_path, scan.output_dir.parent / "clean", language="python")
+    assert actual == clean.run()
+    graph = (scan.output_dir / "graph.json").read_bytes()
+    assert graph == (clean.output_dir / "graph.json").read_bytes()
+    return json.loads(graph)
+
+
+@pytest.mark.parametrize("rename", [False, True])
+def test_removed_source_and_dangling_caller(indexed_project, rename):
+    scan, repo = indexed_project
+    if rename:
+        repo.git.mv("helper.py", "moved.py")
+    else:
+        repo.git.rm("helper.py")
+    actor = Actor("Scan Test", "scan@example.invalid")
+    repo.index.commit("move or remove", author=actor, committer=actor)
+    changes = changed_files(scan.repo_path, "HEAD^")
+    assert scan.repo_path / "helper.py" in changes
+    if rename:
+        assert scan.repo_path / "moved.py" in changes
+    graph = compare_full_scan(scan)
+    assert not {"helper", "helper.helper"} & {node["id"] for node in graph["nodes"]}
+    assert not any(link["target"] == "moved.helper" for link in graph["links"])
+    (scan.repo_path / "helper.py").write_text("def helper(): pass\n")
+    restored = compare_full_scan(scan)
+    assert {"source": "main.run", "target": "helper.helper", "type": "CALLS"} in restored["links"]
+
+
+def test_reverted_dirty_changes_and_missing_graph(indexed_project):
+    scan, _ = indexed_project
+    path = scan.repo_path / "helper.py"
+    original = path.read_bytes()
+    path.write_text("def other(): pass\n")
+    compare_full_scan(scan)
+    path.write_bytes(original)
+    compare_full_scan(scan)
+    (scan.output_dir / "graph.json").unlink()
+    compare_full_scan(scan)
+
+
+def test_old_scan_state_and_damaged_cache_rebuild(indexed_project):
+    scan, _ = indexed_project
+    path = scan.output_dir / "state.json"
+    state = json.loads(path.read_text(encoding="utf-8"))
+    legacy = {key: state[key] for key in ("last_commit", "file_hashes")}
+    for contents in (json.dumps(legacy), '{"file_hashes":'):
+        path.write_text(contents, encoding="utf-8")
+        (scan.output_dir / "graph.json").write_text('{"nodes": [], "links": []}')
+        compare_full_scan(scan)
+
+
+def test_incremental_reuses_unchanged_parses_and_rechecks_targets(indexed_project, monkeypatch):
+    scan, _ = indexed_project
+    path = scan.repo_path / "helper.py"
+    path.write_text("def helper(): return 42\n")
+    parsed = []
+    parse = ASTParser.parse_file
+
+    def record(self, file_path, root_path):
+        parsed.append(file_path.name)
+        return parse(self, file_path, root_path)
+
+    monkeypatch.setattr(ASTParser, "parse_file", record)
+    scan.run(incremental=True)
+    scan.run(incremental=True)
+    assert parsed == ["helper.py"]
+    graph = json.loads((scan.output_dir / "graph.json").read_text(encoding="utf-8"))
+    assert {"source": "main.run", "target": "helper.helper", "type": "CALLS"} in graph["links"]

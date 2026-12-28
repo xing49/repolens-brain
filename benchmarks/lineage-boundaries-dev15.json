@@ -1,0 +1,494 @@
+{
+  "version": "0.3.0rc2.dev15",
+  "regressions": [],
+  "functions": {
+    "counts": {
+      "miss": 17,
+      "hit": 4,
+      "control": 6
+    },
+    "miss_coverage": {
+      "complete": 5,
+      "partial": 12
+    },
+    "cases": [
+      {
+        "repo": "tornado",
+        "event": "55c440d6ef8fe3cae5526356a0eb98266bc85647",
+        "name": "HTTPClientError.__init__",
+        "kind": "rename",
+        "status": "complete",
+        "changes": 1,
+        "earlier": false,
+        "outcome": "miss"
+      },
+      {
+        "repo": "tornado",
+        "event": "1d8c0617d7535972f4f6fd2005000e690ae30ebf",
+        "name": "_ApplicationRouter.process_rule",
+        "kind": "rename",
+        "status": "complete",
+        "changes": 1,
+        "earlier": false,
+        "outcome": "miss"
+      },
+      {
+        "repo": "tornado",
+        "event": "addabd5190d4dc52d8695c7e2270511b5d5c21e1",
+        "name": "MultiYieldPoint.start",
+        "kind": "rename",
+        "status": "partial",
+        "changes": 2,
+        "earlier": true,
+        "detail": "Possible class migration. Verify the prior definition.",
+        "lineage_evidence": "Class Multi \u2192 MultiYieldPoint. Unchanged members include __init__, get_result, is_ready.",
+        "lineage_score": {
+          "points": 6,
+          "possible": 7,
+          "components": {
+            "class_header": 2,
+            "members": 4,
+            "import": 0
+          }
+        },
+        "earlier_commit": "94b483efc4b20e38ac250d96cb484150ddb0768b",
+        "outcome": "hit",
+        "link": "inferred_class_move",
+        "observed_path": "tornado/gen.py",
+        "observed_name": "Multi.start"
+      },
+      {
+        "repo": "tornado",
+        "event": "05c933dea1e0a8c73cedaaf4a491d3f85c4741ef",
+        "name": "CurlAsyncHTTPClient._curl_create",
+        "kind": "rename",
+        "status": "partial",
+        "changes": 1,
+        "earlier": false,
+        "detail": "Possible predecessor removed in the same commit. Check the parent diff.",
+        "outcome": "miss"
+      },
+      {
+        "repo": "tornado",
+        "event": "49bbd357274d53a62864acb8ef6d2dcf4782873d",
+        "name": "RequestHandler.set_signed_cookie",
+        "kind": "rename",
+        "status": "partial",
+        "changes": 7,
+        "earlier": true,
+        "detail": "Some historical Python revisions could not be parsed.",
+        "lineage_score": {
+          "points": 6,
+          "possible": 6,
+          "components": {
+            "structure": 4,
+            "parameters": 2,
+            "caller": 0,
+            "import": 0
+          }
+        },
+        "earlier_commit": "def64687dbda6598b656aa85ab2cb56555f2fc81",
+        "outcome": "hit",
+        "link": "inferred_rename",
+        "observed_path": "tornado/web.py",
+        "observed_name": "RequestHandler.set_secure_cookie"
+      },
+      {
+        "repo": "tornado",
+        "event": "f19f86891571a0d7e81e0d98de12ca223395993d",
+        "name": "RequestHandler._clear_representation_headers",
+        "kind": "rename",
+        "status": "partial",
+        "changes": 1,
+        "earlier": false,
+        "detail": "Possible predecessor removed in the same commit. Check the parent diff.",
+        "outcome": "miss"
+      },
+      {
+        "repo": "tornado",
+        "event": "2a157f41480f29131983758a61fb988c33443399",
+        "name": "WebSocketProtocol13.periodic_ping",
+        "kind": "rename",
+        "status": "complete",
+        "changes": 1,
+        "earlier": false,
+        "outcome": "miss"
+      },
+      {
+        "repo": "tornado",
+        "event": "d5ba4a1695fbf7c6a3e54313262639b198291533",
+        "name": "_unquote_replace",
+        "kind": "new",
+        "status": "complete",
+        "changes": 1,
+        "earlier": false,
+        "outcome": "control"
+      },
+      {
+        "repo": "tornado",
+        "event": "fb119c767e9c43e71ea823311b0d53f566d86b73",
+        "name": "is_transfer_encoding_chunked",
+        "kind": "new",
+        "status": "complete",
+        "changes": 1,
+        "earlier": false,
+        "outcome": "control"
+      },
+      {
+        "repo": "astroid",
+        "event": "eb711d20a4ed5f9e8ff8e7ad797d27adc43d8ccd",
+        "name": "UninferableBase.__getattribute__",
+        "kind": "rename",
+        "status": "complete",
+        "changes": 1,
+        "earlier": false,
+        "outcome": "miss"
+      },
+      {
+        "repo": "astroid",
+        "event": "39fdd0de8bca4264c7329aa3de947bbc99432a0d",
+        "name": "PathSpecFinder.find_module",
+        "kind": "rename",
+        "status": "partial",
+        "changes": 1,
+        "earlier": false,
+        "detail": "Possible class predecessor without a matching import change.",
+        "outcome": "miss"
+      },
+      {
+        "repo": "astroid",
+        "event": "d3d9bcbc91dfb60ee88b1a6667db92fd00172d67",
+        "name": "Uninferable.__call__",
+        "kind": "rename",
+        "status": "partial",
+        "changes": 1,
+        "earlier": false,
+        "detail": "Possible class predecessor without a matching import change.",
+        "outcome": "miss"
+      },
+      {
+        "repo": "astroid",
+        "event": "082774ad6cc672836b47258f73014067c79235ac",
+        "name": "Call._populate_context_lookup",
+        "kind": "move_rename",
+        "status": "partial",
+        "changes": 1,
+        "earlier": false,
+        "detail": "Possible predecessor removed in the same commit. Check the parent diff.",
+        "outcome": "miss"
+      },
+      {
+        "repo": "astroid",
+        "event": "f26dbe419ac15a87ed65e9b55ed15d3d8100b608",
+        "name": "EmptyNode.has_underlying_object",
+        "kind": "move_rename",
+        "status": "complete",
+        "changes": 1,
+        "earlier": false,
+        "outcome": "miss"
+      },
+      {
+        "repo": "astroid",
+        "event": "a0b961c00c9de9319fe8774981290a4c797fd6ff",
+        "name": "Statement.next_sibling",
+        "kind": "move",
+        "status": "partial",
+        "changes": 6,
+        "earlier": true,
+        "detail": "Possible predecessor removed in the same commit. Check the parent diff.",
+        "lineage_score": {
+          "points": 6,
+          "possible": 6,
+          "components": {
+            "structure": 4,
+            "parameters": 2,
+            "caller": 0,
+            "import": 0
+          }
+        },
+        "earlier_commit": "da4471aa4c907a6ef364f0385ed69496a154efa5",
+        "outcome": "hit",
+        "link": "exact_move",
+        "observed_path": "astroid/nodes/node_classes.py",
+        "observed_name": "Statement.next_sibling"
+      },
+      {
+        "repo": "astroid",
+        "event": "f0c77e1f99df0f32fdfdbe14d85cf89bb36675ad",
+        "name": "safe_infer",
+        "kind": "move",
+        "status": "partial",
+        "changes": 1,
+        "earlier": false,
+        "detail": "Possible predecessor removed in the same commit. Check the parent diff.",
+        "outcome": "miss"
+      },
+      {
+        "repo": "astroid",
+        "event": "d7be465ef2951dc5ea45b495ed31b69e0e8e4017",
+        "name": "generic_type_assigned_stmts",
+        "kind": "new",
+        "status": "complete",
+        "changes": 1,
+        "earlier": false,
+        "outcome": "control"
+      },
+      {
+        "repo": "astroid",
+        "event": "d1f934742b48ff2e9da199ecba43e4172325a37a",
+        "name": "_collections_abc_313_transform",
+        "kind": "new",
+        "status": "complete",
+        "changes": 1,
+        "earlier": false,
+        "outcome": "control"
+      },
+      {
+        "repo": "aiohttp",
+        "event": "b348e0f47c8ad16f898fd0dffa00c814b259131e",
+        "name": "StreamWriter.enable_compression",
+        "kind": "rename",
+        "status": "partial",
+        "changes": 1,
+        "earlier": false,
+        "detail": "Possible predecessor without a verified caller. Check the parent diff.",
+        "outcome": "miss"
+      },
+      {
+        "repo": "aiohttp",
+        "event": "bf9bf42b9ffd2045814f3b64e29bb6f40c6c64ef",
+        "name": "Server.connection_made",
+        "kind": "rename",
+        "status": "partial",
+        "changes": 2,
+        "earlier": true,
+        "detail": "Possible class predecessor without a matching import change.",
+        "lineage_evidence": "Class WebServer \u2192 Server. Unchanged members include __call__, _make_request, connection_lost, connections.",
+        "lineage_score": {
+          "points": 6,
+          "possible": 7,
+          "components": {
+            "class_header": 2,
+            "members": 4,
+            "import": 0
+          }
+        },
+        "earlier_commit": "fce908be5b553a762063d8a4931466162d0cb403",
+        "outcome": "hit",
+        "link": "inferred_class_move",
+        "observed_path": "aiohttp/web_server.py",
+        "observed_name": "WebServer.connection_made"
+      },
+      {
+        "repo": "aiohttp",
+        "event": "f2f0637eec0a09261d682d1f68b7b0030dd9b179",
+        "name": "ThreadedResolver.resolve",
+        "kind": "rename",
+        "status": "partial",
+        "changes": 1,
+        "earlier": false,
+        "detail": "Possible class predecessor without a matching import change.",
+        "outcome": "miss"
+      },
+      {
+        "repo": "aiohttp",
+        "event": "446ed9ef7112c269edf728c01ea7dbfc0df96a50",
+        "name": "_make_ssl_context",
+        "kind": "rename",
+        "status": "partial",
+        "changes": 1,
+        "earlier": false,
+        "detail": "Possible predecessor removed in the same commit. Check the parent diff.",
+        "outcome": "miss"
+      },
+      {
+        "repo": "aiohttp",
+        "event": "984b300fd4f87c4a8d33a4250556636bc2e7beb4",
+        "name": "parse_http_date",
+        "kind": "move_rename",
+        "status": "partial",
+        "changes": 1,
+        "earlier": false,
+        "detail": "Possible predecessor removed in the same commit. Check the parent diff.",
+        "outcome": "miss"
+      },
+      {
+        "repo": "aiohttp",
+        "event": "22a9243a32d7dc16149a0ca74170acc7ab6a7372",
+        "name": "_unquote_path_safe",
+        "kind": "rename",
+        "status": "partial",
+        "changes": 1,
+        "earlier": false,
+        "detail": "Possible predecessor removed in the same commit. Check the parent diff.",
+        "outcome": "miss"
+      },
+      {
+        "repo": "aiohttp",
+        "event": "51870a9d1fd13cc9393e803795428bfba3999606",
+        "name": "FileResponse._etag_match",
+        "kind": "rename",
+        "status": "partial",
+        "changes": 1,
+        "earlier": false,
+        "detail": "Possible predecessor removed in the same commit. Check the parent diff.",
+        "outcome": "miss"
+      },
+      {
+        "repo": "aiohttp",
+        "event": "1b78cae44d97e3eb5ea15a25319d5a5a3daf8c9f",
+        "name": "FileResponse._seek_and_read",
+        "kind": "new",
+        "status": "complete",
+        "changes": 1,
+        "earlier": false,
+        "outcome": "control"
+      },
+      {
+        "repo": "aiohttp",
+        "event": "653302e225428a07e15e758b28422262bd98d5de",
+        "name": "ClientRequest.skip_auto_headers",
+        "kind": "new",
+        "status": "complete",
+        "changes": 1,
+        "earlier": false,
+        "outcome": "control"
+      }
+    ]
+  },
+  "classes": {
+    "counts": {
+      "miss": 7,
+      "hit": 2
+    },
+    "miss_coverage": {
+      "complete": 4,
+      "partial": 3
+    },
+    "cases": [
+      {
+        "repo": "tornado",
+        "event": "55c440d6ef8fe3cae5526356a0eb98266bc85647",
+        "name": "HTTPClientError",
+        "kind": "rename",
+        "status": "complete",
+        "changes": 1,
+        "earlier": false,
+        "outcome": "miss"
+      },
+      {
+        "repo": "tornado",
+        "event": "1d8c0617d7535972f4f6fd2005000e690ae30ebf",
+        "name": "_ApplicationRouter",
+        "kind": "rename",
+        "status": "complete",
+        "changes": 1,
+        "earlier": false,
+        "outcome": "miss"
+      },
+      {
+        "repo": "tornado",
+        "event": "addabd5190d4dc52d8695c7e2270511b5d5c21e1",
+        "name": "MultiYieldPoint",
+        "kind": "rename",
+        "status": "partial",
+        "changes": 5,
+        "earlier": true,
+        "detail": "Result limit reached.",
+        "lineage_evidence": "Class Multi \u2192 MultiYieldPoint. Unchanged members include __init__, get_result, is_ready, start.",
+        "lineage_score": {
+          "points": 6,
+          "possible": 7,
+          "components": {
+            "class_header": 2,
+            "members": 4,
+            "import": 0
+          }
+        },
+        "earlier_commit": "91f3f0fe1f95bf032c1b258da21900988cb92153",
+        "outcome": "hit",
+        "link": "inferred_class_move",
+        "observed_path": "tornado/gen.py",
+        "observed_name": "Multi"
+      },
+      {
+        "repo": "astroid",
+        "event": "eb711d20a4ed5f9e8ff8e7ad797d27adc43d8ccd",
+        "name": "UninferableBase",
+        "kind": "rename",
+        "status": "complete",
+        "changes": 1,
+        "earlier": false,
+        "outcome": "miss"
+      },
+      {
+        "repo": "astroid",
+        "event": "39fdd0de8bca4264c7329aa3de947bbc99432a0d",
+        "name": "PathSpecFinder",
+        "kind": "rename",
+        "status": "partial",
+        "changes": 1,
+        "earlier": false,
+        "detail": "Possible class predecessor without a matching import change.",
+        "outcome": "miss"
+      },
+      {
+        "repo": "astroid",
+        "event": "d3d9bcbc91dfb60ee88b1a6667db92fd00172d67",
+        "name": "Uninferable",
+        "kind": "rename",
+        "status": "partial",
+        "changes": 1,
+        "earlier": false,
+        "detail": "Possible class predecessor without a matching import change.",
+        "outcome": "miss"
+      },
+      {
+        "repo": "aiohttp",
+        "event": "b348e0f47c8ad16f898fd0dffa00c814b259131e",
+        "name": "StreamWriter",
+        "kind": "rename",
+        "status": "complete",
+        "changes": 1,
+        "earlier": false,
+        "outcome": "miss"
+      },
+      {
+        "repo": "aiohttp",
+        "event": "bf9bf42b9ffd2045814f3b64e29bb6f40c6c64ef",
+        "name": "Server",
+        "kind": "rename",
+        "status": "partial",
+        "changes": 3,
+        "earlier": true,
+        "detail": "Possible class predecessor without a matching import change.",
+        "lineage_evidence": "Class WebServer \u2192 Server. Unchanged members include __call__, _make_request, connection_lost, connection_made.",
+        "lineage_score": {
+          "points": 6,
+          "possible": 7,
+          "components": {
+            "class_header": 2,
+            "members": 4,
+            "import": 0
+          }
+        },
+        "earlier_commit": "6130824bcbae9f33a5b8d63a84c4338797e9936f",
+        "outcome": "hit",
+        "link": "inferred_class_move",
+        "observed_path": "aiohttp/web_server.py",
+        "observed_name": "WebServer"
+      },
+      {
+        "repo": "aiohttp",
+        "event": "f2f0637eec0a09261d682d1f68b7b0030dd9b179",
+        "name": "ThreadedResolver",
+        "kind": "rename",
+        "status": "partial",
+        "changes": 1,
+        "earlier": false,
+        "detail": "Possible class predecessor without a matching import change.",
+        "outcome": "miss"
+      }
+    ]
+  }
+}

@@ -510,15 +510,17 @@ class QueryEngine:
         commits.sort(key=lambda c: c["date"])
         symbol_changes = []
         symbol_history = None
-        if is_python_function:
+        is_class = node_attr.get("type") == "class" and node_file.endswith(".py")
+        if is_python_function or is_class:
             symbol_changes, symbol_history = trace_python_function(
-                self.repo_path, node_file, node_id, accessor, include_patch=include_patch,
+                self.repo_path, node_file, node_id, accessor, include_patch=include_patch, is_class=is_class,
             )
 
         # 2. Find decisions linked to these commits
         decision_matches: List[dict] = []
         seen_titles: Set[str] = set()
-        related_commits = {commit["commit_id"][:8] for commit in [*commits, *symbol_changes]}
+        related_commits = {commit["commit_id"][:8] for commit in [*commits, *symbol_changes]
+                           if not commit.get("inferred")}
         for b in self._bindings:
             commit_id = b.get("commit_id", "")
             title = b.get("decision_title", "")

@@ -1,0 +1,114 @@
+{
+  "version": "0.3.0rc2.dev15",
+  "cases": [
+    {
+      "dev14_status": "complete",
+      "repo": "tornado",
+      "name": "CurlAsyncHTTPClient._curl_create",
+      "prior_name": "_curl_create",
+      "parent": {
+        "commit": "9e5430d6fa177e8bab1c225ac52e71e1697ae16f",
+        "path": "tornado/curl_httpclient.py",
+        "line": 264,
+        "end": 269
+      },
+      "event": {
+        "commit": "05c933dea1e0a8c73cedaaf4a491d3f85c4741ef",
+        "path": "tornado/curl_httpclient.py",
+        "line": 257,
+        "end": 262
+      },
+      "outcome": "hit",
+      "status": "partial",
+      "evidence": "A callback moved with the helper into the same class. Matching call in tornado/curl_httpclient.py (CurlAsyncHTTPClient.initialize). Parent 9e5430d6fa17 at tornado/curl_httpclient.py:264."
+    },
+    {
+      "dev14_status": "partial",
+      "repo": "astroid",
+      "name": "Call._populate_context_lookup",
+      "prior_name": "_populate_context_lookup",
+      "parent": {
+        "commit": "6ccc9341a855294981476ec29655d420f020f652",
+        "path": "astroid/inference.py",
+        "line": 1204,
+        "end": 1218
+      },
+      "event": {
+        "commit": "082774ad6cc672836b47258f73014067c79235ac",
+        "path": "astroid/nodes/node_classes.py",
+        "line": 1672,
+        "end": 1685
+      },
+      "outcome": "hit",
+      "status": "partial",
+      "evidence": "First argument became self in a registered caller. Matching call in astroid/inference.py (infer_call) \u2192 astroid/nodes/node_classes.py (Call._infer). Parent 6ccc9341a855 at astroid/inference.py:1204.",
+      "earlier_commit": "583a279106ac39417ab49e5ee30e6b3030c93c51"
+    },
+    {
+      "dev14_status": "complete",
+      "repo": "astroid",
+      "name": "EmptyNode.has_underlying_object",
+      "prior_name": "_has_underlying_object",
+      "parent": {
+        "commit": "396c5e16c168c93912a547a2eec0f46d7f4ed846",
+        "path": "astroid/raw_building.py",
+        "line": 70,
+        "end": 71
+      },
+      "event": {
+        "commit": "f26dbe419ac15a87ed65e9b55ed15d3d8100b608",
+        "path": "astroid/nodes/node_classes.py",
+        "line": 2553,
+        "end": 2554
+      },
+      "outcome": "hit",
+      "status": "partial",
+      "evidence": "Former class assignment became a method. Identity marker now from astroid/const.py. Binding in astroid/raw_building.py (nodes.EmptyNode.has_underlying_object = _has_underlying_object). Parent 396c5e16c168 at astroid/raw_building.py:70.",
+      "earlier_commit": "9eea91fd9f72b929d1cecec1d68a0986c52be2bf"
+    },
+    {
+      "dev14_status": "complete",
+      "repo": "aiohttp",
+      "name": "_make_ssl_context",
+      "prior_name": "TCPConnector._make_ssl_context",
+      "parent": {
+        "commit": "aca99bc3c73eb6b2ae1eccd7ef76bbe1df96e3f5",
+        "path": "aiohttp/connector.py",
+        "line": 986,
+        "end": 1001
+      },
+      "event": {
+        "commit": "446ed9ef7112c269edf728c01ea7dbfc0df96a50",
+        "path": "aiohttp/connector.py",
+        "line": 744,
+        "end": 762
+      },
+      "outcome": "hit",
+      "status": "partial",
+      "evidence": "Static factory gained a None guard. Both branches of _make_or_get_ssl_context now use precomputed values. Check initialization timing. Matching call in aiohttp/connector.py (TCPConnector._get_ssl_context). Parent aca99bc3c73e at aiohttp/connector.py:986.",
+      "earlier_commit": "adf4dea030ce12a356528b5854e668c4556743e3"
+    },
+    {
+      "dev14_status": "complete",
+      "repo": "aiohttp",
+      "name": "parse_http_date",
+      "prior_name": "BaseRequest._http_date",
+      "parent": {
+        "commit": "ca2a24dff65a92ead2b796570c1d20ea16f1e993",
+        "path": "aiohttp/web_request.py",
+        "line": 483,
+        "end": 489
+      },
+      "event": {
+        "commit": "984b300fd4f87c4a8d33a4250556636bc2e7beb4",
+        "path": "aiohttp/helpers.py",
+        "line": 860,
+        "end": 867
+      },
+      "outcome": "hit",
+      "status": "partial",
+      "evidence": "Static helper extracted with a ValueError guard. Matching call in aiohttp/web_request.py (BaseRequest.if_modified_since). Parent ca2a24dff65a at aiohttp/web_request.py:483.",
+      "earlier_commit": "53eb88d3bb49273c9c085388dd988e62cc9e2bc0"
+    }
+  ]
+}

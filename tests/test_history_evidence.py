@@ -43,6 +43,136 @@ def engine_for(repo_path: Path, node_id: str, filename: str) -> QueryEngine:
     return engine
 
 
+def test_tuple_lambda_isolation_uses_structure_when_parser_reports_generic_error():
+    from repolens_brain.core.history_evidence import _without_legacy_sibling
+
+    source = b"def other():\n    return lambda (left, right): left\n\ndef count(): return 4\n"
+    generic = SyntaxError("invalid syntax", ("mod.py", 2, 19, source.splitlines()[1].decode()))
+    tree = _without_legacy_sibling(source, "count", generic)
+    assert [(n.name, n.lineno) for n in tree.body] == [("count", 4)]
+    # Ordinary lambdas, a second syntax error, and errors in the target must still fail.
+    for changed in (source.replace(b"(left, right)", b"left"), source.replace(b": left", b": left +"),
+                    source.replace(b"return 4", b"return +")):
+        with pytest.raises(SyntaxError):
+            _without_legacy_sibling(changed, "count", generic)
+    with pytest.raises(SyntaxError):
+        _without_legacy_sibling(source, "other", generic)
+
+
+def test_legacy_lambda_outside_function_preserves_original_lines(history_repo):
+    root, commit = history_repo
+    legacy = "def other():\n    return lambda (a, b): a\n\n"
+    old = "def count():\n    return 0\n"
+    new = old.replace("0", "1")
+    initial = commit("initial", **{"mod.py": legacy + old})
+    fix = commit("fix: count", **{"mod.py": legacy + new})
+    commit("modernize other", **{"mod.py": "def other(): pass\n" + new})
+    changes, status = trace_python_function(root, "mod.py", "mod.count", None)
+    assert [row["commit_id"] for row in changes] == [fix, initial]
+    assert [row["line"] for row in changes] == [4, 4]
+    assert status["status"] == "complete" and status["isolated_revisions"] == 2
+    preview = CliRunner().invoke(app, ["check-edit", "mod.py", "--repo", str(root),
+                                      "--old", "return 1", "--new", "return 0", "--json"])
+    assert preview.exit_code == 0, preview.output
+    payload = json.loads(preview.output)
+    assert payload["isolated_revisions"] == {"mod.count": 2}
+    assert payload["historical_fixes"][0]["commit_id"] == fix
+    assert payload["historical_fixes"][0]["risk"] == "high"
+    assert (root / "mod.py").read_text(encoding="utf-8") == "def other(): pass\n" + new
+
+
+@pytest.mark.parametrize("broken", [
+    "def count():\n    return lambda (x, y): x\n",
+    "def other():\n    return lambda (x, y): x\n\ndef count():\n    return lambda (x, y): y\n",
+    "def other():\n    return lambda (x, y): x\n\nthis is invalid !\ndef count(): pass\n",
+    "def other():\n    return lambda (x, y): x\n\ndef count(:\n    return 2\n",
+    "def other():\n    return lambda (x, y): x\n\ndef count(): pass\ndef count(): pass\n",
+])
+def test_legacy_lambda_never_fabricates_a_parent(history_repo, broken):
+    root, commit = history_repo
+    commit("old code", **{"mod.py": broken})
+    commit("modernize", **{"mod.py": "def count():\n    return 1\n"})
+    rows, status = trace_python_function(root, "mod.py", "mod.count", None)
+    assert not rows
+    assert status["status"] == "partial"
+
+
+def test_shallow_checkout_and_linked_worktree_stop_at_boundary(history_repo):
+    root, commit = history_repo
+    commit("initial", **{"mod.py": "def count(): return 1\n"})
+    commit("second", **{"mod.py": "def count(): return 2\n"})
+    shallow, linked = root / "limited", root / "linked"
+    with Repo.clone_from(root.as_uri(), shallow, depth=1) as repo:
+        repo.git.worktree("add", "--detach", str(linked), "HEAD")
+        for path in (shallow, linked):
+            rows, status = trace_python_function(path, "mod.py", "mod.count", None)
+            assert status["status"] == "partial" and "shallow" in status["detail"]
+            assert len(rows) == 1
+
+
+def test_inspection_reuses_blobs_and_refreshes_after_commit(history_repo, monkeypatch):
+    from repolens_brain.core import history_evidence as history
+
+    root, commit = history_repo
+    source = "def count(): return 0\n"
+    first = commit("first", **{"mod.py": source})
+    second = commit("second", **{"mod.py": source.replace("0", "1")})
+    parses = []
+    original = history._definitions
+
+    def tracked(tree, name=None, **kwargs):
+        parses.append(name)
+        return original(tree, name, **kwargs)
+
+    monkeypatch.setattr(history, "_definitions", tracked)
+    rows, _ = trace_python_function(root, "mod.py", "mod.count", None)
+    assert [r["commit_id"] for r in rows] == [second, first]
+    assert parses == ["count", "count"]
+    third = commit("third", **{"mod.py": source.replace("0", "2")})
+    rows, _ = trace_python_function(root, "mod.py", "mod.count", None)
+    assert rows[0]["commit_id"] == third
+
+
+def test_multiple_edit_checks_use_one_snapshot(history_repo, monkeypatch):
+    from repolens_brain import edit_hook
+
+    root, commit = history_repo
+    source = "def one(): return 1\ndef two(): return 1\n"
+    revision = commit("initial", **{"mod.py": source})
+    (root / "mod.py").write_text(source.replace("1", "2"), encoding="utf-8")
+    heads = []
+
+    def track(*args, **kwargs):
+        if heads:
+            commit("new HEAD", **{"mod.py": source.replace("1", "3")})
+        rows, status = trace_python_function(*args, **kwargs)
+        heads.append(rows[0]["commit_id"])
+        return rows, status
+
+    monkeypatch.setattr(edit_hook, "trace_python_function", track)
+    event = {"cwd": str(root), "tool_name": "Edit", "tool_input": {"file_path": "mod.py"}}
+    assert edit_hook.inspect_edit(event, from_head=True)["checked"] == 2
+    assert heads == [revision, revision]
+
+
+def test_history_does_not_dump_unrelated_ast(history_repo, monkeypatch):
+    import ast
+    root, commit = history_repo
+    commit("add", **{"mod.py": "def other(): pass\nclass A:\n    def count(self): return 1\n"})
+    original = ast.dump
+    calls = []
+
+    def track(node, *args, **kwargs):
+        if isinstance(node, ast.FunctionDef):
+            calls.append(node.name)
+        return original(node, *args, **kwargs)
+
+    monkeypatch.setattr(ast, "dump", track)
+    rows, status = trace_python_function(root, "mod.py", "mod.A.count", None)
+    assert len(rows) == 1 and status["status"] == "complete"
+    assert "other" not in calls
+
+
 def test_function_history_crosses_file_rename_and_move_between_existing_files(history_repo):
     path, commit = history_repo
     with Repo(path) as repo:
@@ -144,6 +274,27 @@ def test_getter_and_setter_history_are_independent(history_repo):
     assert result.exit_code == 0, result.output
     assert f"{setter_changed[:12]}  modified at item.py:7" in result.output
     assert "Property accessor: setter" in result.output
+
+
+@pytest.mark.parametrize("role", ["getter", "setter"])
+def test_reordered_property_resumes_at_parent_lines(history_repo, role):
+    root, commit = history_repo
+    head = "class Item:\n"
+    block = ("    @property\n    def price(self):\n        return self._price\n\n"
+             "    @price.setter\n    def price(self, n):\n        self._price = n\n\n")
+    padding = "".join(f"    flag{i} = {i}\n" for i in range(50))
+    initial = commit("initial", **{"item.py": head + padding + block})
+    block = block.replace("return self._price", "return round(self._price)")
+    getter = commit("round price", **{"item.py": head + padding + block})
+    block = block.replace("self._price = n", "self._price = max(n, 0)")
+    setter = commit("fix negative prices", **{"item.py": head + padding + block})
+    commit("reorder without editing the property", **{"item.py": head + block + padding})
+    rows, status = trace_python_function(root, "item.py", "item.Item.price", role)
+    assert status["status"] == "complete"
+    assert [row["commit_id"] for row in rows] == [getter if role == "getter" else setter, initial]
+    assert all(row["accessor"] == role and row["line"] > 50 for row in rows)
+    rows, status = trace_python_function(root, "item.py", "item.Item.price", role, limit=1)
+    assert len(rows) == 1 and status["has_more"] and status["status"] == "partial"
 
 
 def test_limit_is_explicit_and_uses_most_recent_changes(history_repo):

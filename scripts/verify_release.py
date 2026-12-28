@@ -132,12 +132,28 @@ def inner(args):
               "Click demo repository must be at the exact 8.1.7 commit")
         status = ["git", "--no-optional-locks", "-C", str(args.demo_repo), "status", "--porcelain"]
         check(not run(*status, cwd=cwd), "Click demo worktree must be clean")
+        preview_command = [
+            cli, "check-edit", "src/click/_termui_impl.py", "--repo", str(args.demo_repo),
+            "--old", "        os.close(fd)", "--new", "        if WIN: os.close(fd)", "--json",
+        ]
+        preview = json.loads(run(*preview_command, cwd=cwd))
+        check(preview["checked"] == 1 and preview["status"] in ("complete", "partial"),
+              "Click preview did not check the pager function")
+        check(any(item["commit_id"] == CLICK_SHA and item["risk"] == "high"
+                  for item in preview["historical_fixes"]), "Missing Click guard reversal warning")
+        check(preview["can_expand"], "Expected an expandable Click preview at the default limit")
+        expanded = json.loads(run(*preview_command, "--deep", cwd=cwd))
+        check(not expanded["can_expand"] and expanded["status"] in ("complete", "partial")
+              and expanded["historical_fixes"] == preview["historical_fixes"],
+              "Expanded Click preview failed to retain the guard reversal")
+        check(not run(*status, cwd=cwd), "Preview changed the Click worktree")
         _, click_packet = history_checks(cli, args.demo_repo, cwd / "click-index", cwd, CLICK_SYMBOL)
         row = require_change(click_packet, CLICK_SHA, "src/click/_termui_impl.py", "+        os.close(fd)")
         check("src.click._termui_impl.pager" in {r["id"] for r in click_packet["callers"]["items"]},
               "Click demo is missing the static caller")
         check(not run(*status, cwd=cwd), "Verification unexpectedly modified the demo worktree")
-        demo = {"head": CLICK_PIN, "packet": click_packet, "commit": row["commit_id"]}
+        demo = {"head": CLICK_PIN, "packet": click_packet, "commit": row["commit_id"],
+                "preview": preview, "deep_status": expanded["status"]}
 
     print(json.dumps({
         "version": actual,
@@ -170,7 +186,7 @@ def check_sdist(sdist, wheel, expected):
 
     included = {
         "LICENSE", "PKG-INFO", "README.md", "pyproject.toml", "scripts/verify_release.py",
-        "docs/click-pager-demo.md", "docs/RELEASE-0.3.0rc1.md", "benchmarks/review-context.md",
+        "docs/click-pager-demo.md", "docs/RELEASE-0.3.0rc2.md", "benchmarks/review-context.md",
     }
     # Hatchling can add the public VCS ignore rules to the sdist automatically.
     allowed = included | {".gitignore"}

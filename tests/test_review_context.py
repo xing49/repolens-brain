@@ -59,6 +59,7 @@ def test_review_only_reads_graph_and_symbol_history(project, monkeypatch):
     root, _, first, fix = project
     monkeypatch.setattr(QueryEngine, "load_all", lambda self: pytest.fail("loads unrelated layers"))
     packet = build_review_context(root, "billing.rate")
+    assert "paths" not in packet and "revision" not in packet["history"]
     assert packet["history"]["status"] == "complete"
     assert [item["commit_id"] for item in packet["changes"]] == [fix, first]
     change = packet["changes"][0]
@@ -150,6 +151,16 @@ def test_cli_matches_real_stdio_mcp_and_prompt(project):
     assert focus_result.exit_code == 0, focus_result.output
     focused = json.loads(focus_result.stdout)
     assert focused["focus"]["matching_changes_found"] == 1
+    report = {"files": {"billing.py": {"executed_lines": [2]}}}
+    report_file = root / "coverage.json"
+    report_file.write_text(json.dumps(report), encoding="utf-8")
+    path_args = [*args, "--check-line", "2", "--coverage", str(report_file)]
+    paths_result = CliRunner().invoke(app, path_args)
+    assert paths_result.exit_code == 0, paths_result.output
+    checked = json.loads(paths_result.stdout)
+    assert checked["paths"]["target"]["check"]["coverage"] == "executed"
+    assert checked["paths"]["status"] == "partial"
+    assert len(checked["paths"]["unresolved"]) == 5
 
     async def run():
         server = StdioServerParameters(
@@ -178,6 +189,12 @@ def test_cli_matches_real_stdio_mcp_and_prompt(project):
                 assert not answer.isError, answer
                 payload = getattr(answer, "structuredContent", None) or json.loads(answer.content[0].text)
                 assert payload == focused
+                answer = await client.call_tool("review_context", {
+                    "node_id": "billing.rate", "coverage": report, "check_line": 2,
+                })
+                assert not answer.isError, answer
+                payload = getattr(answer, "structuredContent", None) or json.loads(answer.content[0].text)
+                assert payload == checked
 
     asyncio.run(run())
 

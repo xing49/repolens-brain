@@ -107,11 +107,19 @@ class _Visitor:
 
         # Names defined in this file (for call resolution)
         self._local_defs: Set[str] = set()
+        # Python bodies can refer to definitions later in the module. Keep
+        # conditional bindings as separate candidates in their lexical scope.
+        self._bindings: dict[tuple[str, str], set[str]] = {}
+        self._python_calls: list[tuple[tuple[str, ...], str]] = []
+        self._class_scopes: set[str] = set()
 
     # ── public entry ────────────────────────────────────────────────────
 
     def visit(self, root: TSNode) -> Tuple[List[Node], List[Edge]]:
         self._walk(root)
+        for scopes, target in self._python_calls:
+            for resolved in self._python_targets(scopes, target):
+                self.edges.append(Edge(scopes[-1], resolved, "CALLS"))
         # Only add a synthetic file-level node if we found something meaningful
         if any(n.type in ("class", "function") for n in self.nodes):
             file_node = Node(
@@ -159,7 +167,12 @@ class _Visitor:
         self.nodes.append(Node(
             id=qual_id, type=kind, name=name, file=str(self.file_path),
         ))
-        self._local_defs.add(name)
+        if self.profile.name == "python":
+            self._bindings.setdefault((parent_scope, name), set()).add(qual_id)
+            if kind == "class":
+                self._class_scopes.add(qual_id)
+        else:
+            self._local_defs.add(name)
         self._scope.append(qual_id)
         if kind == "class":
             self._class_stack.append(qual_id)
@@ -195,7 +208,20 @@ class _Visitor:
 
     def _on_import(self, node: TSNode) -> None:
         for local_name, edge_target in self.profile.extract_imports(node):
-            self._imports[local_name] = edge_target
+            if self.profile.name == "python":
+                if edge_target.startswith("."):
+                    suffix = edge_target.lstrip(".")
+                    level = len(edge_target) - len(suffix)
+                    package = self.file_stem.split(".")[:-level]
+                    if package:
+                        edge_target = ".".join([*package, suffix])
+                # Plain "import pkg.mod" binds pkg, while an alias binds the module.
+                binding = edge_target
+                if node.type == "import_statement" and "." in local_name:
+                    local_name = binding = local_name.split(".", 1)[0]
+                self._bindings.setdefault((self._scope[-1], local_name), set()).add(binding)
+            else:
+                self._imports[local_name] = edge_target
             self.edges.append(Edge(
                 from_node=self._scope[-1],
                 to_node=edge_target,
@@ -209,16 +235,28 @@ class _Visitor:
         if func_node is None:
             return
         target_text = self.profile.extract_call_target_text(func_node)
-        resolved = self._resolve_call_target(target_text)
-        self.edges.append(Edge(
-            from_node=self._scope[-1],
-            to_node=resolved,
-            type="CALLS",
-        ))
+        if self.profile.name == "python":
+            self._python_calls.append((tuple(self._scope), target_text))
+        else:
+            resolved = self._resolve_call_target(target_text)
+            self.edges.append(Edge(self._scope[-1], resolved, "CALLS"))
         # Only walk arguments, not the function expression (avoid double-processing)
         args = self.profile.get_call_args(node)
         if args:
             self._walk(args)
+
+    def _python_targets(self, scopes: tuple[str, ...], target: str) -> list[str]:
+        root, dot, rest = target.partition(".")
+        for scope in reversed(scopes):
+            if scope in self._class_scopes and scope != scopes[-1]:
+                if root in ("self", "cls") and dot:
+                    return [f"{scope}.{rest}"]
+                # A method does not inherit the class namespace as a closure.
+                continue
+            bindings = self._bindings.get((scope, root))
+            if bindings:
+                return [binding + dot + rest for binding in sorted(bindings)]
+        return [f"external:{target}"]
 
     def _resolve_call_target(self, target_text: str) -> str:
         """Resolve a call target text using imports and local defs.
@@ -277,20 +315,20 @@ class ASTParser:
             self._parser = Parser(language=lang)
         return self._parser
 
+    def source_files(self, root_path: Path) -> list[Path]:
+        """Enumerate the same inputs for full and incremental scans."""
+        files = set()
+        for ext in self.profile.extensions:
+            for fpath in root_path.rglob(f"*{ext}"):
+                if fpath.is_file() and not _is_excluded(fpath, root_path):
+                    files.add(fpath)
+        return sorted(files)
+
     def parse_directory(self, root_path: Path) -> Tuple[List[Node], List[Edge]]:
         """Walk *root_path* recursively and parse matching source files."""
         all_nodes: List[Node] = []
         all_edges: List[Edge] = []
-
-        # Collect files matching profile extensions, excluding non-source dirs
-        files: List[Path] = []
-        for ext in self.profile.extensions:
-            for fpath in root_path.rglob(f"*{ext}"):
-                if _is_excluded(fpath, root_path):
-                    continue
-                files.append(fpath)
-        files = sorted(set(files))
-
+        files = self.source_files(root_path)
         logger.info("Scanning %d %s files in %s",
                      len(files), self.profile.name, root_path)
 

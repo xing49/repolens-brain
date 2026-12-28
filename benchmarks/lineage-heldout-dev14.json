@@ -1,0 +1,282 @@
+{
+  "projects": {
+    "tornado": {
+      "name": "tornado",
+      "repo": "tornadoweb/tornado",
+      "tag": "v6.4.2",
+      "commit": "a5ecfab15e52202a46d34638aad93cddca86d87b"
+    },
+    "astroid": {
+      "name": "astroid",
+      "repo": "pylint-dev/astroid",
+      "tag": "v3.3.8",
+      "commit": "d52799b6e8359d89f20f020d77e98a71d2cde20f"
+    },
+    "aiohttp": {
+      "name": "aiohttp",
+      "repo": "aio-libs/aiohttp",
+      "tag": "v3.11.11",
+      "commit": "8aaaba3ec798327ab5ab52c977fb7395b56c54a4"
+    }
+  },
+  "cases": [
+    {
+      "repo": "tornado",
+      "revision": "55c440d6",
+      "kind": "rename",
+      "path": "tornado/httpclient.py",
+      "name": "HTTPClientError.__init__",
+      "group": "class_rename",
+      "old_name": "HTTPError.__init__",
+      "old_path": "tornado/httpclient.py"
+    },
+    {
+      "repo": "tornado",
+      "revision": "1d8c0617",
+      "kind": "rename",
+      "path": "tornado/web.py",
+      "name": "_ApplicationRouter.process_rule",
+      "group": "class_rename",
+      "old_name": "ApplicationRouter.process_rule",
+      "old_path": "tornado/web.py"
+    },
+    {
+      "repo": "tornado",
+      "revision": "addabd51",
+      "kind": "rename",
+      "path": "tornado/gen.py",
+      "name": "MultiYieldPoint.start",
+      "group": "class_rename",
+      "old_name": "Multi.start",
+      "old_path": "tornado/gen.py"
+    },
+    {
+      "repo": "tornado",
+      "revision": "05c933de",
+      "kind": "rename",
+      "path": "tornado/curl_httpclient.py",
+      "name": "CurlAsyncHTTPClient._curl_create",
+      "group": "conversion",
+      "old_name": "_curl_create",
+      "old_path": "tornado/curl_httpclient.py"
+    },
+    {
+      "repo": "tornado",
+      "revision": "49bbd357",
+      "kind": "rename",
+      "path": "tornado/web.py",
+      "name": "RequestHandler.set_signed_cookie",
+      "group": "other",
+      "old_name": "RequestHandler.set_secure_cookie",
+      "old_path": "tornado/web.py"
+    },
+    {
+      "repo": "tornado",
+      "revision": "f19f8689",
+      "kind": "rename",
+      "path": "tornado/web.py",
+      "name": "RequestHandler._clear_representation_headers",
+      "group": "other",
+      "old_name": "RequestHandler._clear_headers_for_304",
+      "old_path": "tornado/web.py"
+    },
+    {
+      "repo": "tornado",
+      "revision": "2a157f41",
+      "kind": "rename",
+      "path": "tornado/websocket.py",
+      "name": "WebSocketProtocol13.periodic_ping",
+      "group": "other",
+      "old_name": "WebSocketHandler.send_ping",
+      "old_path": "tornado/websocket.py"
+    },
+    {
+      "repo": "tornado",
+      "revision": "d5ba4a16",
+      "kind": "new",
+      "path": "tornado/httputil.py",
+      "name": "_unquote_replace",
+      "group": "addition"
+    },
+    {
+      "repo": "tornado",
+      "revision": "fb119c76",
+      "kind": "new",
+      "path": "tornado/http1connection.py",
+      "name": "is_transfer_encoding_chunked",
+      "group": "addition"
+    },
+    {
+      "repo": "astroid",
+      "revision": "eb711d20",
+      "kind": "rename",
+      "path": "astroid/util.py",
+      "name": "UninferableBase.__getattribute__",
+      "group": "class_rename",
+      "old_name": "Uninferable.__getattribute__",
+      "old_path": "astroid/util.py"
+    },
+    {
+      "repo": "astroid",
+      "revision": "39fdd0de",
+      "kind": "rename",
+      "path": "astroid/interpreter/_import/spec.py",
+      "name": "PathSpecFinder.find_module",
+      "group": "class_rename",
+      "old_name": "PEP420SpecFinder.find_module",
+      "old_path": "astroid/interpreter/_import/spec.py"
+    },
+    {
+      "repo": "astroid",
+      "revision": "d3d9bcbc",
+      "kind": "rename",
+      "path": "astroid/util.py",
+      "name": "Uninferable.__call__",
+      "group": "class_rename",
+      "old_name": "YES.__call__",
+      "old_path": "astroid/util.py"
+    },
+    {
+      "repo": "astroid",
+      "revision": "082774ad",
+      "kind": "move_rename",
+      "path": "astroid/nodes/node_classes.py",
+      "name": "Call._populate_context_lookup",
+      "group": "conversion",
+      "old_name": "_populate_context_lookup",
+      "old_path": "astroid/inference.py"
+    },
+    {
+      "repo": "astroid",
+      "revision": "f26dbe41",
+      "kind": "move_rename",
+      "path": "astroid/nodes/node_classes.py",
+      "name": "EmptyNode.has_underlying_object",
+      "group": "conversion",
+      "old_name": "_has_underlying_object",
+      "old_path": "astroid/raw_building.py"
+    },
+    {
+      "repo": "astroid",
+      "revision": "a0b961c0",
+      "kind": "move",
+      "path": "astroid/nodes/_base_nodes.py",
+      "name": "Statement.next_sibling",
+      "group": "other",
+      "old_name": "Statement.next_sibling",
+      "old_path": "astroid/nodes/node_classes.py"
+    },
+    {
+      "repo": "astroid",
+      "revision": "f0c77e1f",
+      "kind": "move",
+      "path": "astroid/util.py",
+      "name": "safe_infer",
+      "group": "other",
+      "old_name": "safe_infer",
+      "old_path": "astroid/helpers.py"
+    },
+    {
+      "repo": "astroid",
+      "revision": "d7be465e",
+      "kind": "new",
+      "path": "astroid/protocols.py",
+      "name": "generic_type_assigned_stmts",
+      "group": "addition"
+    },
+    {
+      "repo": "astroid",
+      "revision": "d1f93474",
+      "kind": "new",
+      "path": "astroid/brain/brain_collections.py",
+      "name": "_collections_abc_313_transform",
+      "group": "addition"
+    },
+    {
+      "repo": "aiohttp",
+      "revision": "b348e0f4",
+      "kind": "rename",
+      "path": "aiohttp/http_writer.py",
+      "name": "StreamWriter.enable_compression",
+      "group": "class_rename",
+      "old_name": "PayloadWriter.enable_compression",
+      "old_path": "aiohttp/http_writer.py"
+    },
+    {
+      "repo": "aiohttp",
+      "revision": "bf9bf42b",
+      "kind": "rename",
+      "path": "aiohttp/web_server.py",
+      "name": "Server.connection_made",
+      "group": "class_rename",
+      "old_name": "WebServer.connection_made",
+      "old_path": "aiohttp/web_server.py"
+    },
+    {
+      "repo": "aiohttp",
+      "revision": "f2f0637e",
+      "kind": "rename",
+      "path": "aiohttp/resolver.py",
+      "name": "ThreadedResolver.resolve",
+      "group": "class_rename",
+      "old_name": "DefaultResolver.resolve",
+      "old_path": "aiohttp/resolver.py"
+    },
+    {
+      "repo": "aiohttp",
+      "revision": "446ed9ef",
+      "kind": "rename",
+      "path": "aiohttp/connector.py",
+      "name": "_make_ssl_context",
+      "group": "conversion",
+      "old_name": "TCPConnector._make_ssl_context",
+      "old_path": "aiohttp/connector.py"
+    },
+    {
+      "repo": "aiohttp",
+      "revision": "984b300f",
+      "kind": "move_rename",
+      "path": "aiohttp/helpers.py",
+      "name": "parse_http_date",
+      "group": "conversion",
+      "old_name": "BaseRequest._http_date",
+      "old_path": "aiohttp/web_request.py"
+    },
+    {
+      "repo": "aiohttp",
+      "revision": "22a9243a",
+      "kind": "rename",
+      "path": "aiohttp/web_urldispatcher.py",
+      "name": "_unquote_path_safe",
+      "group": "other",
+      "old_name": "_unquote_path",
+      "old_path": "aiohttp/web_urldispatcher.py"
+    },
+    {
+      "repo": "aiohttp",
+      "revision": "51870a9d",
+      "kind": "rename",
+      "path": "aiohttp/web_fileresponse.py",
+      "name": "FileResponse._etag_match",
+      "group": "other",
+      "old_name": "FileResponse._strong_etag_match",
+      "old_path": "aiohttp/web_fileresponse.py"
+    },
+    {
+      "repo": "aiohttp",
+      "revision": "1b78cae4",
+      "kind": "new",
+      "path": "aiohttp/web_fileresponse.py",
+      "name": "FileResponse._seek_and_read",
+      "group": "addition"
+    },
+    {
+      "repo": "aiohttp",
+      "revision": "653302e2",
+      "kind": "new",
+      "path": "aiohttp/client_reqrep.py",
+      "name": "ClientRequest.skip_auto_headers",
+      "group": "addition"
+    }
+  ]
+}
