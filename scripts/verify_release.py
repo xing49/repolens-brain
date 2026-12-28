@@ -186,7 +186,7 @@ def check_sdist(sdist, wheel, expected):
 
     included = {
         "LICENSE", "PKG-INFO", "README.md", "pyproject.toml", "scripts/verify_release.py",
-        "docs/click-pager-demo.md", "docs/RELEASE-0.3.0rc1.md", "benchmarks/review-context.md",
+        "docs/click-pager-demo.md", "docs/RELEASE-0.3.0rc2.md", "benchmarks/review-context.md",
     }
     # Hatchling can add the public VCS ignore rules to the sdist automatically.
     allowed = included | {".gitignore"}

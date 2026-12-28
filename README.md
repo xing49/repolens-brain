@@ -1,5 +1,9 @@
 # RepoLens Brain
 
+**0.3.0rc2** · [Candidate notes and installation checks](docs/RELEASE-0.3.0rc2.md)
+
+When history stops at an apparent addition, inspect the coverage status before editing. `partial` can indicate a possible predecessor that requires a parent diff. [Fixed comparison and eight reviewed boundaries](benchmarks/lineage-rc2.md)
+
 Review a Python function before you change it. One local CLI command or MCP call shows **which commits changed the definition, what the patches did, and who might call it**. No API key required.
 
 [![CI](https://github.com/xing49/repolens-brain/actions/workflows/ci.yml/badge.svg)](https://github.com/xing49/repolens-brain/actions/workflows/ci.yml)
@@ -216,6 +220,6 @@ Run the [offline Python benchmarks](benchmarks/README.md) on pinned source histo
 
 在 Python 仓库根目录执行 `repolens-brain check-edit 文件路径.py`，即可检查当前文件相对 Git HEAD 的变化是否可能撤销历史修复。无需建索引，也不调用模型。输出中的 `partial` 表示只查了部分历史或函数，`skipped` 表示没有可比较的函数。看到 `can_expand` 为真时，可加 `--deep` 扩大查询范围。自动钩子仍使用默认范围。
 
-改陌生函数前，先看它在哪些提交中改过、补丁具体改了什么，以及哪些调用方值得检查。运行上面的 `review` 示例即可在本地复核，无需 API Key。调用关系来自静态索引，不代表实际运行路径。详见 [Click 演示](docs/click-pager-demo.md)和[发布验收清单](docs/RELEASE-0.3.0rc1.md)。
+改陌生函数前，先看它在哪些提交中改过、补丁具体改了什么，以及哪些调用方值得检查。运行上面的 `review` 示例即可在本地复核，无需 API Key。调用关系来自静态索引，不代表实际运行路径。详见 [Click 演示](docs/click-pager-demo.md)和[发布验收清单](docs/RELEASE-0.3.0rc2.md)。
 
-[Release candidate and verification checklist](docs/RELEASE-0.3.0rc1.md) · [MIT License](LICENSE)
+[Release candidate and verification checklist](docs/RELEASE-0.3.0rc2.md) · [MIT License](LICENSE)

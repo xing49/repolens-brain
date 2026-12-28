@@ -81,7 +81,7 @@ include = [
     "/repolens_brain",
     "/scripts/verify_release.py",
     "/docs/click-pager-demo.md",
-    "/docs/RELEASE-0.3.0rc1.md",
+    "/docs/RELEASE-0.3.0rc2.md",
     "/benchmarks/review-context.md",
     "/LICENSE",
     "/README.md",
