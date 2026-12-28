@@ -392,6 +392,41 @@ def _renamed_move(old, new):
     return score if ast.dump(a) == ast.dump(b) else None
 
 
+def _possible_conversion(old, new):
+    """A scope change with similar code can bound the walk even without caller proof."""
+    a, b = old.definition, new.definition
+    if (a.owner is None or b.owner is None or bool(a.owner) == bool(b.owner)
+            or max(len(a.syntax), len(b.syntax)) > 60_000):
+        return False
+    member, free = (a.node, b.node) if a.owner else (b.node, a.node)
+    static = len(member.decorator_list) == 1 and isinstance(member.decorator_list[0], ast.Name) and (
+        member.decorator_list[0].id == "staticmethod")
+    if free.decorator_list or (member.decorator_list and not static):
+        return False
+    if member.name == free.name:
+        return _overlap(old, new, 0.70) is not None
+    # A renamed static helper may also have dropped leading underscores on its argument.
+    if not static or len(member.args.args) != 1 or len(free.args.args) != 1:
+        return False
+    left, right = member.args.args[0], free.args.args[0]
+    if not left.arg.lstrip("_") or left.arg.lstrip("_") != right.arg.lstrip("_"):
+        return False
+    renamed = copy(left)
+    renamed.arg = right.arg
+    args = copy(member.args)
+    args.args = [renamed]
+    if ast.dump(args) != ast.dump(free.args):
+        return False
+    x, y = old.body[0], new.body[0]
+    if not (18 <= len(x) <= 1500 and 18 <= len(y) <= 1500):
+        return False
+
+    def normalized(tokens):
+        return ["<argument>" if t in (left.arg, right.arg) else t for t in tokens]
+
+    return SequenceMatcher(None, normalized(x), normalized(y), autojunk=False).ratio() >= 0.75
+
+
 def _unresolved(old: Candidate, new: Candidate) -> bool:
     """Weak evidence can qualify coverage, but must never extend the chain."""
     if old.key == new.key:
@@ -401,7 +436,11 @@ def _unresolved(old: Candidate, new: Candidate) -> bool:
     same_scope = old.key[0].rpartition(".")[0] == new.key[0].rpartition(".")[0]
     same_file = old.path == new.path
     left, right = old.definition.node, new.definition.node
-    if type(left) is not type(right) or (not same_scope and (same_file or left.name != right.name)):
+    if type(left) is not type(right):
+        return False
+    if not same_scope and _possible_conversion(old, new):
+        return True
+    if not same_scope and (same_file or left.name != right.name):
         return False
     if same_file and right.name in old.aliases and with_name(old.definition, right.name).syntax == new.definition.syntax:
         return True

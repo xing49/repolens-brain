@@ -36,6 +36,37 @@ def fn(name, value=1):
     return f"def {name}(x):\n    return max(x, {value})\n\n"
 
 
+@pytest.mark.parametrize("kind", ["static", "callback", "receiver", "unrelated", "retained"])
+def test_edited_conversion_boundary(project, kind):
+    root, commit = project
+    old = ("class Parser:\n    @staticmethod\n    def _parse(_value: str):\n"
+           "        parsed = read(_value)\n        return make(parsed, strict=True)\n")
+    new = "def parse_date(value: str):\n    parsed = read(value)\n    return make(parsed, strict=False)\n"
+    name = "parse_date"
+    if kind in {"callback", "receiver"}:
+        old = "def build(item):\n    data = read(item.value)\n    return make(data, check)\n"
+        new = ("class Parser:\n    def build(self, item):\n        data = read(item.value)\n"
+               "        return make(data, self.check)\n")
+        name = "Parser.build"
+        if kind == "receiver":
+            new = new.replace("self, item", "self").replace("item.value", "self.value")
+    if kind == "unrelated":
+        new = "def parse_date(value: str):\n    return value.lower()\n"
+    elif kind in {"callback", "receiver"}:
+        old = old.replace("read(item.value)", "codec.read(item.value, strict=True)")
+        new = new.replace("read(", "codec.read(").replace(".value)", ".value, strict=True)")
+        old = old.replace("return make", "validate(data)\n    return make")
+        new = new.replace("return make", "validate(data)\n        return make")
+    else:
+        old = old.replace("read(_value)", "codec.read(_value, mode='text')")
+        new = new.replace("read(value)", "codec.read(value, mode='text')")
+    commit({"module.py": old})
+    commit({"module.py": (old if kind == "retained" else "") + new})
+    rows, status = trace(root, name)
+    assert status["status"] == ("complete" if kind in {"unrelated", "retained"} else "partial")
+    assert len(rows) == 1 and not status.get("inferred") and "previous_name" not in rows[0]
+
+
 @pytest.mark.parametrize("params", ["item, extra=None", "items", "item, /, *, mode"])
 def test_changed_signature_rename_marks_boundary_without_attaching_history(project, params):
     root, commit = project
