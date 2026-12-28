@@ -9,6 +9,7 @@ from io import StringIO
 import tokenize
 from typing import TYPE_CHECKING
 
+from repolens_brain.core.conversion_edits import shape as edited_shape, witness as edited_caller
 from repolens_brain.core.method_lineage import method_caller, method_shape
 from repolens_brain.core.receiver_conversion import conversion, witness as conversion_caller
 
@@ -494,6 +495,21 @@ def predecessor(removed, added, target, callers=None, changes=(), modules=()):
                   if shape[2] else "Only an unused instance parameter differs in the executable definition.")
         sources.append((old, Match("inferred_receiver_change", caller=location, imported=imported,
                                    evidence=f"{reason} Matching call in {location}.")))
+    if not sources:
+        candidates = [(old, kind) for old in removed if _possible_conversion(old, target)
+                      and (kind := edited_shape(old, target))]
+        if len(candidates) > 1:
+            return None, None, "Multiple possible predecessors."
+        if candidates:
+            old, kind = candidates[0]
+            proof = edited_caller(kind, old, target, removed, added, modules, changes, _references)
+            if not proof:
+                return None, None, "Possible receiver conversion. Verify calls in the parent diff."
+            if any(other is not target and edited_shape(old, other) for other in added):
+                return None, None, "Multiple possible destinations."
+            location, reason = proof
+            sources.append((old, Match("inferred_receiver_change", caller=location, imported=old.path != target.path,
+                                       evidence=f"{reason} Matching call in {location}.")))
     if not sources and callers:
         for old in removed:
             caller = callers.get((old.path, old.key))

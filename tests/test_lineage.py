@@ -36,6 +36,192 @@ def fn(name, value=1):
     return f"def {name}(x):\n    return max(x, {value})\n\n"
 
 
+@pytest.mark.parametrize("variant", ["match", "wrong_class", "other_caller", "argument", "rebind", "other_module"])
+def test_registered_caller_and_receiver_move(project, variant):
+    root, commit = project
+    old = """from pkg import models
+def prepare(item: models.Job, config):
+    output = {}
+    for v in item.values:
+        if isinstance(v, models.Token):
+            output[v.name] = config
+    return output
+def run(self: models.Job, data):
+    state = create(data)
+    state.lookup = prepare(self, data.copy())
+    return state
+models.Job.execute = run
+"""
+    new = """class Token: pass
+class Job:
+    def execute(self, data):
+        state = create(data)
+        state.lookup = self.prepare(data.copy())
+        return state
+    def prepare(self, config):
+        output = {}
+        for v in self.values:
+            if isinstance(v, Token):
+                output[v.name] = config
+        return output
+"""
+    if variant == "wrong_class":
+        old = old.replace("models.Job.execute", "models.Other.execute")
+    if variant == "other_caller":
+        old = old.replace("execute = run", "execute = another")
+    if variant == "argument":
+        new = new.replace("data.copy()", "data")
+    if variant == "rebind":
+        new += "Token = object\n"
+    if variant == "other_module":
+        old = old.replace("from pkg", "from unrelated")
+    (root / "pkg").mkdir()
+    origin = commit({"module.py": old})
+    commit({"module.py": None, "pkg/models.py": new})
+    rows, status = trace_python_function(root, "pkg/models.py", "pkg.models.Job.prepare", None)
+    if variant != "match":
+        assert len(rows) == 1 and not status.get("inferred")
+        return
+    assert rows[1]["commit_id"] == origin and status["status"] == "partial"
+    assert "Job.execute" in rows[0]["lineage_evidence"]
+
+
+@pytest.mark.parametrize("variant", ["match", "other_callback", "one_value", "other_guard", "changed_branch", "edited"])
+def test_static_factory_precomputed_in_parent_diff(project, variant):
+    root, commit = project
+    before = """class Client:
+    @staticmethod
+    def make(mode: bool):
+        if mode:
+            return backend.make()
+        value = backend.empty()
+        return fill(value)
+    async def cached(self, mode: bool):
+        return await loop.run_in_executor(None, self.make, mode)
+    async def select(self, check):
+        if check:
+            return await self.cached(True)
+        return await self.cached(False)
+"""
+    after = """def make(mode: bool):
+    if backend is None:
+        return None
+    if mode:
+        return backend.make()
+    value = backend.empty()
+    return fill(value)
+ON = make(True)
+OFF = make(False)
+class Client:
+    def select(self, check):
+        if check:
+            return ON
+        return OFF
+"""
+    if variant == "other_callback":
+        before = before.replace("self.make,", "other.make,")
+    if variant == "one_value":
+        after = after.replace("make(False)", "make(True)")
+    if variant == "other_guard":
+        after = after.replace("backend is", "other is")
+    if variant == "changed_branch":
+        after = after.replace("return OFF", "return ON")
+    if variant == "edited":
+        after = after.replace("fill(value)", "fill(other)")
+    origin = commit({"module.py": before})
+    commit({"module.py": after})
+    rows, status = trace(root, "make")
+    if variant != "match":
+        assert len(rows) == 1 and not status.get("inferred")
+        return
+    assert rows[1]["commit_id"] == origin and status["status"] == "partial"
+    assert "Client.select" in rows[0]["lineage_evidence"]
+
+
+@pytest.mark.parametrize("variant", ["match", "shadow", "different_arg", "no_import", "other_exception", "ambiguous"])
+def test_static_extraction_with_guard(project, variant):
+    root, commit = project
+    initial = """class Handler:
+    @staticmethod
+    def _parse(_text: str):
+        if _text is not None:
+            result = convert(_text)
+            if result is not None:
+                return format_value(result, strict=True)
+        return None
+    def read(self, raw):
+        return self._parse(raw)
+"""
+    helper = """from contextlib import suppress
+def parse_value(text: str):
+    if text is not None:
+        result = convert(text)
+        if result is not None:
+            with suppress(ValueError):
+                return format_value(result, strict=True)
+    return None
+"""
+    later = ("from utils import parse_value\nclass Handler:\n"
+             "    def read(self, raw):\n        return parse_value(raw)\n")
+    if variant == "shadow":
+        later = later.replace("self, raw", "self, raw, parse_value")
+    if variant == "different_arg":
+        later = later.replace("parse_value(raw)", "parse_value(other)")
+    if variant == "no_import":
+        later = later.replace("utils", "other")
+    if variant == "other_exception":
+        helper = helper.replace("ValueError", "Exception")
+    if variant == "ambiguous":
+        helper += helper[helper.index("def "):].replace("parse_value", "parse_also")
+    origin = commit({"module.py": initial})
+    commit({"module.py": later, "utils.py": helper})
+    rows, status = trace(root, "parse_value", "utils.py")
+    if variant != "match":
+        assert len(rows) == 1 and not status.get("inferred")
+        return
+    assert rows[1]["commit_id"] == origin and status["status"] == "partial"
+    assert "Handler.read" in rows[0]["lineage_evidence"] and "ValueError" in rows[0]["lineage_evidence"]
+
+
+@pytest.mark.parametrize("variant", ["match", "callback_changed", "wrong_caller", "shadow", "retained"])
+def test_callback_moves_with_function(project, variant):
+    root, commit = project
+    before = """def check(val):
+    return abs(val)
+def build(value):
+    item = read(value, strict=True, validate=True)
+    return wrap(item, check)
+class Client:
+    def run(self, value):
+        self.items = [build(value) for _ in range(2)]
+"""
+    after = """class Client:
+    def check(self, val):
+        return abs(val)
+    def build(self, value):
+        item = read(value, strict=True, validate=True)
+        return wrap(item, self.check)
+    def run(self, value):
+        self.items = [self.build(value) for _ in range(2)]
+"""
+    if variant == "callback_changed":
+        after = after.replace("abs(val)", "abs(-val)")
+    if variant == "wrong_caller":
+        after = after.replace("self.build(value)", "self.build(1)")
+    if variant == "shadow":
+        before = before.replace("run(self, value)", "run(self, value, build)")
+    if variant == "retained":
+        after += "def check(val):\n    return abs(val)\n"
+    origin = commit({"module.py": before})
+    commit({"module.py": after})
+    rows, status = trace(root, "Client.build")
+    if variant != "match":
+        assert len(rows) == 1 and not status.get("inferred")
+        return
+    assert rows[1]["commit_id"] == origin and status["status"] == "partial"
+    assert "Client.run" in rows[0]["lineage_evidence"]
+
+
 @pytest.mark.parametrize("kind", ["static", "callback", "receiver", "unrelated", "retained"])
 def test_edited_conversion_boundary(project, kind):
     root, commit = project
