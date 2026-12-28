@@ -1,5 +1,7 @@
 # Reproduce the offline evidence checks
 
+The [0.3.0rc2 comparison](lineage-rc2.md) reuses the 177 dev15 events. Run `python benchmarks/check_lineage.py --rc2` for the pinned package sources or `python benchmarks/check_lineage.py --fixed --rc2` for the three-project working-tree check.
+
 Start with the [dev15 history comparison](lineage-dev15.md). Run `python benchmarks/check_lineage.py --fixed --dev15` and `python benchmarks/check_conversion_parents.py` with the three pinned clones to check the fixed cases and verify all five converted definitions against the parent commits.
 
 The [dev14 history comparison](lineage-dev14.md) introduced the 27 function and method cases and nine class queries. Run `python benchmarks/check_lineage.py --fixed` to compare the working tree with the original dev14 scores. The full comparison covers 177 events across 20 projects.

@@ -56,7 +56,7 @@ async def compare(client, directory, env, case, sha):
 
 
 async def replay(directory, suite, classes=False):
-    projects, items = fixtures(suite)
+    projects, items = fixtures(15 if suite == "rc2" else suite)
     if classes:
         items = list(class_cases(items))
         if len(items) != 11:
@@ -97,7 +97,8 @@ async def replay(directory, suite, classes=False):
     if len(results) != len(items):
         raise ValueError("Incomplete replay")
     if not classes:
-        filename = f"lineage-dev{suite}.json" if suite >= 9 else "lineage-results.json"
+        filename = ("lineage-rc2.json" if suite == "rc2" else
+                    f"lineage-dev{suite}.json" if suite >= 9 else "lineage-results.json")
         path = Path(__file__).with_name(filename)
         if not path.exists():
             path = ROOT / "outputs/benchmark" / filename
@@ -116,11 +117,11 @@ async def replay(directory, suite, classes=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wheel", type=Path, required=True)
-    parser.add_argument("--classes", action="store_true", help="Query enclosing classes for dev14 or dev15")
+    parser.add_argument("--classes", action="store_true", help="Query enclosing classes for dev14, dev15 or rc2")
     suite_options(parser)
     args = parser.parse_args()
-    if args.classes and args.suite not in (14, 15):
-        parser.error("--classes requires --dev14 or --dev15")
+    if args.classes and args.suite not in (14, 15, "rc2"):
+        parser.error("--classes requires --dev14, --dev15 or --rc2")
     wheel = args.wheel.resolve(strict=True)
     with tempfile.TemporaryDirectory(prefix="repolens-lineage-api-") as tmp:
         run([sys.executable, "-m", "pip", "install", "--quiet", "--no-index", "--no-deps",
@@ -129,9 +130,9 @@ if __name__ == "__main__":
             raise ValueError("Missing installed package")
         report = dict(wheel=wheel.name, sha256=hashlib.sha256(wheel.read_bytes()).hexdigest(),
                       cases=asyncio.run(replay(Path(tmp), args.suite, args.classes)))
-    filename = f"lineage-interfaces-dev{args.suite}.json" if args.suite >= 9 else "lineage-interfaces.json"
-    if args.classes:
-        filename = f"lineage-classes-dev{args.suite}.json"
+    label = "rc2" if args.suite == "rc2" else f"dev{args.suite}"
+    channel = "classes" if args.classes else "interfaces"
+    filename = f"lineage-{channel}-{label}.json" if args.suite != 8 else "lineage-interfaces.json"
     output = ROOT / "outputs/benchmark" / filename
     output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"Verified {len(report['cases'])} review packets in {output}")

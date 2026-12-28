@@ -28,6 +28,9 @@ DEV14 = "41259271d1a5485f5979184d76800d84eb295d6a"
 DEV15 = "692a5d939d3a6fef2b17da17c1d0d305ba73e77d"
 
 
+RC2 = "9931deac4b0685efbf8071b3e08e0eab8363bd35"
+
+
 def fixtures(version):
     if version == 15:
         version = 14  # Reuse the exact dev14 cases, including their order.
@@ -54,6 +57,7 @@ def suite_options(parser):
     modes.add_argument("--dev13", dest="suite", action="store_const", const=13, help="114 regressions and 36 fresh cases")
     modes.add_argument("--dev14", dest="suite", action="store_const", const=14, help="150 regressions and 27 fixed cases")
     modes.add_argument("--dev15", dest="suite", action="store_const", const=15, help="Compare dev14 and dev15 on the same 177 events")
+    modes.add_argument("--rc2", dest="suite", action="store_const", const="rc2", help="Compare the pinned rc2 sources with the dev15 archive")
     parser.set_defaults(suite=8)
 
 
@@ -204,8 +208,9 @@ def fixed_check(baseline_version=14):
 
     fixed = read("lineage-heldout-dev14.json")
     projects, cases = fixed["projects"], fixed["cases"]
-    functions = read(f"lineage-dev{baseline_version}.json")["after"]["cases"]
-    classes = read(f"lineage-classes-dev{baseline_version}.json")["cases"]
+    label = "rc2" if baseline_version == "rc2" else f"dev{baseline_version}"
+    functions = read(f"lineage-{label}.json")["after"]["cases"]
+    classes = read(f"lineage-classes-{label}.json")["cases"]
     report = dict(version=__version__, baseline=baseline_version, regressions=[])
     for label, targets, previous, count in [
         ("functions", cases, functions, 27), ("classes", list(class_cases(cases)), classes, 9)
@@ -257,6 +262,9 @@ def worker(source, suite):
 
 
 def main(suite):
+    if suite == "rc2":
+        compare_rc2()
+        return
     results = {}
     versions = {
         8: [("before", BASE, 7), ("after", CANDIDATE, 8)],
@@ -287,17 +295,51 @@ def main(suite):
     output.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
+def compare_rc2():
+    """Reuse the exact dev15 baseline and require per-event coverage and identity checks."""
+    previous = json.loads(Path(__file__).with_name("lineage-dev15.json").read_bytes())["after"]
+    if previous["commit"] != DEV15:
+        raise ValueError("Unexpected baseline commit")
+    with tempfile.TemporaryDirectory(prefix="repolens-rc2-") as tmp:
+        archive = Path(tmp) / "rc2.zip"
+        run(["git", "archive", "--format=zip", "-o", str(archive), RC2, "repolens_brain"])
+        raw = subprocess.check_output([sys.executable, "-B", "-W", "ignore::SyntaxWarning",
+                                       str(Path(__file__).resolve()), "--worker", str(archive), "--dev15"],
+                                      cwd=ROOT, timeout=600)
+    current = dict(commit=RC2, **json.loads(raw))
+    if current["version"] != "0.3.0rc2" or len(current["cases"]) != 177:
+        raise ValueError("Unexpected candidate version or case count")
+    regressions = []
+    for old, row in zip(previous["cases"], current["cases"], strict=True):
+        if any(old[k] != row[k] for k in ("repo", "event", "name")):
+            raise ValueError("Fixture identity changed")
+        reason = regression_reason(old, row)
+        if reason:
+            regressions.append(dict(reason=reason, event=row["event"], name=row["name"]))
+        if row["outcome"] == "miss" and row["status"] == "complete":
+            regressions.append(dict(reason="complete miss", event=row["event"], name=row["name"]))
+    output = ROOT / "outputs/benchmark/lineage-rc2.json"
+    report = dict(before=previous, after=current, regressions=regressions)
+    output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
+    print(previous["counts"], current["counts"], current["fixed_groups"])
+    if regressions:
+        raise SystemExit(f"History regressions: {regressions}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--worker", help=argparse.SUPPRESS)
-    parser.add_argument("--fixed", action="store_true", help="Check three repos against dev14 or --dev15")
+    parser.add_argument("--fixed", action="store_true", help="Check three repos against dev14, --dev15 or --rc2")
     suite_options(parser)
     args = parser.parse_args()
     if args.fixed:
-        if args.worker or args.suite not in (8, 14, 15):
-            parser.error("Use --fixed alone or with --dev14 or --dev15")
-        fixed_check(15 if args.suite == 15 else 14)
+        if args.worker or args.suite not in (8, 14, 15, "rc2"):
+            parser.error("Use --fixed with dev14, dev15 or rc2")
+        baseline = {8: 14, 14: 14, 15: 15, "rc2": "rc2"}
+        fixed_check(baseline[args.suite])
     elif args.worker:
+        if args.suite == "rc2":
+            parser.error("The rc2 worker uses the dev15 fixtures")
         worker(args.worker, args.suite)
     else:
         main(args.suite)
