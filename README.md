@@ -107,7 +107,7 @@ When a method changes classes or becomes a module function, `inferred_method_mov
 
 Use a top-level class ID in `review`, `trace` or `timeline` to inspect the whole class, including member edits. Use a method ID to limit history to that member. A class review does not accept property accessors or path analysis. `inferred_class_move` reports matching class headers, unchanged members and any corroborating import change. A member only follows this link if its own definition agrees.
 
-An `inferred_receiver_change` links a method and a module function when a caller changes consistently with an unused instance parameter or a supported configuration lookup. Check runtime binding and defaults before relying on the link. Both rules keep the history partial. See the [dev14 fixed comparison](benchmarks/lineage-dev14.md).
+An `inferred_receiver_change` follows a method and module function across a change of scope. Check the recorded caller or class assignment and the old definition at `previous_commit`, `previous_path` (defaults to the current path) and `previous_line`. This points to the first parent even when older revisions fail to parse. Verify defaults, callback binding and initialization timing. Inferences keep the history partial. [Five conversions and their Git evidence](benchmarks/lineage-dev15.md) · [Dev14 comparison](benchmarks/lineage-dev14.md)
 
 For certain rewrites, `inferred_refactor` carries a `lineage_evidence` explanation. It can identify a wrapper replaced by a direct imported call with unchanged error handling, or a dispatcher that moved while some conditions went into a new helper. Inspect both sides of the diff. A matching structure does not prove identical behavior. See the [dev10 measurements and independent replay](benchmarks/lineage-dev10.md).
 
@@ -211,6 +211,8 @@ Run the [offline Python benchmarks](benchmarks/README.md) on pinned source histo
 方法换类或移到模块顶层时，`inferred_method_move` 表示接收对象的属性访问和调用改动相符。`lineage_score` 列出结构、参数、调用方和导入的证据分。分值仅适合同一规则内比较，不能换算成正确率。即使满分也需要核对推断关联。
 
 用顶层类 ID 运行 `review`、`trace` 或 `timeline` 可以查看整类历史。类改名或迁移会核对类声明、共同迁移的成员和导入变化。方法与模块函数互转会核对参数和调用位置。推断结果仍为 `partial`，可查看 [dev14 固定样例及复跑方法](benchmarks/lineage-dev14.md)。
+
+方法和模块函数互转时，`inferred_receiver_change` 会给出调用点或类属性绑定证据。结合 `previous_commit`、`previous_path`（省略时沿用当前文件）和 `previous_line` 可定位父提交里的旧定义。即使旧语法导致历史中断，也能用这些信息手动核对。[dev15 五个实例及复跑方法](benchmarks/lineage-dev15.md)
 
 在 Python 仓库根目录执行 `repolens-brain check-edit 文件路径.py`，即可检查当前文件相对 Git HEAD 的变化是否可能撤销历史修复。无需建索引，也不调用模型。输出中的 `partial` 表示只查了部分历史或函数，`skipped` 表示没有可比较的函数。看到 `can_expand` 为真时，可加 `--deep` 扩大查询范围。自动钩子仍使用默认范围。
 

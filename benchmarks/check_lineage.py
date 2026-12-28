@@ -25,9 +25,12 @@ DEV11 = "9b47e7e8feb6b3e3a7a93011bae5105d29427613"
 DEV12 = "e9e902cdc015f6d6e8ec9e4a9805c62b24bee1c1"
 DEV13 = "f754951ac85073a85ec49619f639cc21b712bdf3"
 DEV14 = "41259271d1a5485f5979184d76800d84eb295d6a"
+DEV15 = "692a5d939d3a6fef2b17da17c1d0d305ba73e77d"
 
 
 def fixtures(version):
+    if version == 15:
+        version = 14  # Reuse the exact dev14 cases, including their order.
     projects = FIXTURES["projects"].copy()
     cases = FIXTURES["cases"].copy()
     if version >= 9:
@@ -50,6 +53,7 @@ def suite_options(parser):
     modes.add_argument("--dev12", dest="suite", action="store_const", const=12, help="87 regressions and 27 fresh cases")
     modes.add_argument("--dev13", dest="suite", action="store_const", const=13, help="114 regressions and 36 fresh cases")
     modes.add_argument("--dev14", dest="suite", action="store_const", const=14, help="150 regressions and 27 fixed cases")
+    modes.add_argument("--dev15", dest="suite", action="store_const", const=15, help="Compare dev14 and dev15 on the same 177 events")
     parser.set_defaults(suite=8)
 
 
@@ -97,6 +101,8 @@ def score(case, revision, rows, coverage):
         for field in ("similarity", "lineage_evidence", "lineage_score"):
             if field in event:
                 result[field] = event[field]
+        if "previous_commit" in event:
+            result.update(previous_commit=event["previous_commit"], previous_line=event["previous_line"])
     elif earlier:
         path, name = earlier["path"], earlier.get("name", case["name"])
         link = "git_continuation"
@@ -157,6 +163,10 @@ def collect(projects, cases, suite):
                     else:
                         rows, history = trace_python_function(tmp, case["path"], symbol, role, limit=20)
                     result = score(case, commit.hexsha, rows, history)
+                    if result.get("previous_commit"):
+                        source = definition(commit.parents[0], result["observed_path"], result["observed_name"])
+                        if result["previous_commit"] != commit.parents[0].hexsha or result["previous_line"] != source.lineno:
+                            raise ValueError(f"Bad first-parent evidence for {symbol}")
                     if result.get("earlier_commit"):
                         repo.git.merge_base("--is-ancestor", result["earlier_commit"], commit.parents[0].hexsha)
                     results.append(dict(repo=name, event=commit.hexsha, name=case["name"],
@@ -172,6 +182,11 @@ def regression_reason(old, current):
         return "lost predecessor"
     if old.get("earlier") and not current.get("earlier"):
         return "lost earlier commit"
+    if current.get("link", "").startswith("inferred_") and current["status"] != "partial":
+        return "unmarked inference"
+    if old.get("previous_commit") and current.get("link") == "inferred_receiver_change":
+        if any(current.get(k) != old[k] for k in ("previous_commit", "previous_line")):
+            return "changed parent evidence"
     if old["outcome"] == "control" and current["outcome"] != "control":
         return "lost control"
     if current["outcome"] == "miss" and current["status"] == "complete" and old["status"] != "complete":
@@ -179,8 +194,8 @@ def regression_reason(old, current):
     return None
 
 
-def fixed_check():
-    """Compare working sources with dev14 using only three full-history clones."""
+def fixed_check(baseline_version=14):
+    """Compare working sources with a frozen baseline using only three full-history clones."""
     sys.path.insert(0, str(ROOT))
     from repolens_brain import __version__
 
@@ -189,9 +204,9 @@ def fixed_check():
 
     fixed = read("lineage-heldout-dev14.json")
     projects, cases = fixed["projects"], fixed["cases"]
-    functions = read("lineage-dev14.json")["after"]["cases"]
-    classes = read("lineage-classes-dev14.json")["cases"]
-    report = dict(version=__version__, regressions=[])
+    functions = read(f"lineage-dev{baseline_version}.json")["after"]["cases"]
+    classes = read(f"lineage-classes-dev{baseline_version}.json")["cases"]
+    report = dict(version=__version__, baseline=baseline_version, regressions=[])
     for label, targets, previous, count in [
         ("functions", cases, functions, 27), ("classes", list(class_cases(cases)), classes, 9)
     ]:
@@ -222,7 +237,7 @@ def worker(source, suite):
     results = collect(*fixtures(suite), suite)
     report = dict(version=__version__, counts=Counter(r["outcome"] for r in results), cases=results)
     if suite >= 10:
-        previous, _ = fixtures(suite - 1)
+        previous, _ = fixtures(13 if suite == 15 else suite - 1)
         for label, known in [("regression", True), ("heldout", False)]:
             group = [r for r in results if (r["repo"] in previous) == known]
             report[label] = Counter(r["outcome"] for r in group)
@@ -251,8 +266,9 @@ def main(suite):
         12: [("before", DEV11, 11), ("after", DEV12, 12)],
         13: [("before", DEV12, 12), ("after", DEV13, 13)],
         14: [("before", DEV13, 13), ("after", DEV14, 14)],
+        15: [("before", DEV14, 14), ("after", DEV15, 15)],
     }[suite]
-    count = {8: 18, 9: 30, 10: 51, 11: 87, 12: 114, 13: 150, 14: 177}[suite]
+    count = {8: 18, 9: 30, 10: 51, 11: 87, 12: 114, 13: 150, 14: 177, 15: 177}[suite]
     with tempfile.TemporaryDirectory(prefix="repolens-versions-") as tmp:
         for label, sha, version in versions:
             archive = Path(tmp) / f"{label}.zip"
@@ -260,7 +276,7 @@ def main(suite):
             raw = subprocess.check_output([sys.executable, "-B", "-W", "ignore::SyntaxWarning",
                                            str(Path(__file__).resolve()), "--worker", str(archive),
                                            *([f"--dev{suite}"] if suite >= 9 else [])],
-                                          cwd=ROOT, timeout=300)
+                                          cwd=ROOT, timeout=600)
             result = json.loads(raw)
             keys = {(r["repo"], r["event"], r["name"]) for r in result["cases"]}
             if len(keys) != count or len(result["cases"]) != count or result["version"] != f"0.3.0rc2.dev{version}":
@@ -274,13 +290,13 @@ def main(suite):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--worker", help=argparse.SUPPRESS)
-    parser.add_argument("--fixed", action="store_true", help="Compare working sources with dev14 on three repos")
+    parser.add_argument("--fixed", action="store_true", help="Check three repos against dev14 or --dev15")
     suite_options(parser)
     args = parser.parse_args()
     if args.fixed:
-        if args.worker or args.suite != 8:
-            parser.error("Use --fixed alone")
-        fixed_check()
+        if args.worker or args.suite not in (8, 14, 15):
+            parser.error("Use --fixed alone or with --dev14 or --dev15")
+        fixed_check(15 if args.suite == 15 else 14)
     elif args.worker:
         worker(args.worker, args.suite)
     else:

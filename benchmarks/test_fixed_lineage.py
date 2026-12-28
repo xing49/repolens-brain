@@ -24,3 +24,12 @@ def test_fixed_regression(old, current, reason):
 def test_link_without_prior_history():
     old = dict(outcome="hit", status="partial", earlier=True)
     assert regression_reason(old, dict(old, earlier=False)) == "lost earlier commit"
+
+
+def test_inferred_conversion_must_keep_the_parent_and_warning():
+    old = dict(outcome="hit", status="partial", link="inferred_receiver_change",
+               previous_commit="parent", previous_line=70)
+    assert regression_reason(old, dict(old, status="complete")) == "unmarked inference"
+    assert regression_reason(old, dict(old, previous_line=71)) == "changed parent evidence"
+    assert regression_reason(old, dict(old, previous_commit="other")) == "changed parent evidence"
+    assert regression_reason(old, dict(old)) is None

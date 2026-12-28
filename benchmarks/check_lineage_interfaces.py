@@ -23,7 +23,16 @@ def symbol(case):
     return case["path"][:-3].replace("/", ".") + "." + case["name"]
 
 
-async def compare(client, directory, env, case, sha, expected):
+def check_reference(node, result, expected):
+    if expected["outcome"] in ("control", "miss") and result["status"] != expected["status"]:
+        raise ValueError(f"{node}: unexpected boundary status")
+    for field in ("outcome", "link", "earlier_commit", "observed_name", "observed_path",
+                  "similarity", "lineage_evidence", "lineage_score", "previous_commit", "previous_line"):
+        if result.get(field) != expected.get(field):
+            raise ValueError(f"{node}: unexpected {field} in {result}")
+
+
+async def compare(client, directory, env, case, sha):
     node = symbol(case)
     packet = await call(client, "review_context", {"node_id": node, "limit": 5})
     cli = run([
@@ -35,13 +44,6 @@ async def compare(client, directory, env, case, sha, expected):
         raise ValueError(f"{node}: CLI and MCP disagree")
     rows, history = packet["changes"], packet["history"]
     result = score(case, sha, rows, history)
-    if expected is not None:
-        if expected["outcome"] in ("control", "miss") and result["status"] != expected["status"]:
-            raise ValueError(f"{node}: unexpected boundary status")
-        for field in ("outcome", "link", "earlier_commit", "observed_name", "observed_path",
-                      "similarity", "lineage_evidence", "lineage_score"):
-            if result.get(field) != expected.get(field):
-                raise ValueError(f"{node}: unexpected {field} in {result}")
     inferred = False
     for row in rows:
         inferred |= row.get("lineage", "").startswith("inferred_")
@@ -60,11 +62,6 @@ async def replay(directory, suite, classes=False):
         if len(items) != 11:
             raise ValueError("Expected 2 development cases and 9 fixed class changes")
         projects = {n: p for n, p in projects.items() if any(c["repo"] == n for c in items)}
-        expected = {}
-    else:
-        filename = f"lineage-dev{suite}.json" if suite >= 9 else "lineage-results.json"
-        reference = json.loads(Path(__file__).with_name(filename).read_bytes())
-        expected = {(r["event"], r["name"]): r for r in reference["after"]["cases"]}
     results = []
     for name, project in projects.items():
         if not (CACHE / name).is_dir():
@@ -92,25 +89,38 @@ async def replay(directory, suite, classes=False):
                     for case in cases:
                         sha = repo.commit(case["revision"]).hexsha
                         repo.git.update_ref("--no-deref", "HEAD", sha)
-                        baseline = None if classes else expected.pop((sha, case["name"]))
-                        result = await compare(client, directory, env, case, sha, baseline)
+                        result = await compare(client, directory, env, case, sha)
                         if classes and result.get("earlier_commit"):
                             repo.git.merge_base("--is-ancestor", result["earlier_commit"], sha + "^")
                         results.append(result)
         checkout(project, CACHE)
-    if expected or len(results) != len(items):
+    if len(results) != len(items):
         raise ValueError("Incomplete replay")
+    if not classes:
+        filename = f"lineage-dev{suite}.json" if suite >= 9 else "lineage-results.json"
+        path = Path(__file__).with_name(filename)
+        if not path.exists():
+            path = ROOT / "outputs/benchmark" / filename
+        reference = json.loads(path.read_bytes())
+        expected = {(r["repo"], r["event"], r["name"]): r for r in reference["after"]["cases"]}
+        for result in results:
+            case = next(c for c in items if c["repo"] == result["repo"] and symbol(c) == result["symbol"]
+                        and result["event"].startswith(c["revision"]))
+            key = result["repo"], result["event"], case["name"]
+            check_reference(result["symbol"], result, expected.pop(key))
+        if expected:
+            raise ValueError("Unqueried baseline definitions")
     return results
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wheel", type=Path, required=True)
-    parser.add_argument("--classes", action="store_true", help="Query enclosing classes for dev14")
+    parser.add_argument("--classes", action="store_true", help="Query enclosing classes for dev14 or dev15")
     suite_options(parser)
     args = parser.parse_args()
-    if args.classes and args.suite != 14:
-        parser.error("--classes requires --dev14")
+    if args.classes and args.suite not in (14, 15):
+        parser.error("--classes requires --dev14 or --dev15")
     wheel = args.wheel.resolve(strict=True)
     with tempfile.TemporaryDirectory(prefix="repolens-lineage-api-") as tmp:
         run([sys.executable, "-m", "pip", "install", "--quiet", "--no-index", "--no-deps",
@@ -121,7 +131,7 @@ if __name__ == "__main__":
                       cases=asyncio.run(replay(Path(tmp), args.suite, args.classes)))
     filename = f"lineage-interfaces-dev{args.suite}.json" if args.suite >= 9 else "lineage-interfaces.json"
     if args.classes:
-        filename = "lineage-classes-dev14.json"
+        filename = f"lineage-classes-dev{args.suite}.json"
     output = ROOT / "outputs/benchmark" / filename
     output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"Verified {len(report['cases'])} review packets in {output}")
